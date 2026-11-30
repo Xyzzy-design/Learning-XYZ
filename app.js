@@ -170,6 +170,7 @@ function route() {
   if (path === 'math') { renderHome(); show('home'); }
   else if (path === 'math/tables') { renderTables(); show('tables'); }
   else if (path === 'math/trophies') { renderTrophies(); show('trophies'); }
+  else if (path === 'math/jig') { PuzzleJig.open(); }
   else if (path.startsWith('math/') && Object.hasOwn(GAMES, path.slice(5))) {
     G = {key: path.slice(5)}; show('game'); newRound();
   } else if (Object.hasOwn(SUBJECTS, path)) {
@@ -633,6 +634,7 @@ if (typeof CodingSubject !== 'undefined') CodingSubject.init({el,$,navigate,show
   legacyResults:() => renderMissionResults('coding'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (mathStorageAvailable) save();
 if (typeof Pet !== 'undefined') Pet.init({el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
+PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti});
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);

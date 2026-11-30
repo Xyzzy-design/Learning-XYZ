@@ -270,3 +270,14 @@ button{touch-action:manipulation}
 @media(max-width:540px){.pet-home-panel{grid-template-columns:1fr}.pet-choices{gap:6px}.pet-species{padding:8px 4px}.pet-shop-grid{grid-template-columns:1fr 1fr}.pet-item{padding:10px}.pet-item .btn{width:100%}}
 @media(max-width:360px){.pet-shop-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.pet-tapped .pet-home-art{animation:none}}
+.jig-grid{display:grid;gap:3px;width:min(100%,420px);margin:12px auto;aspect-ratio:1}
+.jig-cell{width:100%;min-width:0;aspect-ratio:1;padding:0;border:2px solid #7a8a9a;border-radius:4px;background:#fff;font:bold clamp(16px,4vw,24px) system-ui,sans-serif;text-align:center;color:#1d2b36}
+.jig-cell:focus{outline:3px solid #1565c0;outline-offset:1px}
+.jig-black{background:#1d2b36;border-radius:4px}
+.jig-given{background:#e3ecf5;color:#0d47a1}
+.jig-bad{border-color:#c62828;background:#ffebee}
+.jig-bank{margin-top:14px}
+.jig-chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0}
+.jig-chip{padding:4px 10px;border:1px solid #b7ccc6;border-radius:999px;font-weight:bold}
+.jig-status{min-height:1.4em;font-weight:bold;color:#00695c}
+.jig-level[aria-pressed=true]{background:#00695c;color:#fff}
