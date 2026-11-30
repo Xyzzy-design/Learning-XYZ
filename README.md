@@ -14,6 +14,7 @@ Opening the local file directly still works, but does not enable service-worker 
 - `styles.css`: shared visual styling and responsive layouts.
 - `app.js`: subject availability, routing, shared controls, accessibility helpers, and the preserved future-subject experiences.
 - `subjects/math.js`: Math levels, generators, games, tables, trophies, and fraction tasks.
+- `subjects/puzzles.js`: Number Jig (`#math/jig`), a separate puzzle engine that generates original grids, checks entries, and keeps its own progress.
 - `subjects/english.js`: English levels, original content, untimed rounds, progress, and trophies. It receives shared helpers through `EnglishSubject.init()`.
 - `subjects/science.js`: Science content, levels, rounds, progress, and trophies. It receives shared helpers through `ScienceSubject.init()` after the app has initialized.
 - `subjects/coding.js`: Computer Science activities, robot tracing, levels, rounds, and progress. It receives shared helpers through `CodingSubject.init()`.
@@ -21,7 +22,7 @@ Opening the local file directly still works, but does not enable service-worker 
 
 Math, English, Science, and Computer Science are available in that order. Social Studies remains behind the `AVAILABLE_SUBJECTS` setting in `app.js`; its preview and direct routes are not interactive until enabled.
 
-Keep Math, English, Science, Computer Science, and then the shared app in the existing script order. Classic scripts deliberately support opening the local HTML file without module or JSON-fetch restrictions. Use relative asset paths, not paths starting with `/`, for GitHub project sites.
+Keep Math, English, Science, Computer Science, Puzzles, and then the shared app in the existing script order. Classic scripts deliberately support opening the local HTML file without module or JSON-fetch restrictions. Use relative asset paths, not paths starting with `/`, for GitHub project sites.
 
 ## Math Difficulty Settings
 
@@ -78,6 +79,12 @@ Rounds are untimed. Hints and retries count as supported, while successful first
 
 Content is illustrative grades 3–5 enrichment, not a complete standards-aligned curriculum or validated assessment. Independent educator review and learner usability testing remain outstanding.
 
+## Number Jig And Future Puzzle Games
+
+Number Jig appears as a tile on the Math menu and opens `#math/jig`. It lives in `subjects/puzzles.js`, not in the arithmetic `GAMES` registry, because its grids and checks are not question rounds. Puzzles are generated at random, so they are original rather than copied from printed puzzle books. Choosing a level or pressing New puzzle creates a new grid; solving one counts toward "Puzzles solved". Jig progress is stored under `learningPlayground.jig.v1` and does not award Math stars.
+
+To add another math puzzle type, put it in `subjects/puzzles.js` as a new engine with its own generator, pure checker, and renderer, then add a Math tile that routes to a new `#math/<key>` branch in `route()` in `app.js`. To add a letter puzzle (for example, a word jig), put it under English: reuse the string-based number-bank approach with a letter fill alphabet, and keep the generator and checker pure so `tests/puzzles.test.cjs`-style tests can cover them.
+
 ## Progress And Timers
 
 Math retains `mathPlayground.v1`. Existing starter-mission records retain `learningPlayground.missions.v1`. English uses `learningPlayground.english.v1`; it does not import or alter starter-mission rewards. Science uses `learningPlayground.science.v1` and preserves an old Ramp Investigation as a legacy record without awarding retrospective stars. Computer Science uses `learningPlayground.coding.v1`. Each subject's progress, stars, levels, and records stay separate. The picker header totals all available subjects; a subject route shows only that subject's stars and record destination. Stars measure participation/completion, including supported answers; independent answers are counted separately.
@@ -91,7 +98,7 @@ Science rounds are untimed. Existing saved stopwatch/countdown results and timer
 With Node.js installed, run:
 
 ```sh
-node --test tests/math.test.cjs tests/science.test.cjs tests/english.test.cjs tests/coding.test.cjs tests/activity-launch.test.cjs tests/pwa.test.cjs
+node --test tests/math.test.cjs tests/science.test.cjs tests/english.test.cjs tests/coding.test.cjs tests/activity-launch.test.cjs tests/pwa.test.cjs tests/puzzles.test.cjs
 ```
 
 This checks every Math profile's bounds and regrouping, factor/quotient ranges, fraction constraints, answer correctness, future-rule mutation, mixed-game/timer inheritance, best-time isolation, Science bank integrity, scenario data ordering, randomized answer mapping, context diversity, replay selection, and English content, answer mapping, progress validation, award boundaries, persistence, and subject ordering. Browser testing should additionally cover Math regression, Science award boundaries, direct links and reloads, progress isolation, hints and retries, level selection and immediate launch, unavailable-subject routes, keyboard access, and phone/tablet/desktop layouts. Before publication, test direct hash links and reloads under a repository path such as `/playground/`, not only the site root.
