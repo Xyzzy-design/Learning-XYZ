@@ -296,7 +296,8 @@ function renderHome() {
   const card = (icon, title, sub, color, fn) => el('button', {class: 'game', style: `background:${color};color:#fff`,
     onclick: fn}, el('span', {class: 'big'}, icon), el('b', {}, title), el('small', {}, sub));
   root.append(el('h2', {id:'mathGamesTitle'}, '2️⃣ Pick a game'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
-    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, g.color, () => startGame(k)))),
+    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, g.color, () => startGame(k))),
+    card('🧩', 'Number Jig', 'Fill the squares', '#00897b', () => startGame('jig'))),
     el('section', {'aria-labelledby':'mathFunFactsTitle'},el('h2', {id:'mathFunFactsTitle'}, 'Fun facts'),
       el('div', {class:'games',style:'grid-template-columns:repeat(auto-fill,minmax(210px,1fr))'},
         card('🔢', 'Times Table Explorer', 'Discover patterns', 'var(--tab)', openTables))));
