@@ -16,6 +16,8 @@ const PuzzleJig = (() => {
   let gridCells = [];
   let statusEl = null;
   let countEl = null;
+  let chipEls = [];
+  let bankCountEl = null;
 
   const clampLevel = n => Math.min(LEVELS.length, Math.max(1, parseInt(n, 10) || 1));
   const byLengthThenValue = (a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
@@ -96,6 +98,35 @@ const PuzzleJig = (() => {
     return {filled, givensOk, solved, runs};
   }
 
+  // Which bank chips are crossed off. manual[i] is true or false after the player taps chip i;
+  // null means the chip follows the grid. Each completed run crosses off one matching chip.
+  function crossedFlags(puzzle, entries, manual) {
+    const completed = new Map();
+    for (const run of checkEntries(puzzle, entries).runs) {
+      if (/^[1-9]+$/.test(run.value) && run.value.length === run.cells.length) {
+        completed.set(run.value, (completed.get(run.value) || 0) + 1);
+      }
+    }
+    const groups = new Map();
+    puzzle.bank.forEach((value, i) => {
+      if (!groups.has(value)) groups.set(value, []);
+      groups.get(value).push(i);
+    });
+    const flags = puzzle.bank.map((_, i) => manual[i] === true);
+    for (const [value, indexes] of groups) {
+      let need = Math.min(completed.get(value) || 0, indexes.length) -
+        indexes.filter(i => manual[i] === true).length;
+      for (const i of indexes) {
+        if (need <= 0) break;
+        if (manual[i] !== true && manual[i] !== false) {
+          flags[i] = true;
+          need -= 1;
+        }
+      }
+    }
+    return flags;
+  }
+
   const isPuzzle = p => p && Number.isInteger(p.size) && p.size >= LEVELS[0].size && p.size <= LEVELS[LEVELS.length - 1].size &&
     Array.isArray(p.cells) && p.cells.length === p.size && Array.isArray(p.solution) && Array.isArray(p.bank);
 
@@ -114,7 +145,8 @@ const PuzzleJig = (() => {
 
   function newState(level) {
     const puzzle = generatePuzzle(level);
-    return {level: puzzle.level, puzzle, entries: freshEntries(puzzle), revealed: false, counted: false, solved: 0};
+    return {level: puzzle.level, puzzle, entries: freshEntries(puzzle), manual: puzzle.bank.map(() => null),
+      revealed: false, counted: false, solved: 0};
   }
 
   function loadState() {
@@ -124,10 +156,15 @@ const PuzzleJig = (() => {
       return newState(1);
     }
     const solved = Number.isSafeInteger(saved.solved) && saved.solved >= 0 ? saved.solved : 0;
+    const bankLength = saved.puzzle.bank.length;
+    const manual = Array.isArray(saved.manual) && saved.manual.length === bankLength
+      ? saved.manual.map(v => (v === true || v === false ? v : null))
+      : saved.puzzle.bank.map(() => null);
     return {
       level: clampLevel(saved.level),
       puzzle: saved.puzzle,
       entries: restoreEntries(saved.puzzle, saved.entries),
+      manual,
       revealed: saved.revealed === true,
       counted: saved.counted === true,
       solved,
@@ -158,6 +195,7 @@ const PuzzleJig = (() => {
     state.entries[r][c] = digit;
     input.classList.remove('jig-bad');
     save();
+    refreshChips();
     if (digit) {
       const inputs = [...input.closest('.jig-grid').querySelectorAll('input:not([readonly])')];
       const next = inputs[inputs.indexOf(input) + 1];
@@ -191,9 +229,11 @@ const PuzzleJig = (() => {
 
   function clearAll() {
     state.entries = freshEntries(state.puzzle);
+    state.manual = state.puzzle.bank.map(() => null);
     state.revealed = false;
     save();
     writeCells();
+    refreshChips();
     setStatus('Cleared. The given digits stay in place.');
   }
 
@@ -202,8 +242,35 @@ const PuzzleJig = (() => {
     state.revealed = true;
     save();
     writeCells();
+    refreshChips();
     setStatus('Here is one answer. Start a New puzzle to practise on your own.');
   }
+
+  // Shows which bank numbers are used: completed runs cross them off automatically,
+  // and tapping a chip overrides that until Clear or a New puzzle.
+  function refreshChips() {
+    if (!state || !chipEls.length) return;
+    const flags = crossedFlags(state.puzzle, state.entries, state.manual);
+    chipEls.forEach((chip, i) => {
+      chip.classList.toggle('jig-crossed', flags[i]);
+      chip.setAttribute('aria-pressed', String(flags[i]));
+    });
+    if (bankCountEl) {
+      const crossed = flags.filter(Boolean).length;
+      bankCountEl.textContent = `Crossed off: ${crossed} of ${flags.length}`;
+    }
+  }
+
+  function toggleChip(i) {
+    const flags = crossedFlags(state.puzzle, state.entries, state.manual);
+    const nowCrossed = !flags[i];
+    const autoFlags = crossedFlags(state.puzzle, state.entries, state.puzzle.bank.map(() => null));
+    state.manual[i] = nowCrossed === autoFlags[i] ? null : nowCrossed;
+    save();
+    refreshChips();
+    setStatus(`${state.puzzle.bank[i]} ${nowCrossed ? 'crossed off' : 'back in the bank'}.`);
+  }
+
 
   function newPuzzle(level = state.level) {
     state = {...newState(level), solved: state.solved};
@@ -238,14 +305,20 @@ const PuzzleJig = (() => {
     }
 
     const byLength = new Map();
-    for (const value of puzzle.bank) {
+    puzzle.bank.forEach((value, index) => {
       if (!byLength.has(value.length)) byLength.set(value.length, []);
-      byLength.get(value.length).push(value);
-    }
-    const bankChips = [...byLength.entries()].map(([length, values]) =>
-      api.el('div', {class: 'jig-chips', role: 'list', 'aria-label': `${length}-digit numbers`},
+      byLength.get(value.length).push({value, index});
+    });
+    chipEls = [];
+    const bankChips = [...byLength.entries()].map(([length, items]) =>
+      api.el('div', {class: 'jig-chips', role: 'group', 'aria-label': `${length}-digit numbers`},
         api.el('b', {}, `${length} digits:`),
-        ...values.map(value => api.el('span', {class: 'jig-chip', role: 'listitem'}, value))));
+        ...items.map(({value, index}) => {
+          const chip = api.el('button', {class: 'jig-chip', type: 'button', 'aria-pressed': 'false',
+            onclick: () => toggleChip(index)}, value);
+          chipEls[index] = chip;
+          return chip;
+        })));
 
     statusEl = api.el('p', {class: 'jig-status', role: 'status', 'aria-live': 'polite'});
     const levelButtons = LEVELS.map((l, i) => api.el('button', {class: 'btn small jig-level' + (state.level === i + 1 ? ' sel' : ''),
@@ -260,7 +333,8 @@ const PuzzleJig = (() => {
       grid,
       api.el('section', {class: 'jig-bank', 'aria-labelledby': 'jigBankTitle'},
         api.el('h2', {id: 'jigBankTitle'}, `Number bank (${puzzle.bank.length})`),
-        ...bankChips),
+        ...bankChips,
+        bankCountEl = api.el('p', {class: 'quiet jig-count'}, '')),
       api.el('div', {class: 'row'},
         api.el('button', {class: 'btn', onclick: check}, 'Check'),
         api.el('button', {class: 'btn', onclick: clearAll}, 'Clear'),
@@ -269,6 +343,7 @@ const PuzzleJig = (() => {
       statusEl,
       countEl = api.el('p', {class: 'quiet'}, `Puzzles solved: ${state.solved}`));
     writeCells();
+    refreshChips();
   }
 
   function init(apiObject) {
@@ -283,5 +358,5 @@ const PuzzleJig = (() => {
     api.focusHeading();
   }
 
-  return {init, open, generatePuzzle, checkEntries, findRuns};
+  return {init, open, generatePuzzle, checkEntries, crossedFlags, findRuns};
 })();
