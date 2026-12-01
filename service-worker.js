@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v8';
+const CACHE_NAME = 'ollies-learning-shell-v9';
 const FILES = ['./', './index.html', './styles.css', './app.js', './subjects/math.js', './subjects/english.js',
   './subjects/science.js', './subjects/coding.js', './subjects/puzzles.js', './pet.js', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
   './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];

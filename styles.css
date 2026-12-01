@@ -278,6 +278,7 @@ button{touch-action:manipulation}
 .jig-bad{border-color:#c62828;background:#ffebee}
 .jig-bank{margin-top:14px}
 .jig-chips{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0}
-.jig-chip{padding:4px 10px;border:1px solid #b7ccc6;border-radius:999px;font-weight:bold}
+.jig-chip{padding:4px 10px;border:1px solid #b7ccc6;border-radius:999px;font:inherit;font-weight:bold;background:#fff;color:inherit;cursor:pointer}
+.jig-chip[aria-pressed=true]{text-decoration:line-through;opacity:.5;background:#eef5f3}
 .jig-status{min-height:1.4em;font-weight:bold;color:#00695c}
 .jig-level[aria-pressed=true]{background:#00695c;color:#fff}
