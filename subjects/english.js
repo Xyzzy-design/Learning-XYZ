@@ -275,14 +275,21 @@ const EnglishSubject = (() => {
       current.index++;current.solved = false;current.attempts = 0;current.hints = 0;renderRound();
       const prompt = api.$('#englishPrompt');prompt.tabIndex = -1;prompt.focus();return;
     }
-    if (finalize(current)) {api.SND.win();api.confetti();api.navigate(`english/${current.family}/results`);}
+    if (finalize(current)) {api.SND.win();api.confetti();celebrateFinish = true;api.navigate(`english/${current.family}/results`);}
+  }
+  let celebrateFinish = false;
+  function finishCheer() {
+    if (!celebrateFinish) return [];
+    celebrateFinish = false;
+    const node = typeof petCheer === 'function' ? petCheer('Hooray, you finished the round!') : null;
+    return node ? [node] : [];
   }
   function results(family) {
     const {el,$,navigate} = api, result = state.results[state.latest[family]], root = $('#mission');
     root.replaceChildren(heading('English round results'));
     if (!result) root.append(el('p', {},'No completed round for this activity yet.'),el('a', {href:`#english/${family}`},'Choose a round'));
     else {
-      root.append(el('h2', {},'Round complete!'),el('p', {},`${activities[family].title} · Level ${result.level}`),
+      root.append(el('h2', {},'Round complete!'),...finishCheer(),el('p', {},`${activities[family].title} · Level ${result.level}`),
         el('div', {class:'result-metrics'},...[[result.total,'Questions completed'],[result.independent,`Independent answers / ${result.total}`],[result.supported,'With hints / retries']].map(([value,label]) => el('div', {},el('strong', {},value),el('span', {},label)))),
         el('p', {},`${result.total} English participation stars earned. Supported answers count toward completion; these records are not a mastery score.`),
         el('details', {class:'science-review'},el('summary', {},'Review this round'),...result.taskIds.map(id => {

@@ -13,6 +13,7 @@ const CodingSubject = (() => {
     bits:{title:'Binary Lightboard',description:'Switch bits on and off to make numbers.'},
     sorting:{title:'Data Sorter',description:'Analyze a data table and rank the results.'},
     cipher:{title:'Secret Code Studio',description:'Make and crack playful letter-shift codes.'},
+    algorithms:{title:'Algorithm Adventures',description:'Put steps in order, find bugs, and test simple rules.'},
   };
   const directions = {N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
   const boards = [
@@ -124,6 +125,40 @@ const CodingSubject = (() => {
         ['A shift code moves letters forward one place and wraps after Z.','What does Y become?',['Z','A','X'],'The next letter after Y is Z; wrapping happens after Z.'],
         ['A shift code moves every letter forward two places.','How is CAT encoded?',['ECV','DBU','AZR'],'C becomes E, A becomes C, and T becomes V.'],
         ['A classmate shares a coded message and asks you to decode it.','What is a good first step?',['Ask which shift rule was used','Guess the message is a password','Assume all codes shift one place'],'You need the code rule to decode the message reliably.'],
+      ],
+    ],
+    algorithms:[
+      [
+        ['A robot wants to brush its teeth.','Which step should happen first?',['Put toothpaste on the brush','Rinse the mouth','Put the brush away'],'Toothpaste goes on the brush before brushing starts, so this step comes first.'],
+        ['Ollie is planting a sunflower seed.','Which step should come first?',['Put the seed in soil','Water the sunflower','Watch it bloom'],'A seed needs soil before it can be watered and grow.'],
+        ['Mina is making cocoa.','Which step should happen first?',['Put the cocoa mix in a cup','Drink the cocoa','Stir with a spoon'],'The cocoa mix goes in the cup before you can stir and drink it.'],
+        ['A game character must jump over a box.','Which order works?',['Start running, press jump, then land','Land first, then press jump','Press jump before running'],'The character runs, jumps, and then lands on the other side.'],
+        ['Leo is getting ready for school.','Which step should happen first?',['Put on your shoes','Wave goodbye','Walk out the door'],'Shoes go on before you can walk out the door.'],
+        ['A drone needs to take off safely.','Which step should happen first?',['Check that the battery is charged','Fly it into the tree','Land it on the roof'],'A safe flight starts with a quick check so the drone is ready.'],
+      ],
+      [
+        ['Sam wrote steps to make toast: Put bread in toaster, Eat the toast, Press the lever down.','Which fix makes the steps work?',['Move Eat the toast to the end','Remove Put bread in toaster','Add a second Eat the toast step'],'Toast has to be made before you can eat it, so Eat the toast belongs at the end.'],
+        ['Lia wrote steps to wash hands: Turn on water, Dry hands, Add soap, Rinse.','Which fix makes the steps work?',['Move Dry hands to the end','Remove Add soap','Move Turn on water to the end'],'Hands dry only after they are washed, so Dry hands belongs at the end.'],
+        ['Max wants a robot to draw a square with 4 sides. His steps: Move 4, Turn right, Move 4, Turn right, Move 4.','What is missing?',['One more Move 4 and Turn right','A color change','A sound effect'],'A square needs four sides, so the program is one side short.'],
+        ['Ana wants a robot to say hello, then wave. Her steps: Wave, Say hello.','Which fix works?',['Swap the steps so Say hello comes first','Add a second Wave step','Delete Say hello'],'Swapping the two steps puts them in the order Ana wants.'],
+        ['A quiz game should ask, check, then give points. The steps are: Give points, Ask question, Check answer.','Which order is correct?',['Ask question, check answer, give points','Check answer, give points, ask question','Give points, ask question, check answer'],'You cannot check an answer before the question is asked.'],
+        ['A sprite should stop at the wall. Its steps are: Walk forward, Stop if touching the wall.','What is the best fix?',['Check for the wall before each step','Walk forward twice every time','Remove the wall from the game'],'Checking before each step lets the sprite stop before it reaches the wall.'],
+      ],
+      [
+        ['A robot is told: Repeat 4 times: Clap.','How many claps happen?',['4','1','8'],'The loop runs its step 4 times, so there are 4 claps.'],
+        ['Which is a shorter way to write Blink, Blink, Blink?','Pick the best version.',['Repeat 3 times: Blink','Repeat 1 time: Blink','Blink, Blink, Blink, Blink'],'Repeat 3 times does the same job without writing Blink three times.'],
+        ['A rule says: If the sky is dark, turn on the light. Otherwise, keep it off.','The sky is dark. What happens?',['The light turns on','The light stays off','The sky turns light'],'The condition is true, so the first action happens.'],
+        ['A rule says: If a number is even, print Even. Otherwise, print Odd.','The number is 7. What prints?',['Odd','Even','Seven'],'7 is not even, so the Otherwise action runs.'],
+        ['A game gives a star if the score is 10 or more.','Shay has 12 points. Does she get a star?',['Yes','No','Only if she has exactly 10'],'12 is 10 or more, so the condition is true.'],
+        ['A program says: Repeat 2 times: Wave. Then repeat 2 times: Jump.','How many total actions happen?',['4','2','3'],'Wave happens twice and Jump happens twice, so there are 4 actions.'],
+      ],
+      [
+        ['A robot program says: If a wall is ahead, turn right. Otherwise, move forward.','Test it with no wall ahead. What happens?',['It moves forward','It turns right','It stops working'],'The condition is false, so the Otherwise action runs.'],
+        ['A counter should count from 1 to 10, but it stops at 9.','What is the best fix?',['Change the stop rule so 10 is included','Add more colors to the screen','Remove the counter'],'The loop has to include the last number to finish at 10.'],
+        ['A badge is given for 3 wins. Test results: 2 wins gives no badge, 3 wins gives a badge.','Which extra test checks the edge case best?',['Exactly 3 wins','A very large number like 1000 wins','A color change test'],'The edge is the exact boundary, where the rule changes.'],
+        ['A sorter sends apples left and everything else right.','Which test shows it works for other fruit?',['Test a banana and check it goes right','Test apples only again','Make the arrow bigger'],'A good test uses an input the rule was not written for.'],
+        ['Program A: Repeat 4 times: Move, Turn. Program B: Move, Turn, Move, Turn, Move, Turn, Move, Turn.','Which program is better and why?',['Program A, because it uses a loop and is shorter','Program B, because it has more steps','They are equally good in every way'],'Both draw the same shape, but the loop is shorter and easier to change.'],
+        ['A quiz app should add 1 point for each correct answer, but the score goes up 2 points.','What is the likely bug?',['The points are added twice','The questions are too short','The app has no colors'],'Adding points twice is a common bug that a test can catch.'],
       ],
     ],
     digital:[
@@ -311,20 +346,26 @@ const CodingSubject = (() => {
   function heading(title, path = 'coding', label = 'Computer Science') {
     return api.el('div', {class:'bar'},api.el('button', {class:'btn small',onclick:() => api.navigate(path)},`← ${label}`),api.el('h1', {},title));
   }
+  const icons = {robot:'🤖',patterns:'🔷',digital:'💡',bits:'🔢',sorting:'🏆',cipher:'🔐',algorithms:'🧩'};
+  function buddy(id,text) {
+    return api.el('div', {class:'cs-buddy'},api.el('div', {class:'cs-mascot','aria-hidden':'true'},'🤖'),
+      api.el('div', {id,class:'cs-bubble',role:'status','aria-live':'polite'},text));
+  }
   function hub() {
     const {el,$,navigate} = api;
-    $('#subject').replaceChildren(api.subjectBackBar('🤖 Computer Science'),api.art('coding'),
+    $('#subject').replaceChildren(el('div', {class:'cs-neon'},api.subjectBackBar('🤖 Computer Science'),api.art('coding'),
+      buddy('codingHubBuddy',`Beep boop! Pick a level, choose an activity, and I will help you crack each challenge. Stars: ${state.stars} ⭐`),
       el('h2', {},'1. Pick your level'),el('div', {class:'levels science-levels'},...levels.map((level,index) => el('button', {
         class:'card level' + (state.level === index + 1 ? ' sel' : ''),'aria-pressed':String(state.level === index + 1),onclick:() => {
           state.level = index + 1;save();hub();$('#subject .level.sel').focus();
         }},el('b', {},`Level ${index + 1}: ${level.name}`),el('small', {},level.description)))),
       el('h2', {},'2. Pick an activity'),el('div', {class:'subject-grid'},...Object.entries(activities).map(([family,activity]) => el('button', {
-        class:'subject-tile',style:'--accent:#4e609e',onclick:() => navigate(`coding/${family}/play`)},
-        el('span', {class:'subject-copy'},el('b', {},activity.title),el('small', {},activity.description))))),
+        class:'subject-tile',style:'--accent:#35f2d0',onclick:() => navigate(`coding/${family}/play`)},
+        el('span', {class:'subject-copy'},el('span', {class:'cs-icon','aria-hidden':'true'},icons[family] || '🧠'),el('b', {},activity.title),el('small', {},activity.description))))),
       el('div', {class:'science-summary'},el('strong', {},`${state.stars} Computer Science stars earned`),
         el('span', {},`${Object.values(state.done).reduce((sum,value) => sum + value,0)} rounds completed`),
         el('button', {class:'btn small',onclick:() => navigate('coding/trophies')},'Computer Science records')),
-      el('p', {class:'quiet'},'Original grades 3–5 enrichment; independent educator review is pending. Levels are challenges, not grade placements.'));
+      el('p', {class:'quiet'},'Original grades 3–5 enrichment; independent educator review is pending. Levels are challenges, not grade placements.')));
     api.show('subject');api.focusHeading();
   }
   function patternLab() {
@@ -362,6 +403,12 @@ const CodingSubject = (() => {
     round.step = 0;round.attempts = 0;round.hints = 0;round.solved = false;
     renderRound();
   }
+  function trailNodes(current) {
+    return current.tasks.map((_task,index) => {
+      const done = index < current.records.length, now = !done && index === current.index;
+      return api.el('li', {class:done ? 'done' : now ? 'current' : '','aria-label':`Challenge ${index + 1}${done ? ' complete' : now ? ', current' : ''}`},String(index + 1));
+    });
+  }
   function solve(current) {
     if (round !== current || current.solved) return;
     current.solved = true;
@@ -370,6 +417,8 @@ const CodingSubject = (() => {
       ? 'Halfway there—three of six challenges complete! '
       : '';
     api.$('#codingFeedback').textContent = 'That works! ' + halfway + current.tasks[current.index].explanation;
+    api.$('#codingBuddy').textContent = 'Code cracked! 🎉 Onward!';
+    api.$('#codingTrail').replaceChildren(...trailNodes(current));
     api.$('#codingHint').disabled = true;
     const next = api.$('#codingNext');next.hidden = false;next.focus({preventScroll:true});
     api.$('#codingProgress').value = current.records.length;api.SND.ok();
@@ -382,18 +431,24 @@ const CodingSubject = (() => {
     const total = current.tasks.length;
     const result = {family:current.family,level:current.level,total,independent,supported:total - independent,date:Date.now(),taskIds:current.tasks.map(task => task.id)};
     state.stars += total;state.petEarned = Math.min(Number.MAX_SAFE_INTEGER,state.petEarned + total);state.done[key] = (state.done[key] || 0) + 1;state.results[key] = result;state.latest[current.family] = key;
-    save();api.updateHeader();api.SND.win();api.confetti();api.navigate(`coding/${current.family}/results`);
+    save();api.updateHeader();api.SND.win();api.confetti();celebrateFinish = true;api.navigate(`coding/${current.family}/results`);
   }
   function renderRound() {
     const {el,$} = api, current = round, task = current.tasks[current.index], root = $('#mission');
-    root.replaceChildren(heading(activities[current.family].title),el('div', {class:'mission-status'},
+    const wrap = el('div', {class:'cs-neon'});
+    root.replaceChildren(wrap);
+    wrap.append(heading(activities[current.family].title),el('div', {class:'mission-status'},
+      el('div', {class:'cs-stars',role:'img','aria-label':`${state.stars} Computer Science stars earned`},`⭐ ${state.stars}`),
       el('span', {},`Challenge ${current.index + 1} of ${current.tasks.length} · Level ${current.level} · Untimed`),
-      el('progress', {id:'codingProgress',max:String(current.tasks.length),value:String(current.records.length),'aria-label':'Challenges completed'})));
-    if (state.latest[current.family]) root.append(el('a', {href:`#coding/${current.family}/results`},'View last results (leaves this round)'));
+      el('progress', {id:'codingProgress',max:String(current.tasks.length),value:String(current.records.length),'aria-label':'Challenges completed'})),
+      el('ol', {class:'cs-trail',id:'codingTrail','aria-label':'Challenge trail'},...trailNodes(current)),
+      buddy('codingBuddy','Let’s debug! Read the clues, then build your answer.'));
+    if (state.latest[current.family]) wrap.append(el('a', {href:`#coding/${current.family}/results`},'View last results (leaves this round)'));
     const feedback = el('div', {class:'feedback',id:'codingFeedback',role:'status','aria-live':'polite','aria-atomic':'true'});
     const hint = el('button', {class:'btn small',id:'codingHint',onclick:() => {
       if (round !== current || current.solved) return;
       current.hints = Math.min(2,current.hints + 1);feedback.textContent = `Hint ${current.hints}: ${task.hints[current.hints - 1]}`;
+      api.$('#codingBuddy').textContent = 'Hint time! Take it one step at a time.';
       hint.disabled = current.hints === 2;
     }},'💡 Hint');
     const next = el('button', {class:'btn',id:'codingNext',style:'background:#4e609e',onclick:() => advance(current)},current.index === current.tasks.length - 1 ? 'See results' : 'Next challenge');
@@ -414,11 +469,11 @@ const CodingSubject = (() => {
     else if (task.type === 'bits') renderBits(bench,current,task,feedback);
     else if (task.type === 'sorting') renderSorting(bench,current,task,feedback);
     bench.append(feedback,el('div', {class:'row',style:'justify-content:flex-start'},hint,next));
-    root.append(el('div', {class:`mission-layout${task.type === 'robot' ? ' coding-robot' : ''}`},el('aside', {class:'evidence',style:'--accent:#4e609e'},
+    wrap.append(el('div', {class:`mission-layout${task.type === 'robot' ? ' coding-robot' : ''}`},el('aside', {class:'evidence',style:'--accent:#35f2d0'},
       el('h2', {},task.type === 'robot' ? 'Robot field guide' : 'Look closely'),
       el('p', {},task.type === 'robot' ? 'The robot starts in the bottom-left square. North is up and east is right. Avoid the blocked squares and reach the star.' : task.context),
       task.type === 'robot' ? el('p', {},'One block can repeat a move. Step runs one move at a time; edit the program and test again when needed.') : null),bench));
-    if (current.family === 'patterns' || current.family === 'cipher') root.append(el('details', {},el('summary', {},'Open the practice lab'),
+    if (current.family === 'patterns' || current.family === 'cipher') wrap.append(el('details', {},el('summary', {},'Open the practice lab'),
       current.family === 'patterns' ? patternLab() : cipherLab()));
   }
   function renderBits(bench,current,task,feedback) {
@@ -508,12 +563,21 @@ const CodingSubject = (() => {
         el('button', {class:'btn small',onclick:() => {if (!current.solved) {current.program = [];current.step = 0;draw();feedback.textContent = 'Program cleared.';}}},'↺ Clear')));
     draw();
   }
+  let celebrateFinish = false;
+  function finishCheer() {
+    if (!celebrateFinish) return [];
+    celebrateFinish = false;
+    const node = typeof petCheer === 'function' ? petCheer('Hooray, you finished the round!') : null;
+    return node ? [node] : [];
+  }
   function results(family) {
     const {el,$,navigate} = api, root = $('#mission'), result = state.results[state.latest[family]];
-    root.replaceChildren(heading('Computer Science results'));
-    if (!result) root.append(el('p', {},'No completed round for this activity yet.'),el('a', {href:`#coding/${family}`},'Choose a round'));
+    const wrap = el('div', {class:'cs-neon'});
+    root.replaceChildren(wrap);
+    wrap.append(heading('Computer Science results'));
+    if (!result) wrap.append(el('p', {},'No completed round for this activity yet.'),el('a', {href:`#coding/${family}`},'Choose a round'));
     else {
-      root.append(el('h2', {},'Round complete!'),el('p', {},`${activities[family].title} · Level ${result.level}`),
+      wrap.append(el('h2', {},'Round complete!'),...finishCheer(),el('p', {},`${activities[family].title} · Level ${result.level}`),
         el('div', {class:'result-metrics'},...[[result.total,'Challenges completed'],[result.independent,'Independent'],[result.supported,'With hints / retries']].map(([value,label]) => el('div', {},el('strong', {},value),el('span', {},label)))),
         el('p', {},`${result.total} participation stars earned. Supported answers count toward completion; this is not a mastery score.`),
         el('details', {class:'science-review'},el('summary', {},'Review this round'),...result.taskIds.map(id => {
@@ -532,8 +596,8 @@ const CodingSubject = (() => {
         const key = `${family}-${index + 1}`, result = state.results[key];
         return el('tr', {},el('th', {scope:'row'},`${activity.title} / ${index + 1}`),el('td', {},state.done[key] || 0),el('td', {},result ? `${result.independent}/${result.total}` : 'Not played'));
       }))));
-    root.replaceChildren(heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
-      el('p', {},'Stars are for completed rounds, including supported answers.'),el('div', {class:'english-records',tabindex:'0',role:'region','aria-label':'Computer Science records; scroll to see all columns'},table));
+    root.replaceChildren(el('div', {class:'cs-neon'},heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
+      el('p', {},'Stars are for completed rounds, including supported answers.'),el('div', {class:'english-records',tabindex:'0',role:'region','aria-label':'Computer Science records; scroll to see all columns'},table)));
     api.show('subject');api.focusHeading();
   }
   function handleRoute(path) {

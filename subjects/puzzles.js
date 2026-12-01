@@ -5,6 +5,8 @@
 const PuzzleJig = (() => {
   const KEY = 'learningPlayground.jig.v1';
   const DIGIT_RE = /^[1-9]$/;
+  const DAILY_STAR_CAP = 50;
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   const LEVELS = [
     {size: 5, black: 0.22, given: 0.3, minRuns: 6, name: 'Starter', desc: '5 × 5 grid'},
     {size: 6, black: 0.28, given: 0.2, minRuns: 8, name: 'Explorer', desc: '6 × 6 grid'},
@@ -143,10 +145,21 @@ const PuzzleJig = (() => {
     }));
   }
 
+  // Local calendar date, so the daily limit resets at the device's midnight.
+  function todayKey(now = new Date()) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  // Stars already earned today; a stored count from an earlier day no longer applies.
+  function starsToday(current = state, day = todayKey()) {
+    return current && current.day === day ? current.dayStars : 0;
+  }
+
   function newState(level) {
     const puzzle = generatePuzzle(level);
     return {level: puzzle.level, puzzle, entries: freshEntries(puzzle), manual: puzzle.bank.map(() => null),
-      revealed: false, counted: false, solved: 0};
+      revealed: false, counted: false, solved: 0, stars: 0, petEarned: 0, day: null, dayStars: 0};
   }
 
   function loadState() {
@@ -156,6 +169,10 @@ const PuzzleJig = (() => {
       return newState(1);
     }
     const solved = Number.isSafeInteger(saved.solved) && saved.solved >= 0 ? saved.solved : 0;
+    const stars = Number.isSafeInteger(saved.stars) && saved.stars >= 0 ? saved.stars : 0;
+    const petEarned = Number.isSafeInteger(saved.petEarned) && saved.petEarned >= 0 ? saved.petEarned : stars;
+    const day = typeof saved.day === 'string' && DAY_RE.test(saved.day) ? saved.day : null;
+    const dayStars = Number.isSafeInteger(saved.dayStars) && saved.dayStars >= 0 ? Math.min(saved.dayStars, DAILY_STAR_CAP) : 0;
     const bankLength = saved.puzzle.bank.length;
     const manual = Array.isArray(saved.manual) && saved.manual.length === bankLength
       ? saved.manual.map(v => (v === true || v === false ? v : null))
@@ -168,6 +185,10 @@ const PuzzleJig = (() => {
       revealed: saved.revealed === true,
       counted: saved.counted === true,
       solved,
+      stars,
+      petEarned,
+      day,
+      dayStars,
     };
   }
 
@@ -211,12 +232,26 @@ const PuzzleJig = (() => {
     for (const run of wrong) for (const [r, c] of run.cells) gridCells[r][c].classList.add('jig-bad');
     if (result.solved) {
       if (!state.revealed && !state.counted) {
+        const today = todayKey();
+        const alreadyToday = starsToday(state, today);
+        const bankSize = state.puzzle.bank.length;
+        const earned = Math.max(0, Math.min(bankSize, DAILY_STAR_CAP - alreadyToday));
         state.counted = true;
         state.solved += 1;
+        state.day = today;
+        state.dayStars = alreadyToday + earned;
+        state.stars = Math.min(Number.MAX_SAFE_INTEGER, state.stars + earned);
+        state.petEarned = Math.min(Number.MAX_SAFE_INTEGER, state.petEarned + earned);
         save();
-        if (countEl) countEl.textContent = `Puzzles solved: ${state.solved}`;
+        if (countEl) countEl.textContent = countText();
+        if (earned === bankSize) setStatus(`Solved! You earned ${earned} ⭐ for this puzzle. Try a New puzzle for another one.`);
+        else if (earned > 0) setStatus(`Solved! You earned ${earned} ⭐, which reaches today's limit of ${DAILY_STAR_CAP} stars. Puzzles still count as solved; more stars come back tomorrow.`);
+        else setStatus(`Solved! You already reached today's limit of ${DAILY_STAR_CAP} stars, so this puzzle earns none. Keep practising; stars come back tomorrow.`);
+        const cheer = typeof api.cheer === 'function' ? api.cheer('Amazing, you solved the Number Jig!') : null;
+        if (cheer) statusEl.after(cheer);
+      } else {
+        setStatus('Solved! Every number matches the bank. Try a New puzzle for another one. Stars are only earned for puzzles you solve without showing the answer.');
       }
-      setStatus('Solved! Every number matches the bank. Try a New puzzle for another one.');
       api.SND.win();
       api.confetti();
       return;
@@ -240,6 +275,7 @@ const PuzzleJig = (() => {
   function reveal() {
     state.entries = state.puzzle.solution.map(row => row.map(value => value || ''));
     state.revealed = true;
+    state.counted = true;
     save();
     writeCells();
     refreshChips();
@@ -273,10 +309,15 @@ const PuzzleJig = (() => {
 
 
   function newPuzzle(level = state.level) {
-    state = {...newState(level), solved: state.solved};
+    state = {...newState(level), solved: state.solved, stars: state.stars, petEarned: state.petEarned,
+      day: state.day, dayStars: state.dayStars};
     save();
     render();
     setStatus('New puzzle ready. Fill the squares.');
+  }
+
+  function countText() {
+    return `Puzzles solved: ${state.solved} · Stars earned: ${state.stars} · Today: ${starsToday(state)} of ${DAILY_STAR_CAP} stars`;
   }
 
   function render() {
@@ -341,7 +382,7 @@ const PuzzleJig = (() => {
         api.el('button', {class: 'btn', onclick: reveal}, 'Show answer'),
         api.el('button', {class: 'btn', onclick: () => newPuzzle()}, 'New puzzle')),
       statusEl,
-      countEl = api.el('p', {class: 'quiet'}, `Puzzles solved: ${state.solved}`));
+      countEl = api.el('p', {class: 'quiet'}, countText()));
     writeCells();
     refreshChips();
   }
@@ -358,5 +399,11 @@ const PuzzleJig = (() => {
     api.focusHeading();
   }
 
-  return {init, open, generatePuzzle, checkEntries, crossedFlags, findRuns};
+  // Spendable stars, read the same way other subjects expose theirs to the pet.
+  function petEarnedTotal() {
+    if (!state) state = loadState();
+    return state.petEarned;
+  }
+
+  return {init, open, generatePuzzle, checkEntries, crossedFlags, findRuns, petEarnedTotal, starsToday, todayKey, DAILY_STAR_CAP};
 })();

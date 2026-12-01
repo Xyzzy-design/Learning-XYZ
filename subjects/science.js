@@ -345,7 +345,14 @@ const ScienceSubject = (() => {
     unlock('first');
     if (Object.keys(activities).every(family => [1,2,3,4].some(level => state.done[`${family}-${level}`]))) unlock('explorer');
     if (current.level === 4) unlock('challenger');
-    saveState(); api.SND.win(); api.confetti(); api.navigate(`science/${current.family}/results`);
+    saveState(); api.SND.win(); api.confetti(); celebrateFinish = true; api.navigate(`science/${current.family}/results`);
+  }
+  let celebrateFinish = false;
+  function finishCheer() {
+    if (!celebrateFinish) return [];
+    celebrateFinish = false;
+    const node = typeof petCheer === 'function' ? petCheer('Hooray, you finished the round!') : null;
+    return node ? [node] : [];
   }
   function results(family) {
     const {el,$} = api, result = state.results[state.latest[family]], root = $('#mission');
@@ -353,7 +360,7 @@ const ScienceSubject = (() => {
     if (!result) {
       root.append(el('p', {}, 'No completed round for this activity yet.'),el('button', {class:'btn',onclick:() => api.navigate(`science/${family}`)}, 'Start an investigation →'));
     } else {
-      root.append(el('h2', {}, 'Investigation complete!'),el('p', {}, `${activities[family].title} · Level ${result.level}: ${levels[result.level - 1].name}`),
+      root.append(el('h2', {}, 'Investigation complete!'),...finishCheer(),el('p', {}, `${activities[family].title} · Level ${result.level}: ${levels[result.level - 1].name}`),
         el('div', {class:'result-metrics'},...[[6,'Questions completed'],[result.independent,'Independent answers'],[result.supported,'With hints / retries']].map(([value,label]) => el('div', {},el('strong', {},value),el('span', {},label)))),
         el('p', {}, `⭐ Six participation stars earned · ${result.mode === 'off' ? 'Untimed' : (result.mode === 'stopwatch' ? 'Stopwatch: ' : 'Finished in: ') + api.fmt(result.seconds)}`),
         el('p', {class:'quiet'}, 'Stars celebrate correct completion, including revisions. This is not a mastery score. A new round uses different questions when the bank allows; deliberate replays can earn participation stars again.'),

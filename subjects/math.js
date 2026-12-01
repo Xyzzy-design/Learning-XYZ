@@ -286,16 +286,18 @@ function makeRound(key, L) {
 function renderHome() {
   const root = $('#home');
   root.replaceChildren();
-  root.append(subjectBackBar('🧮 Math'),activityArt());
+  const hub = el('div', {class: 'math-hub'});
+  root.append(hub);
+  hub.append(subjectBackBar('🧮 Math'),activityArt());
 
-  root.append(el('h2', {}, '1️⃣ Pick your level'), el('div', {class: 'levels'}, ...LEVELS.map((l, i) =>
+  hub.append(el('h2', {}, '1️⃣ Pick your level'), el('div', {class: 'levels'}, ...LEVELS.map((l, i) =>
     el('button', {class: 'card level' + (S.level === i + 1 ? ' sel' : ''), 'aria-pressed':String(S.level === i + 1),
       onclick: () => { S.level = i + 1; save(); renderHome(); $('#home .level.sel').focus(); }},
       el('div', {class: 'big'}, l.icon), el('b', {}, `Level ${i + 1}: ${l.name}`), el('small', {}, l.desc)))));
 
   const card = (icon, title, sub, color, fn) => el('button', {class: 'game', style: `background:${color};color:#fff`,
     onclick: fn}, el('span', {class: 'big'}, icon), el('b', {}, title), el('small', {}, sub));
-  root.append(el('h2', {id:'mathGamesTitle'}, '2️⃣ Pick a game'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
+  hub.append(el('h2', {id:'mathGamesTitle'}, '2️⃣ Pick a game'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
     ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, g.color, () => startGame(k))),
     card('🧩', 'Number Jig', 'Fill the squares', '#00897b', () => startGame('jig'))),
     el('section', {'aria-labelledby':'mathFunFactsTitle'},el('h2', {id:'mathFunFactsTitle'}, 'Fun facts'),
@@ -490,6 +492,8 @@ function finish(allDone) {
   const kids = [el('h2', {}, title), el('div', {class: 'stars'}, `⭐ ${got} / ${n}`), el('p', {}, msg)];
   if (allDone && G.mode === 'stopwatch') kids.push(el('p', {}, `⏱️ Your time: ${fmt(secs)}`), el('p', {}, bestLine));
   if (allDone && G.mode === 'countdown') kids.push(el('p', {}, `⏳ Time left: ${fmt(G.limit - secs)}`));
+  const cheer = typeof petCheer === 'function' ? petCheer(allDone ? 'Hooray, you finished the round!' : 'Good try, let\'s keep practicing!') : null;
+  if (cheer) kids.push(cheer);
   const btns = el('div', {class: 'row'});
   const ov = modal([...kids, btns]);
   const close = fn => () => { ov.remove(); fn(); };
