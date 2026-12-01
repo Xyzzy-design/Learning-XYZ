@@ -221,14 +221,13 @@ function renderSubjects() {
       previews.append(el('li', {}, `${subject.icon} ${subject.title}`));
       return;
     }
-    grid.append(el('button', {class: 'subject-tile', style: `--accent:${subject.color}`, onclick: () => navigate(id)},
-      subjectArt(id), el('span', {class: 'subject-copy'}, el('b', {}, `${subject.icon} ${subject.title}`),
-        el('small', {}, subject.tagline), el('small', {class: 'tile-action'}, latest ? 'Return to subject →' : 'Explore →'))));
+    grid.append(el('button', {class: `subject-tile tile-${id}`, onclick: () => navigate(id)},
+      el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, subject.icon), el('b', {}, subject.title)),
+      el('span', {class: 'subject-copy'}, el('small', {}, subject.tagline), el('span', {class: 'tile-action'}, latest ? 'Keep going →' : 'Start →'))));
   });
   comingSoon.append(previews);
   root.append(grid, comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
-    el('a', {href: '#references'}, 'Sources & Learning References'),
-    el('span', {class: 'quiet'}, `${AVAILABLE_SUBJECTS.filter(id => P.results[id] || (id === 'math' && Object.values(S.done).some(Boolean)) || (id === 'english' && typeof EnglishSubject !== 'undefined' && Object.values(EnglishSubject.state?.done || {}).some(Boolean)) || (id === 'science' && typeof ScienceSubject !== 'undefined' && Object.values(ScienceSubject.state?.done || {}).some(Boolean)) || (id === 'coding' && typeof CodingSubject !== 'undefined' && Object.values(CodingSubject.state?.done || {}).some(Boolean))).length} of ${AVAILABLE_SUBJECTS.length} subjects explored`)));
+    el('a', {href: '#references'}, 'Sources & Learning References')));
 }
 function renderGreeting() {
   let bubble;

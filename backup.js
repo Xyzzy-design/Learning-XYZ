@@ -105,17 +105,19 @@ const Backup = (() => {
     const section = document.createElement('section');
     section.className = 'backup-panel';
     section.setAttribute('aria-labelledby', 'backupTitle');
-    const title = document.createElement('h2');
+    const copy = document.createElement('div');
+    copy.className = 'backup-copy';
+    const title = document.createElement('b');
     title.id = 'backupTitle';
     title.textContent = 'Save or restore progress';
-    const intro = document.createElement('p');
+    const intro = document.createElement('small');
     intro.className = 'quiet';
-    intro.textContent = 'Save a copy before you delete and re-add this app to the home screen, then restore it afterward.';
+    intro.textContent = 'Save a copy before you delete and re-add this app to the home screen.';
+    copy.append(title, intro);
     const buttons = document.createElement('div');
-    buttons.className = 'row';
-    buttons.style.justifyContent = 'flex-start';
+    buttons.className = 'backup-actions';
     buttons.append(save, restoreButton, input);
-    section.append(title, intro, buttons, status);
+    section.append(copy, buttons, status);
     return section;
   }
 

@@ -107,8 +107,22 @@ button{touch-action:manipulation}
 .subject-intro h1{font-size:34px;max-width:660px;line-height:1.2}
 .eyebrow{font-size:14px;font-weight:bold;text-transform:uppercase;color:#546e7a}
 .subject-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
-.available-subjects{grid-template-columns:repeat(4,minmax(0,1fr))}
-.available-subjects .subject-art{max-width:none}
+.available-subjects{grid-template-columns:repeat(2,minmax(0,1fr))}
+.available-subjects .subject-tile{border:none;border-radius:22px;background:#f4fbf7;box-shadow:0 8px 20px #1f4d3f22;overflow:hidden}
+.available-subjects .subject-tile:hover{box-shadow:0 12px 26px #1f4d3f33}
+.tile-hero{display:flex;align-items:center;gap:16px;padding:22px 22px;color:#fff;text-align:left}
+.tile-hero b{font-size:30px;line-height:1.1}
+.tile-emoji{font-size:54px;line-height:1;filter:drop-shadow(0 3px 4px #0003)}
+.tile-math .tile-hero{background:linear-gradient(135deg,#2e7d5b,#6cbf84)}
+.available-subjects .tile-math .tile-action{background:#1b5e46;color:#fff}
+.tile-coding{background:#eafaf6;color:#000;box-shadow:0 8px 22px #35f2d03d}
+.tile-coding:hover{box-shadow:0 12px 30px #35f2d059}
+.tile-coding .tile-hero{background:linear-gradient(135deg,#0c2233,#16506a);color:#7dfbe6;border-bottom:3px solid #35f2d0}
+.tile-coding .subject-copy small{color:#000}
+.available-subjects .tile-coding .tile-action{background:#0c2233;color:#fff}
+.available-subjects .subject-copy{display:flex;flex-direction:column;align-items:flex-start;padding:18px 22px 22px}
+.available-subjects .subject-copy small{font-size:17px;line-height:1.5}
+.available-subjects .tile-action{display:inline-block;margin-top:16px;padding:8px 18px;border-radius:999px;font-weight:bold;font-size:16px}
 .subject-tile{display:flex;flex-direction:column;align-items:stretch}
 .science-activities .subject-copy{flex:1;display:flex;flex-direction:column}
 .science-activities .subject-copy .quiet{margin-top:12px}
@@ -166,12 +180,12 @@ button{touch-action:manipulation}
 .cs-neon .feedback{color:#d8fff5;border-left-color:#35f2d0}
 .cs-neon .robot-grid span{background:#0a1c2c;border-color:#35f2d033}
 .cs-neon .data-table,.cs-neon .data-table th,.cs-neon .data-table td{background:#0c2233;color:#d8fff5;border-color:#35f2d044}
-.math-hub{background:linear-gradient(#fffdf7,#fffdf7) padding-box,repeating-linear-gradient(0deg,#cfe3f5 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#cfe3f5 0 1px,transparent 1px 28px);border:3px solid #1e88e5;border-radius:22px;padding:18px;box-shadow:6px 6px 0 #1565c0}
-.math-hub h2{display:inline-block;color:#1565c0;border-bottom:4px dashed #ffb300;padding-bottom:2px;margin:18px 0 12px}
-.math-hub .level{border:3px dashed #90caf9;border-radius:18px 6px 18px 6px;background:#fff;box-shadow:none}
-.math-hub .level.sel{border:3px solid #ff8f00;background:#fff8e1;transform:none}
-.math-hub .level b{color:#0d47a1}
-.math-hub .game{border-radius:16px;box-shadow:4px 4px 0 #0d47a1}
+.math-hub{background:linear-gradient(#f5fbf7,#f5fbf7) padding-box,repeating-linear-gradient(0deg,#cfe8da 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#cfe8da 0 1px,transparent 1px 28px);border:3px solid #2e7d5b;border-radius:22px;padding:18px;box-shadow:6px 6px 0 #1f4d3f}
+.math-hub h2{display:inline-block;color:#1b5e46;border-bottom:4px solid #6cbf84;padding-bottom:2px;margin:18px 0 12px}
+.math-hub .level{border:3px dashed #6cbf84;border-radius:18px 6px 18px 6px;background:#fff;box-shadow:none}
+.math-hub .level.sel{border:3px solid #2e7d5b;background:#e3f5ea;transform:none}
+.math-hub .level b{color:#1b5e46}
+.math-hub .game{border-radius:16px;box-shadow:4px 4px 0 #1f4d3f}
 .math-hub .game:hover{transform:translate(-2px,-2px)}
 .cs-stars{display:inline-block;font-weight:bold;font-size:22px;color:#ffe082;text-shadow:0 0 10px #ffb300aa;padding:4px 12px;border:2px solid #ffb30088;border-radius:999px}
 .mission-status{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0}
@@ -223,8 +237,14 @@ button{touch-action:manipulation}
 .mission-status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px}
 .mission-status progress{width:100%;height:12px;accent-color:#00897b}
 .quiet{color:#546e7a;font-size:15px;line-height:1.6}
-.backup-panel{max-width:700px;margin:28px auto 0;padding:16px 20px;border-radius:20px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-.backup-panel h2{margin:0 0 6px;font-size:20px}
+.backup-panel{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:28px 0 0;padding:12px 16px;border:1px dashed #00897b88;border-radius:14px;background:#ffffffb3}
+.backup-copy{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.backup-copy b{font-size:17px;color:#00574b}
+.backup-copy small{font-size:14px;line-height:1.4}
+.backup-actions{display:flex;flex-wrap:wrap;gap:8px}
+.backup-actions .btn{font-size:14px;padding:8px 12px;background:#e0f2ef;color:#00574b;box-shadow:inset 0 0 0 2px #00897b}
+.backup-actions .btn:active{box-shadow:inset 0 0 0 2px #00897b}
+.backup-panel>.quiet{flex-basis:100%;margin:0}
 .update-banner{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#226e60;color:#fff;padding:12px 16px;border-radius:14px;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.2)}
 .update-banner button{background:#fff;color:#226e60;font-weight:bold}
 .data-table{width:100%;border-collapse:collapse;font-size:16px;margin:12px 0}
