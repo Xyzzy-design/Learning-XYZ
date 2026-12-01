@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Ollie's Learning",
   "short_name": "Ollie's Learning",
-  "description": "Practice math, English, science, and computer science.",
+  "description": "Practice math and computer science.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

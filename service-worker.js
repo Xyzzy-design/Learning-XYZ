@@ -1,12 +1,15 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v9';
-const FILES = ['./', './index.html', './styles.css', './app.js', './subjects/math.js', './subjects/english.js',
+const CACHE_NAME = 'ollies-learning-shell-v18';
+const FILES = ['./', './index.html', './styles.css', './app.js', './backup.js', './subjects/math.js', './subjects/english.js',
   './subjects/science.js', './subjects/coding.js', './subjects/puzzles.js', './pet.js', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
   './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(FILES)));
+});
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('ollies-learning-shell-') && key !== CACHE_NAME).map(key => caches.delete(key)))));

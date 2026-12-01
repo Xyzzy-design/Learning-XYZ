@@ -201,9 +201,18 @@ const Pet = (() => {
           if (!next) return 'Choose a pet first.'; next.equipped[slot] = null; return next;
         }, 'Item removed. It stays in your inventory.', `pet-equip-${selected}`), `pet-remove-${slot}`) : null));
   }
+  function portraitId(index) {
+    return index === 0 ? (current.species === 'cat' ? 'kitten' : 'egg') : current.species;
+  }
+  function cheer(message) {
+    if (!current || problem) return null;
+    const e = api.el;
+    return e('div', {class:'pet-cheer', role:'status'}, art(portraitId(stageIndex(current.growth)), 'pet-cheer-art'),
+      e('p', {class:'pet-cheer-bubble'}, `${current.name}: ${message}`));
+  }
   function home() {
     const e = api.el, available = balance(), index = stageIndex(current.growth), next = stages[index + 1];
-    const image = index === 0 ? (current.species === 'cat' ? 'kitten' : 'egg') : current.species;
+    const image = portraitId(index);
     const outfit = current.equipped.outfit && outfits[current.equipped.outfit];
     const decoration = current.equipped.decor && decor[current.equipped.decor];
     return [
@@ -254,5 +263,9 @@ const Pet = (() => {
     if (!active) return false;
     refresh(); if (api.updateHeader) api.updateHeader(); render(); api.show('pet'); api.focusHeading(); return true;
   }
-  return {init, handleRoute, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
+  function portrait(className) {
+    if (!current || problem) return null;
+    return art(portraitId(stageIndex(current.growth)), className);
+  }
+  return {init, handleRoute, cheer, portrait, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
 })();

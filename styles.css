@@ -14,6 +14,7 @@ h2{margin:24px 0 12px}
 .card{background:#fff;border-radius:20px;box-shadow:0 4px 14px rgba(0,0,0,.08);padding:18px}
 .hello{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .mascot{font-size:64px;animation:bob 2.5s ease-in-out infinite}
+.pet-mascot{width:96px;height:96px;object-fit:contain;font-size:0}
 @keyframes bob{50%{transform:translateY(-8px)}}
 .bubble{position:relative;background:#f1f8e9;border-radius:18px;padding:14px 18px;font-size:20px;flex:1;min-width:200px}
 .bubble:before{content:"";position:absolute;left:-18px;top:22px;border:9px solid transparent;border-right:10px solid #f1f8e9}
@@ -114,10 +115,8 @@ button{touch-action:manipulation}
 .science-activities .tile-action{margin-top:auto;padding-top:14px}
 .coming-soon-section{margin-top:36px;border-top:1px solid #b7ccc6;padding-top:8px}
 .coming-soon-section h2{font-size:23px}
-.coming-soon{cursor:default}
-.coming-soon:hover{transform:none;box-shadow:none}
-.coming-soon h3{margin:0 0 8px;font-size:21px}
-.coming-soon .quiet{margin-top:12px}
+.coming-soon-list{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0}
+.coming-soon-list li{font-size:15px;color:#607d8b;background:#eceff1;border-radius:999px;padding:5px 14px}
 .science-welcome{display:flex;align-items:center;gap:22px;border-bottom:1px solid #b7ccc6;padding:10px 0 20px}
 .science-welcome h2{margin:0 0 8px;font-size:26px}
 .science-levels .level{border-radius:8px;box-shadow:none;padding:16px 10px}
@@ -148,6 +147,47 @@ button{touch-action:manipulation}
 .coding-sort-buttons .btn[aria-pressed="true"]{background:#d7e8e1;color:#37474f;box-shadow:none}
 .coding-sort-order{min-height:28px;overflow-wrap:anywhere}
 @media(max-width:820px){.coding-robot .workbench{order:-1}}
+.cs-neon{--accent:#35f2d0;color:#d8fff5;background:radial-gradient(circle at 10% 0%,#12395a 0%,#07141f 55%);border-radius:24px;padding:18px;box-shadow:0 0 0 2px #35f2d055,0 10px 30px #00000055}
+.cs-neon h1,.cs-neon h2,.cs-neon h3{color:#7dfbe6;text-shadow:0 0 12px #35f2d066}
+.cs-neon a{color:#7dfbe6}
+.cs-neon .card,.cs-neon .subject-tile,.cs-neon .workbench,.cs-neon .evidence{background:#0c2233;color:#d8fff5;border-color:#35f2d044}
+.cs-neon .card:hover,.cs-neon .subject-tile:hover{box-shadow:0 0 18px #35f2d055}
+.cs-neon .card.sel,.cs-neon .level.sel{border-color:#35f2d0;box-shadow:0 0 0 3px #35f2d066}
+.cs-neon .subject-tile .subject-copy b{color:#7dfbe6}
+.cs-neon .subject-tile small,.cs-neon .card small{color:#a8e6d8}
+.cs-neon .evidence{border-left-color:#35f2d0}
+.cs-neon .choice{background:#0a1c2c;color:#d8fff5;border-color:#35f2d055}
+.cs-neon .choice:hover:not(:disabled){background:#123a4a;border-color:#35f2d0}
+.cs-neon .choice.selected{border-color:#ffb300;background:#2a2410}
+.cs-neon .choice.correct{border-color:#35f2d0;background:#0f3d37;box-shadow:0 0 14px #35f2d066}
+.cs-neon .workbench textarea,.cs-neon input,.cs-neon select{background:#06121c;color:#d8fff5;border:2px solid #35f2d088;border-radius:10px}
+.cs-neon .btn{background:#35f2d0;color:#04201a;border:0;box-shadow:0 0 14px #35f2d088}
+.cs-neon .btn:disabled{opacity:.45;box-shadow:none}
+.cs-neon .feedback{color:#d8fff5;border-left-color:#35f2d0}
+.cs-neon .robot-grid span{background:#0a1c2c;border-color:#35f2d033}
+.cs-neon .data-table,.cs-neon .data-table th,.cs-neon .data-table td{background:#0c2233;color:#d8fff5;border-color:#35f2d044}
+.math-hub{background:linear-gradient(#fffdf7,#fffdf7) padding-box,repeating-linear-gradient(0deg,#cfe3f5 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#cfe3f5 0 1px,transparent 1px 28px);border:3px solid #1e88e5;border-radius:22px;padding:18px;box-shadow:6px 6px 0 #1565c0}
+.math-hub h2{display:inline-block;color:#1565c0;border-bottom:4px dashed #ffb300;padding-bottom:2px;margin:18px 0 12px}
+.math-hub .level{border:3px dashed #90caf9;border-radius:18px 6px 18px 6px;background:#fff;box-shadow:none}
+.math-hub .level.sel{border:3px solid #ff8f00;background:#fff8e1;transform:none}
+.math-hub .level b{color:#0d47a1}
+.math-hub .game{border-radius:16px;box-shadow:4px 4px 0 #0d47a1}
+.math-hub .game:hover{transform:translate(-2px,-2px)}
+.cs-stars{display:inline-block;font-weight:bold;font-size:22px;color:#ffe082;text-shadow:0 0 10px #ffb300aa;padding:4px 12px;border:2px solid #ffb30088;border-radius:999px}
+.mission-status{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0}
+.mission-status progress{flex:1 1 160px;accent-color:#35f2d0}
+.cs-trail{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;padding:0;counter-reset:none}
+.cs-trail li{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:bold;color:#5f8a80;border:2px dashed #35f2d055;background:#06121c}
+.cs-trail li.done{color:#04201a;background:#35f2d0;border:2px solid #35f2d0;box-shadow:0 0 12px #35f2d0aa}
+.cs-trail li.current{color:#ffe082;border:2px solid #ffb300;box-shadow:0 0 14px #ffb300aa;animation:cs-pulse 1.4s ease-in-out infinite}
+@keyframes cs-pulse{50%{transform:scale(1.12)}}
+.cs-buddy{display:flex;align-items:flex-end;gap:12px;margin:12px 0}
+.cs-mascot{font-size:44px;line-height:1;animation:cs-bob 2.4s ease-in-out infinite}
+.cs-bubble{position:relative;background:#d8fff5;color:#04201a;border-radius:16px;padding:10px 14px;font-weight:bold;max-width:520px;line-height:1.4}
+.cs-icon{display:inline-block;font-size:28px;margin-bottom:4px}
+@keyframes cs-bob{50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:reduce){.cs-mascot,.cs-trail li.current{animation:none}}
+@media(max-width:820px){.cs-neon{padding:12px;border-radius:16px}.cs-mascot{font-size:34px}.cs-trail li{width:34px;height:34px}}
 .science-review{margin:26px 0;line-height:1.6}.science-review>div{border-bottom:1px solid #b7ccc6;padding:10px 0}
 .evidence details{margin-top:14px;line-height:1.6}
 @media(max-width:540px){.science-welcome{gap:12px}.science-welcome .mascot{font-size:40px}.science-welcome h2{font-size:23px}.science-levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.science-levels .level b{font-size:17px}.science-levels .level small{font-size:13px}.science-levels .level.sel{transform:none}}
@@ -183,6 +223,10 @@ button{touch-action:manipulation}
 .mission-status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px}
 .mission-status progress{width:100%;height:12px;accent-color:#00897b}
 .quiet{color:#546e7a;font-size:15px;line-height:1.6}
+.backup-panel{max-width:700px;margin:28px auto 0;padding:16px 20px;border-radius:20px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.backup-panel h2{margin:0 0 6px;font-size:20px}
+.update-banner{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#226e60;color:#fff;padding:12px 16px;border-radius:14px;z-index:40;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.update-banner button{background:#fff;color:#226e60;font-weight:bold}
 .data-table{width:100%;border-collapse:collapse;font-size:16px;margin:12px 0}
 .data-table th,.data-table td{padding:10px 6px;border-bottom:1px solid #c7d7d4;text-align:left;overflow-wrap:anywhere}
 .map-grid,.robot-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;max-width:360px;width:100%;margin:12px 0}
@@ -210,10 +254,17 @@ button{touch-action:manipulation}
 .rubric input{width:20px;height:20px;vertical-align:middle;margin-right:8px}
 .result-metrics{display:flex;gap:28px;flex-wrap:wrap;margin:26px 0}
 .result-metrics strong{display:block;font-size:34px;color:#00695c}
-#sources{border-top:1px solid #b7ccc6;line-height:1.7;scroll-margin-top:120px}
-#sources h2{font-size:19px;margin-top:0}
-#sources nav{gap:8px 24px;font-size:15px}
-#sources p{font-size:14px;max-width:920px}
+#references{max-width:900px;margin:0 auto;padding:0 20px;line-height:1.6}
+.references-intro{font-size:15px;color:#37474f}
+.reference-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:18px 0}
+.reference-group{background:#fff;border-radius:20px;padding:16px 18px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.reference-group h2{font-size:18px;margin:0 0 2px}
+.reference-group ul{padding-left:18px;margin:8px 0 0}
+.reference-group li{margin:6px 0}
+#references .science-references{margin:10px 0;font-size:15px}
+#references .science-references span{font-weight:bold;margin-right:6px}
+#references .science-references a{margin-right:10px}
+.references-note{display:block;margin-top:18px;color:#546e7a;font-size:14px}
 #storageNote{display:block;color:#9b361c;font-weight:bold}
 #storageNote:empty{display:none}
 #learnerGreeting{margin-bottom:24px}
@@ -227,6 +278,13 @@ button{touch-action:manipulation}
 .pet-heading h1{margin:0}
 .pet-intro{line-height:1.6}
 .pet-status{min-height:1.6em;font-weight:bold;color:#075b4f}
+.pet-cheer{display:flex;align-items:center;gap:12px;margin:12px 0;padding:10px 14px;background:#fff8e1;border:2px solid #f2c94c;border-radius:12px}
+.pet-cheer{position:relative;overflow:visible}
+.pet-cheer-art{width:72px;height:auto;flex:0 0 auto;transform-origin:50% 100%;animation:pet-celebrate 1.2s ease-out 2}
+.pet-cheer::before{content:"✨ 🎉 ✨";position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:20px;white-space:nowrap;animation:pet-sparkle 1.2s ease-out 2 both;pointer-events:none}
+@keyframes pet-celebrate{0%,100%{transform:translateY(0) rotate(0)}15%{transform:translateY(-18px) rotate(-8deg)}30%{transform:translateY(0) rotate(6deg)}45%{transform:translateY(-12px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}75%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes pet-sparkle{0%{opacity:0;transform:translate(-50%,8px) scale(.6)}30%{opacity:1;transform:translate(-50%,-4px) scale(1.1)}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
+.pet-cheer-bubble{margin:0;font-weight:bold;color:#5a4300;line-height:1.4}
 .pet-warning{padding:14px;border:2px solid #9b361c;background:#fff2eb;color:#773018;border-radius:10px;line-height:1.5}
 .pet-panel,.pet-home-panel{background:#fff;border:1px solid #b7ccc6;border-radius:14px;padding:20px;margin:18px 0}
 .pet-panel h2{margin-top:0}

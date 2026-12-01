@@ -113,7 +113,6 @@ function confetti() {
 let G = null;
 function show(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
-  $('#sources').hidden = id !== 'subjectPicker';
   window.scrollTo(0, 0);
 }
 function leaveGame() { stopTimer(); G = null; M = null; if (typeof ScienceSubject !== 'undefined') ScienceSubject.stop(); if (typeof EnglishSubject !== 'undefined') EnglishSubject.stop(); if (typeof CodingSubject !== 'undefined') CodingSubject.stop(); }
@@ -128,6 +127,7 @@ function route() {
   leaveGame();
   document.querySelectorAll('.overlay,.toast').forEach(overlay => overlay.remove());
   let path = location.hash.slice(1) || 'subjects';
+  if (path === 'sources') { history.replaceState(null, '', '#references'); path = 'references'; }
   const subjectId = path.split('/')[0];
   if (Object.hasOwn(SUBJECTS, subjectId) && !AVAILABLE_SUBJECTS.includes(subjectId)) {
     history.replaceState(null, '', '#subjects'); path = 'subjects';
@@ -179,11 +179,30 @@ function route() {
     beginMission(path.split('/')[0]);
   } else if (path.endsWith('/results') && Object.hasOwn(SUBJECTS, path.split('/')[0])) {
     renderMissionResults(path.split('/')[0]); show('mission'); focusHeading();
-  } else {
-    if (!['subjects', 'sources'].includes(path)) history.replaceState(null, '', '#subjects');
+  } else if (path === 'references') { renderReferences(); show('references'); focusHeading(); }
+  else {
+    if (path !== 'subjects') history.replaceState(null, '', '#subjects');
     renderSubjects(); show('subjectPicker'); focusHeading();
-    if (path === 'sources') { $('#sources').scrollIntoView(); $('#sources h2').setAttribute('tabindex', '-1'); $('#sources h2').focus({preventScroll: true}); }
   }
+}
+function renderReferences() {
+  const groups = [
+    ['Math', 'Common Core State Standards · Grade 3', [['Common Core math · Grade 3', 'https://www.thecorestandards.org/Math/Content/3/introduction/']]],
+    ['English', 'Common Core State Standards · ELA · Grade 4', [['Common Core English · Grade 4', 'https://www.thecorestandards.org/ELA-Literacy/RI/4/']]],
+    ['Science', 'Next Generation Science Standards', [['NGSS science practices', 'https://www.nextgenscience.org/three-dimensions']]],
+    ['Social Studies', 'National Council for the Social Studies', [['C3 social studies inquiry framework', 'https://www.socialstudies.org/standards/c3']]],
+    ['Computer Science', 'CSTA K–12 Standards', [['2026 CSTA computing standards', 'https://csteachers.org/pk12standards/']]],
+    ['Research', 'Institute of Education Sciences', [['IES learning research', 'https://ies.ed.gov/ncee/wwc/PracticeGuide/1']]],
+  ];
+  const root = $('#references');
+  root.replaceChildren(subjectBackBar('Sources & Learning References'),
+    el('p', {class: 'references-intro'}, 'Activities are informed by these educational standards and research. This independent project is not endorsed or certified by the organizations listed. Grade-specific links are examples, not a claim of complete curriculum coverage.'),
+    el('div', {class: 'reference-groups'}, groups.map(([title, org, links]) =>
+      el('section', {class: 'reference-group'},
+        el('h2', {}, title), el('small', {class: 'quiet'}, org),
+        el('ul', {}, links.map(([label, href]) => el('li', {}, el('a', {href, target: '_blank', rel: 'noopener'}, label))))))),
+    typeof ScienceSubject !== 'undefined' ? ScienceSubject.landingReferences() : null,
+    el('small', {class: 'references-note'}, 'References reviewed October 27, 2026. Progress stays in this browser; it does not sync across devices or transfer automatically to a published site. Starter missions are original enrichment activities, not a complete curriculum or independently validated assessment.'));
 }
 function renderSubjects() {
   const root = $('#subjectPicker');
@@ -192,17 +211,14 @@ function renderSubjects() {
     el('h1', {}, S.name ? `Where to next, ${S.name}?` : 'Choose your next adventure'),
     el('p', {}, 'A new question. A little persistence. A discovery that is yours.'))));
   root.append(renderGreeting());
-  if (typeof ScienceSubject !== 'undefined' && !$('#scienceLandingReferences')) $('#sources').append(ScienceSubject.landingReferences());
   const grid = el('div', {class: 'subject-grid available-subjects'});
   const comingSoon = el('section', {class: 'coming-soon-section', 'aria-labelledby': 'comingSoonTitle'},
     el('h2', {id: 'comingSoonTitle'}, 'Coming Soon...'));
-  const previews = el('div', {class: 'subject-grid'});
+  const previews = el('ul', {class: 'coming-soon-list'});
   Object.entries(SUBJECTS).forEach(([id, subject]) => {
     const latest = P.results[id];
     if (!AVAILABLE_SUBJECTS.includes(id)) {
-      previews.append(el('article', {class: 'subject-tile coming-soon', style: `--accent:${subject.color}`},
-        subjectArt(id), el('div', {class: 'subject-copy'}, el('h3', {}, `${subject.icon} ${subject.title}`),
-          el('small', {}, subject.tagline), el('small', {class: 'quiet'}, 'Coming soon'))));
+      previews.append(el('li', {}, `${subject.icon} ${subject.title}`));
       return;
     }
     grid.append(el('button', {class: 'subject-tile', style: `--accent:${subject.color}`, onclick: () => navigate(id)},
@@ -210,8 +226,8 @@ function renderSubjects() {
         el('small', {}, subject.tagline), el('small', {class: 'tile-action'}, latest ? 'Return to subject →' : 'Explore →'))));
   });
   comingSoon.append(previews);
-  root.append(grid, comingSoon, el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
-    el('a', {href: '#sources'}, 'Sources & Learning References'),
+  root.append(grid, comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
+    el('a', {href: '#references'}, 'Sources & Learning References'),
     el('span', {class: 'quiet'}, `${AVAILABLE_SUBJECTS.filter(id => P.results[id] || (id === 'math' && Object.values(S.done).some(Boolean)) || (id === 'english' && typeof EnglishSubject !== 'undefined' && Object.values(EnglishSubject.state?.done || {}).some(Boolean)) || (id === 'science' && typeof ScienceSubject !== 'undefined' && Object.values(ScienceSubject.state?.done || {}).some(Boolean)) || (id === 'coding' && typeof CodingSubject !== 'undefined' && Object.values(CodingSubject.state?.done || {}).some(Boolean))).length} of ${AVAILABLE_SUBJECTS.length} subjects explored`)));
 }
 function renderGreeting() {
@@ -233,7 +249,8 @@ function renderGreeting() {
         el('button', {class:'btn small',style:'background:#7e57c2',onclick:() => {joke.textContent = pickJoke();}}, '😂 Tell me a joke'),
         el('button', {class:'btn small',style:'background:#90a4ae',onclick:() => {S.name = '';save();renderSubjects();$('#subjectPicker input.name').focus();}}, '✏️ Change name')));
   }
-  return el('section', {id:'learnerGreeting',class:'card hello','aria-label':'Your playground profile'},el('div', {class:'mascot','aria-hidden':'true'}, '🦉'),bubble);
+  const mascot = Pet.portrait('mascot pet-mascot') || el('div', {class:'mascot','aria-hidden':'true'}, '🦉');
+  return el('section', {id:'learnerGreeting',class:'card hello','aria-label':'Your playground profile'}, mascot, bubble);
 }
 function updateHeader() {
   const path = location.hash.slice(1);
@@ -258,7 +275,7 @@ const SUBJECTS = {
   social: {title: 'Social Studies', icon: '🗺️', color: '#98631a', tagline: 'Explore a place. Compare voices. Make a case.', mission: 'A Town for Everyone', objective: 'Read a map and compare sources before making a community recommendation.', reference: 3},
   coding: {title: 'Computer Science', icon: '🤖', color: '#4e609e', tagline: 'Think in steps. Test an idea. Fix the bug.', mission: 'Robot Delivery', objective: 'Trace, debug, and test a sequence of instructions.', reference: 4},
 };
-const AVAILABLE_SUBJECTS = ['math', 'english', 'science', 'coding'];
+const AVAILABLE_SUBJECTS = ['math', 'coding'];
 const PROGRESS_KEY = 'learningPlayground.missions.v1';
 let storageAvailable = mathStorageAvailable;
 function readProgress() {
@@ -288,8 +305,8 @@ function saveProgress() {
 }
 function reportStorageFailure() { storageAvailable = false; saveProgress(); }
 function petEarnings() {
-  if (!storageAvailable || !mathStorageAvailable || typeof EnglishSubject === 'undefined' || typeof ScienceSubject === 'undefined' || typeof CodingSubject === 'undefined') return null;
-  const amounts = [S.petEarned,EnglishSubject.state?.petEarned,ScienceSubject.state?.petEarned,CodingSubject.state?.petEarned];
+  if (!storageAvailable || !mathStorageAvailable || typeof EnglishSubject === 'undefined' || typeof ScienceSubject === 'undefined' || typeof CodingSubject === 'undefined' || typeof PuzzleJig === 'undefined') return null;
+  const amounts = [S.petEarned,EnglishSubject.state?.petEarned,ScienceSubject.state?.petEarned,CodingSubject.state?.petEarned,PuzzleJig.petEarnedTotal()];
   if (amounts.some(value => !Number.isSafeInteger(value) || value < 0)) return null;
   const total = amounts.reduce((sum,value) => sum + value,0);
   return Number.isSafeInteger(total) ? total : null;
@@ -297,6 +314,9 @@ function petEarnings() {
 function focusHeading() {
   const heading = document.querySelector('.screen.active h1');
   if (heading) { heading.tabIndex = -1; heading.focus({preventScroll: true}); }
+}
+function petCheer(message) {
+  return typeof Pet !== 'undefined' ? Pet.cheer(message) : null;
 }
 function subjectBackBar(title) {
   return el('div', {class: 'bar'}, el('button', {class: 'btn small', onclick: () => navigate('subjects')}, '← Subjects'), el('h1', {}, title));
@@ -634,11 +654,29 @@ if (typeof CodingSubject !== 'undefined') CodingSubject.init({el,$,navigate,show
   legacyResults:() => renderMissionResults('coding'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (mathStorageAvailable) save();
 if (typeof Pet !== 'undefined') Pet.init({el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
-PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti});
+PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer});
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);
 route();
+function showUpdateBanner(worker) {
+  if (document.getElementById('updateBanner')) return;
+  const banner = el('div', {id: 'updateBanner', class: 'update-banner', role: 'status'},
+    el('span', {}, 'A new version of Ollie\'s Learning is ready.'),
+    el('button', {type: 'button', onclick: () => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), {once: true});
+      worker.postMessage({type: 'SKIP_WAITING'});
+    }}, 'Update now'));
+  document.body.append(banner);
+}
 if (window.isSecureContext && /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  navigator.serviceWorker.register('./service-worker.js').then(reg => {
+    const offerIfWaiting = () => { if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting); };
+    reg.addEventListener('updatefound', () => {
+      const installing = reg.installing;
+      installing?.addEventListener('statechange', () => { if (installing.state === 'installed') offerIfWaiting(); });
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    offerIfWaiting();
+  }).catch(() => {});
 }
