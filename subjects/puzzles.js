@@ -243,6 +243,7 @@ const PuzzleJig = (() => {
         state.stars = Math.min(Number.MAX_SAFE_INTEGER, state.stars + earned);
         state.petEarned = Math.min(Number.MAX_SAFE_INTEGER, state.petEarned + earned);
         save();
+        if (typeof api.updateHeader === 'function') api.updateHeader();
         if (countEl) countEl.textContent = countText();
         if (earned === bankSize) setStatus(`Solved! You earned ${earned} ⭐ for this puzzle. Try a New puzzle for another one.`);
         else if (earned > 0) setStatus(`Solved! You earned ${earned} ⭐, which reaches today's limit of ${DAILY_STAR_CAP} stars. Puzzles still count as solved; more stars come back tomorrow.`);
@@ -405,5 +406,11 @@ const PuzzleJig = (() => {
     return state.petEarned;
   }
 
-  return {init, open, generatePuzzle, checkEntries, crossedFlags, findRuns, petEarnedTotal, starsToday, todayKey, DAILY_STAR_CAP};
+  // Lifetime stars, shown on the Math trophy page.
+  function starsTotal() {
+    if (!state) state = loadState();
+    return state.stars;
+  }
+
+  return {init, open, generatePuzzle, checkEntries, crossedFlags, findRuns, petEarnedTotal, starsTotal, starsToday, todayKey, DAILY_STAR_CAP};
 })();

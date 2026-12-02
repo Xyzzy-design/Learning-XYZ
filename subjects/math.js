@@ -283,6 +283,14 @@ function makeRound(key, L) {
 }
 
 // ---------- home ----------
+function mathMascot(cls, size) {
+  const pet = typeof Pet !== 'undefined' ? Pet.portrait(`${cls} pet-mascot`) : null;
+  if (pet) {
+    if (size) { pet.style.width = pet.style.height = size + 'px'; }
+    return pet;
+  }
+  return el('div', {class: cls, style: size ? `font-size:${size}px` : ''}, '🦉');
+}
 function renderHome() {
   const root = $('#home');
   root.replaceChildren();
@@ -356,7 +364,7 @@ function renderGame() {
 
   const side = el('div', {class: 'side'},
     el('div', {class: 'card'}, el('div', {id: 'starsTxt', class: 'stars'}), el('div', {class: 'progress'}, el('div', {id: 'prog'})), el('div', {id: 'streak', class: 'streak'})),
-    el('div', {class: 'card hello'}, el('div', {class: 'mascot', style: 'font-size:46px'}, '🦉'), el('div', {id: 'say', class: 'bubble', role: 'status'})),
+    el('div', {class: 'card hello'}, mathMascot('mascot', 46), el('div', {id: 'say', class: 'bubble', role: 'status'})),
     G.key === 'mix' ? el('div', {class: 'card'}, el('b', {id: 'picCap'}, '🖼️ Mystery picture! Every ⭐ reveals a piece.'),
       el('div', {class: 'pic', id: 'pic'}, ...Array.from({length: 100}, () => el('div')))) : null);
   root.append(el('div', {class: 'layout'}, probs, side));
@@ -536,8 +544,9 @@ function renderTrophies() {
   const next = BADGES.find(b => b.stars && S.stars < b.stars);
   const prog = el('div', {class: 'progress'}, el('div', {style: `width:${next ? S.stars / next.stars * 100 : 100}%`}));
   root.append(backBar('🏆 My Trophies', '#f57f17'),
-    el('div', {class: 'card hello'}, el('div', {class: 'mascot'}, '🦉'),
+    el('div', {class: 'card hello'}, mathMascot('mascot'),
       el('div', {class: 'bubble'}, `${nm()}, you have earned ⭐ ${S.stars} Math stars!`, el('br'),
+        `🔢 Number Jig: ⭐ ${typeof PuzzleJig !== 'undefined' ? PuzzleJig.starsTotal() : 0} stars`, el('br'),
         next ? `Only ${next.stars - S.stars} more to unlock ${next.icon} ${next.name}!` : 'You unlocked every star badge! 🤩',
         el('br'), `Best streak: 🔥 ${S.bestStreak || 0} in a row`, prog)));
 
