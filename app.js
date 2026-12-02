@@ -239,7 +239,8 @@ function renderGreeting() {
       S.name = name;save();SND.ok();renderSubjects();focusHeading();
     };
     input.addEventListener('keydown', event => {if (event.key === 'Enter') {event.preventDefault();submit();}});
-    bubble = el('div', {class:'bubble'}, "Hi! I'm Ollie the Owl. What's your name?",
+    const petName = typeof Pet !== 'undefined' && Pet.state ? Pet.state.name : '';
+    bubble = el('div', {class:'bubble'}, petName ? `Hi! I'm ${petName}. What's your name?` : "Hi! I'm Ollie the Owl. What's your name?",
       el('div', {class:'row'},input,el('button', {class:'btn',style:'background:#43a047',onclick:submit}, "Let's play! 🚀")));
   } else {
     const joke = el('div', {style:'margin-top:8px;font-size:17px;color:#6a1b9a',role:'status'});
@@ -653,7 +654,7 @@ if (typeof CodingSubject !== 'undefined') CodingSubject.init({el,$,navigate,show
   legacyResults:() => renderMissionResults('coding'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (mathStorageAvailable) save();
 if (typeof Pet !== 'undefined') Pet.init({el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
-PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer});
+PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer,updateHeader});
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);

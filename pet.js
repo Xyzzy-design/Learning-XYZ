@@ -4,8 +4,8 @@ const Pet = (() => {
   const LOCK = 'learningPlayground.pet.v1.write';
   const species = {owl:'Owl', cat:'Cat', dragon:'Dragon'};
   const foods = {
-    berry:{label:'Berry bowl', price:2, growth:1, icon:'🫐'},
-    feast:{label:'Rainbow snack', price:4, growth:2, icon:'🥕'},
+    berry:{label:'Berry bowl', price:5, growth:1, icon:'🫐'},
+    feast:{label:'Rainbow snack', price:10, growth:2, icon:'🥕'},
   };
   const outfits = {
     scarf:{label:'Cozy scarf', price:5, icon:'🧣'},
@@ -32,7 +32,7 @@ const Pet = (() => {
         !Number.isSafeInteger(record.spent) || record.spent < 0 ||
         !Number.isSafeInteger(record.growth) || record.growth < 0 || record.growth > maxGrowth ||
         !record.inventory || !record.equipped) return false;
-    let cost = record.growth * 2;
+    let cost = 0;
     for (const [group, catalog, slot] of [['outfits', outfits, 'outfit'], ['decor', decor, 'decor']]) {
       const owned = record.inventory[group], selected = record.equipped[slot];
       if (!Array.isArray(owned) || new Set(owned).size !== owned.length ||
@@ -40,7 +40,8 @@ const Pet = (() => {
           (selected !== null && !owned.includes(selected))) return false;
       cost += owned.reduce((sum, id) => sum + catalog[id].price, 0);
     }
-    return cost === record.spent;
+    // 2 stars per growth point is the older price; saves made then stay valid.
+    return [5, 2].some(rate => cost + record.growth * rate === record.spent);
   }
   function read() {
     try {
