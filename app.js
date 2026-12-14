@@ -229,7 +229,7 @@ function renderSubjects() {
   });
   grid.append(el('button', {class: 'subject-tile tile-money', onclick: () => navigate('money')},
     el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, '💰'), el('b', {}, 'Money Management')),
-    el('span', {class: 'subject-copy'}, el('small', {}, 'Track earnings, gifts, and spending. Save toward a goal.'), el('span', {class: 'tile-action'}, 'Open record →'))));
+    el('span', {class: 'subject-copy'}, el('small', {}, 'Track earnings, gifts, and spending. Save toward a goal.'), el('span', {class: 'tile-action'}, 'Start →'))));
   comingSoon.append(previews);
   root.append(grid, comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
     el('a', {href: '#references'}, 'Sources & Learning References')));
