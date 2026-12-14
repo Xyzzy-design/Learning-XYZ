@@ -115,6 +115,8 @@ button{touch-action:manipulation}
 .tile-emoji{font-size:54px;line-height:1;filter:drop-shadow(0 3px 4px #0003)}
 .tile-math .tile-hero{background:linear-gradient(135deg,#2e7d5b,#6cbf84)}
 .available-subjects .tile-math .tile-action{background:#1b5e46;color:#fff}
+.tile-money .tile-hero{background:linear-gradient(135deg,#7b4b12,#d49a32)}
+.available-subjects .tile-money .tile-action{background:#75460d;color:#fff}
 .tile-coding{background:#eafaf6;color:#000;box-shadow:0 8px 22px #35f2d03d}
 .tile-coding:hover{box-shadow:0 12px 30px #35f2d059}
 .tile-coding .tile-hero{background:linear-gradient(135deg,#0c2233,#16506a);color:#7dfbe6;border-bottom:3px solid #35f2d0}
@@ -348,6 +350,38 @@ button{touch-action:manipulation}
 @media(max-width:540px){.pet-home-panel{grid-template-columns:1fr}.pet-choices{gap:6px}.pet-species{padding:8px 4px}.pet-shop-grid{grid-template-columns:1fr 1fr}.pet-item{padding:10px}.pet-item .btn{width:100%}}
 @media(max-width:360px){.pet-shop-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.pet-tapped .pet-home-art{animation:none}}
+.money-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.money-bar h1{margin:0;font-size:30px}
+.money-disclaimer,.money-hint{color:#52675f;line-height:1.5}
+.money-disclaimer{padding:10px 14px;background:#fff8e1;border-left:4px solid #d49a32;border-radius:8px}
+.money-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}
+.money-main{display:grid;gap:16px}
+.money-balance{display:grid;gap:4px;padding:20px;background:#e8f5e9;border:2px solid #8bc69a;border-radius:16px}
+.money-balance span{font-weight:bold;color:#315d3b}
+.money-balance strong{font-size:38px;color:#1b5e20}
+.money-panel{background:#fff;border:1px solid #c7d7d4;border-radius:16px;padding:18px}
+.money-panel h2{margin:0 0 10px}
+.money-panel>p{margin:8px 0}
+.money-form,.money-goal-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.money-form label,.money-goal-form label{display:grid;gap:5px;font-weight:bold}
+.money-field{width:100%;min-width:0;padding:10px;border:2px solid #9db8ad;border-radius:8px;font:inherit}
+.money-button{grid-column:1/-1;background:#28794a}
+.money-status{grid-column:1/-1;min-height:1.5em;margin:0;color:#315d3b;font-weight:bold}
+.money-goal-progress progress{width:100%;height:22px;accent-color:#28794a}
+.money-history{max-height:760px;overflow:auto}
+.money-ledger{display:grid;gap:8px;list-style:none;padding:0;margin:0}
+.money-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #e1e9e5}
+.money-entry-copy{display:grid;gap:3px;min-width:0}
+.money-entry-copy span{overflow-wrap:anywhere}
+.money-entry-copy time,.money-hint{font-size:14px}
+.money-amount{font-weight:bold;white-space:nowrap}
+.money-credit{color:#256b38}
+.money-debit{color:#a53a30}
+.money-remove{grid-column:1/-1;justify-self:start;padding:4px 8px;border:1px solid #b7c8bf;border-radius:7px;background:#fff;color:#45574f;font:inherit;font-size:14px;cursor:pointer}
+.money-empty{line-height:1.6}
+.money-error{padding:14px;background:#fff2eb;border:2px solid #9b361c;border-radius:10px;color:#773018}
+@media(max-width:760px){.money-layout{grid-template-columns:1fr}.money-history{max-height:none}}
+@media(max-width:480px){.money-bar{align-items:flex-start;flex-direction:column}.money-bar h1{font-size:27px}.money-panel{padding:14px}.money-form,.money-goal-form{grid-template-columns:1fr}.money-button,.money-status{grid-column:1}.money-balance strong{font-size:32px}}
 .jig-grid{display:grid;gap:3px;width:min(100%,420px);margin:12px auto;aspect-ratio:1}
 .jig-cell{width:100%;min-width:0;aspect-ratio:1;padding:0;border:2px solid #7a8a9a;border-radius:4px;background:#fff;font:bold clamp(16px,4vw,24px) system-ui,sans-serif;text-align:center;color:#1d2b36}
 .jig-cell:focus{outline:3px solid #1565c0;outline-offset:1px}

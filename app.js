@@ -175,6 +175,8 @@ function route() {
     G = {key: path.slice(5)}; show('game'); newRound();
   } else if (Object.hasOwn(SUBJECTS, path)) {
     renderSubject(path); show('subject'); focusHeading();
+  } else if (path === 'money') {
+    MoneyManagement.handleRoute(path);
   } else if (path.endsWith('/mission') && Object.hasOwn(SUBJECTS, path.split('/')[0])) {
     beginMission(path.split('/')[0]);
   } else if (path.endsWith('/results') && Object.hasOwn(SUBJECTS, path.split('/')[0])) {
@@ -225,6 +227,9 @@ function renderSubjects() {
       el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, subject.icon), el('b', {}, subject.title)),
       el('span', {class: 'subject-copy'}, el('small', {}, subject.tagline), el('span', {class: 'tile-action'}, latest ? 'Keep going →' : 'Start →'))));
   });
+  grid.append(el('button', {class: 'subject-tile tile-money', onclick: () => navigate('money')},
+    el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, '💰'), el('b', {}, 'Money Management')),
+    el('span', {class: 'subject-copy'}, el('small', {}, 'Track earnings, gifts, and spending. Save toward a goal.'), el('span', {class: 'tile-action'}, 'Open record →'))));
   comingSoon.append(previews);
   root.append(grid, comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
     el('a', {href: '#references'}, 'Sources & Learning References')));
@@ -254,11 +259,13 @@ function renderGreeting() {
 }
 function updateHeader() {
   const path = location.hash.slice(1);
+  const money = path === 'money';
   const science = path === 'science' || path.startsWith('science/');
   const english = path === 'english' || path.startsWith('english/');
   const coding = path === 'coding' || path.startsWith('coding/');
   const available = typeof Pet !== 'undefined' ? Pet.availableStars : null;
   $('#hdrStars').textContent = available === null ? '⭐ Stars unavailable' : `⭐ ${available} available`;
+  $('#hdrStars').hidden = money;
   $('#btnSound').textContent = S.sound ? '🔊' : '🔇';
   $('#btnSound').setAttribute('aria-label', S.sound ? 'Mute sound' : 'Enable sound');
   $('#btnSound').setAttribute('aria-pressed', String(S.sound));
@@ -652,6 +659,7 @@ if (typeof ScienceSubject !== 'undefined') ScienceSubject.init({el,$,navigate,sh
   name:() => S.name || 'Explorer',legacy:() => ({result:P.results.science,mode:P.modes.science}),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (typeof CodingSubject !== 'undefined') CodingSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,SND,confetti,updateHeader,art:activityArt,
   legacyResults:() => renderMissionResults('coding'),storageFailure:() => {storageAvailable = false;saveProgress();}});
+MoneyManagement.init({el,$,navigate,show,focusHeading});
 if (mathStorageAvailable) save();
 if (typeof Pet !== 'undefined') Pet.init({el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
 PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer,updateHeader});
