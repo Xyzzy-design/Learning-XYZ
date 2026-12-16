@@ -515,7 +515,7 @@ function finish(allDone) {
     }
     confetti(); perfect ? SND.perfect() : SND.win();
   } else SND.bad();
-  save();
+  save(); updateHeader();
 
   const title = perfect ? 'PERFECT! 🏆' : allDone ? 'You did it! 🎉' : "Time's up! ⏰";
   const msg = perfect ? `Wow, ${nm()}! No mistakes at all!`

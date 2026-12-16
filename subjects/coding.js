@@ -637,5 +637,5 @@ const CodingSubject = (() => {
     if (parts.length === 3 && parts[2] === 'results') {results(parts[1]);return true;}
     return false;
   }
-  return {levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
+  return {challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
 })();
