@@ -32,14 +32,6 @@ const $ = s => document.querySelector(s);
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function pickJoke() {
-  const recent = new Set(S.recentJokes);
-  const available = JOKES.filter(joke => !recent.has(joke));
-  const joke = pick(available.length ? available : JOKES);
-  S.recentJokes = [...S.recentJokes, joke].slice(-20);
-  save();
-  return joke;
-}
 const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function el(tag, props = {}, ...kids) {
   const e = document.createElement(tag);
@@ -258,6 +250,7 @@ function route() {
   } else if (Object.hasOwn(SUBJECTS, path)) {
     renderSubject(path); show('subject'); focusHeading();
   } else if (path === 'money') {
+    humorTopic = 'Money';
     MoneyManagement.handleRoute(path);
   } else if (path.endsWith('/mission') && Object.hasOwn(SUBJECTS, path.split('/')[0])) {
     beginMission(path.split('/')[0]);
@@ -290,6 +283,7 @@ function renderReferences() {
 }
 const RECENT_KEY = 'learningPlayground.recent.v1';
 let paused = null;
+let humorTopic = '';
 function activityName(path) {
   if (path.startsWith('learn/')) return Coach.title(path);
   const [subject,id] = path.split('/');
@@ -304,6 +298,10 @@ function activityName(path) {
 }
 function rememberPractice(path) {
   if (!activityName(path)) return;
+  const skill = path.split('/')[2];
+  if (path.startsWith('math/') || Object.hasOwn(GAMES,skill)) humorTopic='Math';
+  else if (path.startsWith('coding/') || Object.hasOwn(CodingSubject.activities,skill)) humorTopic='Computers';
+  else humorTopic='';
   try { localStorage.setItem(RECENT_KEY, JSON.stringify(path)); } catch { /* Optional shortcut. */ }
 }
 function recentPractice() {
@@ -369,11 +367,11 @@ function renderGreeting() {
         event.preventDefault();
         if (!input.value.trim()) { status.textContent='Enter a name to say hello.';input.focus();return; }
         S.name=input.value.trim();save();SND.ok();renderSubjects();focusHeading();
-      }},input,el('button',{type:'submit'},'Let’s go'),status));
+      }},input,el('button',{type:'submit'},'Let’s go'),el('button',{type:'button',onclick:Humor.open},'Tell me a joke'),status));
   } else {
     const joke = el('p',{role:'status'},pet ? pet.name + ' is ready to practice with you.' : 'What would you like to learn today?');
     copy.append(joke,...(Pet.homeSummary ? [el('span',{class:'buddy-growth'},Pet.homeSummary)] : []),el('div',{class:'welcome-tools'},
-      el('button',{onclick:()=>{joke.textContent=pickJoke();}},'Tell me a joke'),
+      el('button',{onclick:Humor.open},'Tell me a joke'),
       el('button',{onclick:()=>{S.name='';save();renderSubjects();$('#learnerGreeting input').focus();}},'Change name')));
   }
   return el('section',{id:'learnerGreeting',class:'welcome-land'},copy,scene);
@@ -836,7 +834,7 @@ if (typeof CodingSubject !== 'undefined') CodingSubject.init({el,$,navigate,show
   legacyResults:() => renderMissionResults('coding'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 MoneyManagement.init({el,$,navigate,show,focusHeading});
 if (mathStorageAvailable) save();
-if (typeof Pet !== 'undefined') Pet.init({el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
+if (typeof Pet !== 'undefined') Pet.init({tellJoke:Humor.open,el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
 PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer,updateHeader});
 Rewards.init();
 $('#hdrStars').addEventListener('click', Rewards.open);

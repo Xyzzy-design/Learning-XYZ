@@ -298,7 +298,8 @@ const Pet = (() => {
           e('p', {}, next ? `${current.growth} of ${next.growth} growth points · ${next.growth - current.growth} more to ${next.names[current.species]}` : `Fully grown · ${current.hearts || 0} happiness hearts ♥`),
           next ? e('progress', {max:String(next.growth), value:String(current.growth), 'aria-label':'Growth toward next stage'}) :
             e('p', {}, 'Feed for happiness! Every 5 stars adds one heart.'),
-          e('p', {id:'pet-status', class:'pet-status', role:'status','aria-live':'polite'}, notice || 'Tap your pet to say hello!'))),
+          e('p', {id:'pet-status', class:'pet-status', role:'status','aria-live':'polite'}, notice || 'Tap your pet to say hello!'),
+          button('Tell me a joke', api.tellJoke))),
       available === null ? e('p', {class:'pet-warning'}, 'Purchases paused. Check your saved stars and reload. Your items are safe.') : null,
       e('div', {class:'pet-tabs',role:'group','aria-label':'Pet sections'}, ...Object.entries(tabs).map(([id,label]) =>
         e('button', {type:'button',id:'pet-tab-' + id,'aria-pressed':String(tab === id),onclick:()=>select(id)},label))),

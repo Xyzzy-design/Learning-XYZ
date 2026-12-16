@@ -100,38 +100,7 @@ const PICS = [
 const PALETTE = ['#b0bec5','#bbdefb','#333333','#e53935','#ffd54f','#fb8c00','#ffffff','#43a047','#f48fb1'];
 const YAY = ['Great job!', 'You got it!', 'Super!', 'Awesome!', 'Math magic! ✨', 'Nailed it!', 'Brilliant!', 'Way to go!'];
 const OOPS = ['Almost! Try again 💪', 'Oops, check it one more time!', 'So close! You can do it!', 'Hmm, not quite. Try again!'];
-const JOKES = [
-  'Why was 6 afraid of 7? Because 7 8 9! 😱',
-  'Why did the math book look sad? It had too many problems! 📘',
-  'What did the 0 say to the 8? Nice belt! 👖',
-  "What's a math teacher's favorite dessert? Pi! 🥧",
-  'Why do plants hate math? It gives them square roots! 🌱',
-  'What do you call friends who love math? Algebros! 🤝',
-  'Why is 10 scared of 11? Because 11 is bigger and always in the teens! 😄',
-  'Why did the student do multiplication on the floor? The teacher told them not to use tables! 🪑',
-  'What is a math teacher’s favorite sum-mer activity? Counting waves! 🌊',
-  'Why was the equal sign so humble? It knew it was not less than or greater than anyone else! ⚖️',
-  'What kind of tree fits in your hand? A palm tree! 🌴',
-  'Why did the number 4 skip lunch? It already had 8! 🍽️',
-  'What did one triangle say to the other? You are looking sharp! 🔺',
-  'Why did the circle go to school? It wanted to become well-rounded! ⭕',
-  'What do you call a number that cannot sit still? A roamin’ numeral! 🏃',
-  'Why did the fraction feel nervous? It was going through a rough patch! 😅',
-  'What did the calculator say to the student? You can count on me! 🧮',
-  'Why did the picture go to math class? It wanted to learn how to draw conclusions! 🖼️',
-  'What is a snake’s favorite subject? Hiss-tory, but it likes adders too! 🐍',
-  'Why did the student bring a ladder to math class? To reach the higher numbers! 🪜',
-  'What do you call a number that likes to help? A kind-digit! 😊',
-  'Why was the math worksheet so calm? It knew how to stay in its proper place! 📄',
-  'What did the big flower say to the little flower? Hi, bud! 🌼',
-  'Why did the two fours skip dinner? They already ate! 🍽️',
-  'What is a math book’s favorite animal? A porcupine, because it has lots of points! 🦔',
-  'Why did the student write with a broken pencil? It was pointless! ✏️',
-  'What is a pirate’s favorite number? The one that says “arrr!” 🏴‍☠️',
-  'Why did the clock get good at math? It spent a lot of time practicing! 🕒',
-  'What do you call a number that tells jokes? A funny figure! 😄',
-  'Why did the math teacher wear sunglasses? The students were so bright! 😎',
-];
+
 const TIPS = [
   '💡 Swap the numbers, same answer: 3 × 7 = 7 × 3',
   '💡 For 9 × 1 through 9 × 10, the digits of the answer add up to 9.',
@@ -582,6 +551,7 @@ function renderTrophies() {
   root.append(advancedPanel('Advanced Math badges', mathChallenges()),
     el('p',{},'Perfect rounds count from this update. Your previous game totals and stars already count.'),
     advancedPanel('Number Jig badges', PuzzleJig.challenges()),
+    advancedPanel('Humor badges', Humor.goals()),
     el('a',{href:'#coding/trophies'},'See Computer Science badges →'));
   root.append(el('h2', {}, `Starter badges (${Object.keys(S.badges).length} / ${BADGES.length})`),
     el('div', {class: 'badges'}, ...BADGES.map(b => el('div', {class: 'card badge' + (S.badges[b.id] ? '' : ' locked')},
