@@ -412,14 +412,17 @@ function check(i) {
     p.solved = true;
     p.card.classList.remove('bad'); p.card.classList.add('ok');
     p.mark.textContent = '⭐'; p.inp.readOnly = true;
+    const previous = mathChallenges();
     S.stars++;
+    const milestone = newAwards(previous, mathChallenges());
+    if (milestone) { G.starAward = milestone; toast(milestone); }
     S.petEarned = Math.min(Number.MAX_SAFE_INTEGER, (Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0) + 1);
     if (p.tries === 0) {
       G.streak++;
       S.bestStreak = Math.max(S.bestStreak || 0, G.streak);
       if (G.streak >= 10) award('streak');
     }
-    SND.ok();
+    if (!G.problems.every(q => q.solved)) SND.ok(G.streak);
     BADGES.filter(b => b.stars && S.stars >= b.stars).forEach(b => award(b.id));
     if (G.key === 'mix') reveal(i);
     save(); updateHeader(); updateScore();
@@ -460,7 +463,21 @@ function award(id) {
   S.badges[id] = Date.now();
   const b = BADGES.find(x => x.id === id);
   toast(`🎖️ New badge: ${b.icon} ${b.name}!`);
-  setTimeout(SND.badge, 350);
+  SND.badge();
+}
+
+function mathChallenges() {
+  const rounds = key => Number.isSafeInteger(S.done[key]) ? S.done[key] : 0;
+  const missing = Object.keys(GAMES).filter(key => rounds(key) < 10).map(key => GAMES[key].icon + ' ' + (10 - rounds(key)));
+  const variety = Object.keys(GAMES).reduce((total,key) => total + Math.min(10,rounds(key)),0);
+  return [
+    challenge('Trailblazer','🗺️','Finish 10 rounds in each of the six math games.',variety,60,'Rounds left · ' + missing.join(' · ')),
+    challenge('Precision Pro','🎯','Finish 25 rounds with every answer right on the first try.',S.perfectRounds || 0,25),
+    challenge('Mosaic Maker','🧩','Finish 10 perfect Mixed Challenges at Level 3 or 4.',S.mixedRounds || 0,10),
+    challenge('Grandmaster','👑','Finish 20 perfect rounds at Level 4.',S.expertRounds || 0,20),
+    challenge('Star Voyager','🚀','Collect 2,500 Math stars.',S.stars,2500),
+    challenge('Supernova','🌠','Collect 10,000 Math stars.',S.stars,10000),
+  ];
 }
 
 function finish(allDone) {
@@ -473,10 +490,17 @@ function finish(allDone) {
     p.inp.readOnly = true;
     if (!p.solved) { p.card.classList.remove('bad'); p.card.classList.add('missed'); p.inp.value = p.ans; p.mark.textContent = '👀'; }
   });
-  let bestLine = null;
+  let bestLine = null, unlocked = '';
+  const before = mathChallenges();
   if (allDone) {
     S.done[G.key] = (S.done[G.key] || 0) + 1;
-    if (perfect) award('perfect');
+    if (perfect) {
+      award('perfect');
+      S.perfectRounds = (S.perfectRounds || 0) + 1;
+      if (G.L === 4) S.expertRounds = (S.expertRounds || 0) + 1;
+      if (G.key === 'mix' && G.L >= 3) S.mixedRounds = (S.mixedRounds || 0) + 1;
+    }
+    unlocked = newAwards(before, mathChallenges());
     if (G.key === 'mix') award('picture');
     if (G.L === 4) award('level4');
     if (['add', 'sub', 'mul', 'div'].every(k => S.done[k])) award('explorer');
@@ -489,7 +513,7 @@ function finish(allDone) {
         bestLine = prev ? `🥇 New best time! (old best ${fmt(prev)})` : '🥇 Your first best time is saved!';
       } else bestLine = `Best time: ${fmt(prev)}`;
     }
-    confetti(); SND.win();
+    confetti(); perfect ? SND.perfect() : SND.win();
   } else SND.bad();
   save();
 
@@ -498,6 +522,7 @@ function finish(allDone) {
     : allDone ? `Great job, ${nm()}! Every answer is correct.`
     : `Nice try, ${nm()}! The answers you missed are shown in gray.`;
   const kids = [el('h2', {}, title), el('div', {class: 'stars'}, `⭐ ${got} / ${n}`), el('p', {}, msg)];
+  if (unlocked || G.starAward) kids.push(el('p',{class:'award-news'},[G.starAward,unlocked].filter(Boolean).join(' · ')));
   if (allDone && G.mode === 'stopwatch') kids.push(el('p', {}, `⏱️ Your time: ${fmt(secs)}`), el('p', {}, bestLine));
   if (allDone && G.mode === 'countdown') kids.push(el('p', {}, `⏳ Time left: ${fmt(G.limit - secs)}`));
   const cheer = typeof petCheer === 'function' ? petCheer(allDone ? 'Hooray, you finished the round!' : 'Good try, let\'s keep practicing!') : null;
@@ -526,7 +551,7 @@ function renderTables() {
     const tr = el('tr', {}, el('th', {}, r));
     for (let c = 1; c <= 12; c++) {
       const cls = r === TT && c === TT ? 'x' : (r === TT || c === TT) ? 'hl' : '';
-      tr.append(el('td', {class: cls}, el('button', {'aria-label':`${r} times ${c}`,onclick: () => { fact.textContent = `${r} × ${c} = ${r * c}`; SND.ok(); }}, r * c)));
+      tr.append(el('td', {class: cls}, el('button', {'aria-label':`${r} times ${c}`,onclick: () => { fact.textContent = `${r} × ${c} = ${r * c}`; SND.place((r+c)%5); }}, r * c)));
     }
     tbl.append(tr);
   }
@@ -547,10 +572,14 @@ function renderTrophies() {
     el('div', {class: 'card hello'}, mathMascot('mascot'),
       el('div', {class: 'bubble'}, `${nm()}, you have earned ⭐ ${S.stars} Math stars!`, el('br'),
         `🔢 Number Jig: ⭐ ${typeof PuzzleJig !== 'undefined' ? PuzzleJig.starsTotal() : 0} stars`, el('br'),
-        next ? `Only ${next.stars - S.stars} more to unlock ${next.icon} ${next.name}!` : 'You unlocked every star badge! 🤩',
+        next ? `Only ${next.stars - S.stars} more to unlock ${next.icon} ${next.name}!` : 'All starter star badges earned! Try an advanced challenge below.',
         el('br'), `Best streak: 🔥 ${S.bestStreak || 0} in a row`, prog)));
 
-  root.append(el('h2', {}, `Badges (${Object.keys(S.badges).length} / ${BADGES.length})`),
+  root.append(advancedPanel('Advanced Math badges', mathChallenges()),
+    el('p',{},'Perfect rounds count from this update. Your previous game totals and stars already count.'),
+    advancedPanel('Number Jig badges', PuzzleJig.challenges()),
+    el('a',{href:'#coding/trophies'},'See Computer Science badges →'));
+  root.append(el('h2', {}, `Starter badges (${Object.keys(S.badges).length} / ${BADGES.length})`),
     el('div', {class: 'badges'}, ...BADGES.map(b => el('div', {class: 'card badge' + (S.badges[b.id] ? '' : ' locked')},
       el('div', {class: 'big'}, b.icon), el('b', {}, b.name), el('small', {}, S.badges[b.id] ? '✅ ' + b.desc : '🔒 ' + b.desc)))));
 

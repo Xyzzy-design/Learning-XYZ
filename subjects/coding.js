@@ -295,7 +295,7 @@ const CodingSubject = (() => {
   }
   const storageKey = 'learningPlayground.coding.v1';
   let api, state, round = null, invalidPetEarned = false;
-  function initialState() { return {version:1,level:1,stars:0,petEarned:0,done:{},results:{},latest:{}}; }
+  function initialState() { return {version:1,level:1,stars:0,petEarned:0,independentRounds:{},done:{},results:{},latest:{}}; }
   function restore(saved) {
     const fresh = initialState();
     if (saved?.version !== 1) return fresh;
@@ -307,6 +307,8 @@ const CodingSubject = (() => {
       for (let level = 1; level <= 4; level++) {
         const key = `${family}-${level}`, result = saved.results?.[key];
         if (Number.isSafeInteger(saved.done?.[key]) && saved.done[key] >= 0) fresh.done[key] = saved.done[key];
+        const wins = saved.independentRounds?.[key];
+        if (Number.isSafeInteger(wins) && wins > 0 && wins <= fresh.done[key]) fresh.independentRounds[key] = wins;
         if (result?.family === family && result.level === level && [3,6].includes(result.total) && Number.isFinite(result.date) &&
             Number.isInteger(result.independent) && result.independent >= 0 && result.independent <= result.total &&
             result.supported === result.total - result.independent &&
@@ -314,6 +316,10 @@ const CodingSubject = (() => {
             result.taskIds.every(id => allTasks.some(task => task.id === id && task.family === family && task.level === level))) fresh.results[key] = result;
       }
       if (fresh.results[saved.latest?.[family]]?.family === family) fresh.latest[family] = saved.latest[family];
+    }
+    // Older saves retain the latest result for each activity and level.
+    if (!saved.independentRounds) for (const [key,r] of Object.entries(fresh.results)) {
+      if (fresh.done[key] && r.total === 6 && r.independent === 6) fresh.independentRounds[key] = 1;
     }
     return fresh;
   }
@@ -421,8 +427,20 @@ const CodingSubject = (() => {
     api.$('#codingTrail').replaceChildren(...trailNodes(current));
     api.$('#codingHint').disabled = true;
     const next = api.$('#codingNext');next.hidden = false;next.focus({preventScroll:true});
-    api.$('#codingProgress').value = current.records.length;api.SND.ok();
+    api.$('#codingProgress').value = current.records.length;api.SND.code(current.records.length);
   }
+  function challenges() {
+    const wins = Object.entries(state.independentRounds);
+    const missing = Object.keys(activities).filter(id => (state.independentRounds[id + '-4'] || 0) < 3);
+    const high = wins.filter(([key]) => key.endsWith('-4'));
+    return [
+      challenge('Full Circuit','🔌','Finish all 7 activities at all 4 levels.',Object.values(state.done).filter(n => n > 0).length,28),
+      challenge('Solo Coder','💻','Finish 25 six-task rounds without hints or retries.',wins.reduce((sum,[,n]) => sum+n,0),25),
+      challenge('Systems Architect','🛰️','Finish 3 independent six-task rounds in each Level 4 activity.',high.reduce((sum,[,n]) => sum+Math.min(3,n),0),21,
+        missing.length ? 'Try ' + activities[missing[0]].title + ' · ' + (3 - (state.independentRounds[missing[0] + '-4'] || 0)) + ' left' : ''),
+    ];
+  }
+  let unlocked = '';
   function advance(current) {
     if (round !== current || !current.solved || current.finalized) return;
     if (current.index < current.tasks.length - 1) {current.index++;loadTask();const prompt = api.$('#codingPrompt');prompt.tabIndex = -1;prompt.focus();return;}
@@ -430,8 +448,11 @@ const CodingSubject = (() => {
     const independent = current.records.filter(record => record.independent).length, key = `${current.family}-${current.level}`;
     const total = current.tasks.length;
     const result = {family:current.family,level:current.level,total,independent,supported:total - independent,date:Date.now(),taskIds:current.tasks.map(task => task.id)};
+    const before = challenges();
+    if (total === 6 && independent === total) state.independentRounds[key] = (state.independentRounds[key] || 0) + 1;
     state.stars += total;state.petEarned = Math.min(Number.MAX_SAFE_INTEGER,state.petEarned + total);state.done[key] = (state.done[key] || 0) + 1;state.results[key] = result;state.latest[current.family] = key;
-    save();api.updateHeader();api.SND.win();api.confetti();celebrateFinish = true;api.navigate(`coding/${current.family}/results`);
+    unlocked = newAwards(before,challenges());
+    save();api.updateHeader();independent === total ? api.SND.perfect() : api.SND.win();api.confetti();celebrateFinish = true;api.navigate(`coding/${current.family}/results`);
   }
   function renderRound() {
     const {el,$} = api, current = round, task = current.tasks[current.index], root = $('#mission');
@@ -447,7 +468,7 @@ const CodingSubject = (() => {
     const feedback = el('div', {class:'feedback',id:'codingFeedback',role:'status','aria-live':'polite','aria-atomic':'true'});
     const hint = el('button', {class:'btn small',id:'codingHint',onclick:() => {
       if (round !== current || current.solved) return;
-      current.hints = Math.min(2,current.hints + 1);feedback.textContent = `Hint ${current.hints}: ${task.hints[current.hints - 1]}`;
+      api.SND.hint();current.hints = Math.min(2,current.hints + 1);feedback.textContent = `Hint ${current.hints}: ${task.hints[current.hints - 1]}`;
       api.$('#codingBuddy').textContent = 'Hint time! Take it one step at a time.';
       hint.disabled = current.hints === 2;
     }},'💡 Hint');
@@ -482,7 +503,7 @@ const CodingSubject = (() => {
     values.forEach((value,index) => {
       const button = el('button', {class:'coding-bit','aria-pressed':'false',onclick:() => {
         if (round !== current || current.solved) return;
-        active[index] = !active[index];button.setAttribute('aria-pressed',String(active[index]));
+        active[index] = !active[index];api.SND.switch(active[index]);button.setAttribute('aria-pressed',String(active[index]));
         button.textContent = `${value}: ${active[index] ? '1 on' : '0 off'}`;
       }},`${value}: 0 off`);
       switches.append(button);
@@ -509,7 +530,7 @@ const CodingSubject = (() => {
     }
     task.items.forEach(item => buttons.append(el('button', {class:'btn small',onclick:() => {
       if (round !== current || current.solved || selected.includes(item.name)) return;
-      selected.push(item.name);update();
+      api.SND.place(selected.length);selected.push(item.name);update();
     }},item.name)));
     bench.append(table,buttons,list,el('div', {class:'command-row'},el('button', {class:'btn small',onclick:() => {
       if (round !== current || current.solved) return;selected.pop();update();
@@ -544,7 +565,7 @@ const CodingSubject = (() => {
     [['N','↑ North'],['E','→ East'],['S','↓ South'],['W','← West']].forEach(([direction,label]) => controls.append(el('button', {class:'btn small',onclick:() => {
       if (current.solved) return;
       if (current.program.length >= 24) {feedback.textContent = 'Remove a block before adding another.';return;}
-      current.program.push([direction,Number(count.value)]);current.step = 0;draw();feedback.textContent = `${names[direction]} block added.`;
+      api.SND.place(current.program.length);current.program.push([direction,Number(count.value)]);current.step = 0;draw();feedback.textContent = `${names[direction]} block added.`;
     }},label)));
     function execute(single) {
       if (round !== current || current.solved) return;
@@ -568,7 +589,7 @@ const CodingSubject = (() => {
     if (!celebrateFinish) return [];
     celebrateFinish = false;
     const node = typeof petCheer === 'function' ? petCheer('Hooray, you finished the round!') : null;
-    return node ? [node] : [];
+    return [node,unlocked ? api.el('p',{class:'award-news'},unlocked) : null].filter(Boolean);
   }
   function results(family) {
     const {el,$,navigate} = api, root = $('#mission'), result = state.results[state.latest[family]];
@@ -597,7 +618,10 @@ const CodingSubject = (() => {
         return el('tr', {},el('th', {scope:'row'},`${activity.title} / ${index + 1}`),el('td', {},state.done[key] || 0),el('td', {},result ? `${result.independent}/${result.total}` : 'Not played'));
       }))));
     root.replaceChildren(el('div', {class:'cs-neon'},heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
-      el('p', {},'Stars are for completed rounds, including supported answers.'),el('div', {class:'english-records',tabindex:'0',role:'region','aria-label':'Computer Science records; scroll to see all columns'},table)));
+      el('p', {},'Stars are for completed rounds, including supported answers.'),
+      advancedPanel('Advanced coding badges',challenges()),
+      el('p',{},'Independent means no hints or retries. Earlier saves count the latest qualifying result for each activity and level.'),
+      el('div', {class:'english-records',tabindex:'0',role:'region','aria-label':'Computer Science records; scroll to see all columns'},table)));
     api.show('subject');api.focusHeading();
   }
   function handleRoute(path) {

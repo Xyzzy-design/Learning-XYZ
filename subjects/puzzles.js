@@ -237,7 +237,9 @@ const PuzzleJig = (() => {
         const bankSize = state.puzzle.bank.length;
         const earned = Math.max(0, Math.min(bankSize, DAILY_STAR_CAP - alreadyToday));
         state.counted = true;
+        const before = challenges();
         state.solved += 1;
+        const unlocked = newAwards(before,challenges());
         state.day = today;
         state.dayStars = alreadyToday + earned;
         state.stars = Math.min(Number.MAX_SAFE_INTEGER, state.stars + earned);
@@ -248,12 +250,13 @@ const PuzzleJig = (() => {
         if (earned === bankSize) setStatus(`Solved! You earned ${earned} ⭐ for this puzzle. Try a New puzzle for another one.`);
         else if (earned > 0) setStatus(`Solved! You earned ${earned} ⭐, which reaches today's limit of ${DAILY_STAR_CAP} stars. Puzzles still count as solved; more stars come back tomorrow.`);
         else setStatus(`Solved! You already reached today's limit of ${DAILY_STAR_CAP} stars, so this puzzle earns none. Keep practising; stars come back tomorrow.`);
+        if (unlocked) statusEl.append(api.el('strong',{class:'award-news'},unlocked));
         const cheer = typeof api.cheer === 'function' ? api.cheer('Amazing, you solved the Number Jig!') : null;
         if (cheer) statusEl.after(cheer);
       } else {
         setStatus('Solved! Every number matches the bank. Try a New puzzle for another one. Stars are only earned for puzzles you solve without showing the answer.');
       }
-      api.SND.win();
+      api.SND.puzzle();
       api.confetti();
       return;
     }
@@ -301,6 +304,7 @@ const PuzzleJig = (() => {
   function toggleChip(i) {
     const flags = crossedFlags(state.puzzle, state.entries, state.manual);
     const nowCrossed = !flags[i];
+    api.SND.switch(nowCrossed);
     const autoFlags = crossedFlags(state.puzzle, state.entries, state.puzzle.bank.map(() => null));
     state.manual[i] = nowCrossed === autoFlags[i] ? null : nowCrossed;
     save();
@@ -412,5 +416,11 @@ const PuzzleJig = (() => {
     return state.stars;
   }
 
-  return {init, open, generatePuzzle, checkEntries, crossedFlags, findRuns, petEarnedTotal, starsTotal, starsToday, todayKey, DAILY_STAR_CAP};
+  function challenges() {
+    if (!state) state = loadState();
+    return [25,100,250].map((goal,i) => challenge(['Grid Scout','Grid Expert','Grid Legend'][i],
+      ['🔎','💎','🏰'][i], 'Solve ' + goal + ' puzzles without showing the answer.', state.solved,goal));
+  }
+
+  return {init, challenges, open, generatePuzzle, checkEntries, crossedFlags, findRuns, petEarnedTotal, starsTotal, starsToday, todayKey, DAILY_STAR_CAP};
 })();
