@@ -296,7 +296,7 @@ function renderHome() {
   root.replaceChildren();
   const hub = el('div', {class: 'math-hub'});
   root.append(hub);
-  hub.append(subjectBackBar('🧮 Math'),activityArt());
+  hub.append(subjectBackBar('🧮 Math'), Coach.link('math'),activityArt());
 
   hub.append(el('h2', {}, '1️⃣ Pick your level'), el('div', {class: 'levels'}, ...LEVELS.map((l, i) =>
     el('button', {class: 'card level' + (S.level === i + 1 ? ' sel' : ''), 'aria-pressed':String(S.level === i + 1),
@@ -402,28 +402,33 @@ function tick() {
   if (left <= 0) finish(false);
 }
 
+function earnMathStar(game) {
+  const previous = mathChallenges();
+  S.stars++;
+  const milestone = newAwards(previous, mathChallenges());
+  if (milestone) { if (game) game.starAward = milestone; toast(milestone); }
+  S.petEarned = Math.min(Number.MAX_SAFE_INTEGER, (Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0) + 1);
+  BADGES.filter(b => b.stars && S.stars >= b.stars).forEach(b => award(b.id));
+}
+
 function check(i) {
   if (!G || G.over) return;
   const p = G.problems[i], v = p.inp.value;
   if (p.solved || v === '' || v === p.last) return;
   p.last = v;
   startTimer();
+  if (!p.tries) Coach.math(p,G.L,Number(v) === p.ans,Number(v));
   if (Number(v) === p.ans) {
     p.solved = true;
     p.card.classList.remove('bad'); p.card.classList.add('ok');
     p.mark.textContent = '⭐'; p.inp.readOnly = true;
-    const previous = mathChallenges();
-    S.stars++;
-    const milestone = newAwards(previous, mathChallenges());
-    if (milestone) { G.starAward = milestone; toast(milestone); }
-    S.petEarned = Math.min(Number.MAX_SAFE_INTEGER, (Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0) + 1);
+    earnMathStar(G);
     if (p.tries === 0) {
       G.streak++;
       S.bestStreak = Math.max(S.bestStreak || 0, G.streak);
       if (G.streak >= 10) award('streak');
     }
     if (!G.problems.every(q => q.solved)) SND.ok(G.streak);
-    BADGES.filter(b => b.stars && S.stars >= b.stars).forEach(b => award(b.id));
     if (G.key === 'mix') reveal(i);
     save(); updateHeader(); updateScore();
     if (G.problems.every(q => q.solved)) { finish(true); return; }
@@ -432,6 +437,7 @@ function check(i) {
     focusNext(i);
   } else {
     p.tries++; G.streak = 0;
+    if (p.tries === 1) p.card.append(Coach.explanation(p));
     p.card.classList.remove('bad'); void p.card.offsetWidth; p.card.classList.add('bad');
     p.mark.textContent = '🔁';
     SND.bad();
@@ -522,6 +528,7 @@ function finish(allDone) {
     : allDone ? `Great job, ${nm()}! Every answer is correct.`
     : `Nice try, ${nm()}! The answers you missed are shown in gray.`;
   const kids = [el('h2', {}, title), el('div', {class: 'stars'}, `⭐ ${got} / ${n}`), el('p', {}, msg)];
+  if (!perfect && Coach.pending) kids.push(Coach.reviewLink());
   if (unlocked || G.starAward) kids.push(el('p',{class:'award-news'},[G.starAward,unlocked].filter(Boolean).join(' · ')));
   if (allDone && G.mode === 'stopwatch') kids.push(el('p', {}, `⏱️ Your time: ${fmt(secs)}`), el('p', {}, bestLine));
   if (allDone && G.mode === 'countdown') kids.push(el('p', {}, `⏳ Time left: ${fmt(G.limit - secs)}`));

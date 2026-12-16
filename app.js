@@ -221,6 +221,7 @@ function route() {
     else { $('#pet').replaceChildren(subjectBackBar('Pet home'),el('p', {},'The pet home could not load. Reload the page to try again.'));show('pet');focusHeading(); }
     return;
   }
+  if (path === 'learn' || path.startsWith('learn/')) { Coach.open(path); return; }
   if (path === 'english' || path.startsWith('english/')) {
     if (typeof EnglishSubject !== 'undefined') {
       if (!EnglishSubject.handleRoute(path)) { history.replaceState(null, '', '#english'); EnglishSubject.handleRoute('english'); }
@@ -290,6 +291,7 @@ function renderReferences() {
 const RECENT_KEY = 'learningPlayground.recent.v1';
 let paused = null;
 function activityName(path) {
+  if (path.startsWith('learn/')) return Coach.title(path);
   const [subject,id] = path.split('/');
   if (subject === 'math' && path === 'math/' + id) {
     if (id === 'jig') return 'Number Jig';
@@ -315,14 +317,15 @@ function recentPractice() {
 // screen while Home is visible. No round or reward is recreated on return.
 function switchPractice(path) {
   const round = CodingSubject.round;
-  const unfinished = G && !G.over ? 'math/' + G.key :
+  const lesson = Coach.session;
+  const unfinished = lesson ? lesson.path : G && !G.over ? 'math/' + G.key :
     round && !round.finalized ? 'coding/' + round.family + '/play' : '';
   if (path === 'subjects') {
     if (paused) return false;
     if (unfinished) {
       stopTimer();
-      const done = G ? G.problems.filter(p=>p.solved).length : round.records.length;
-      const total = G ? G.problems.length : round.tasks.length;
+      const done = lesson ? lesson.done : G ? G.problems.filter(p=>p.solved).length : round.records.length;
+      const total = lesson ? lesson.items.length : G ? G.problems.length : round.tasks.length;
       paused = {path:unfinished,at:performance.now(),done,total};
       return false;
     }
@@ -330,7 +333,7 @@ function switchPractice(path) {
   if (paused && path === paused.path) {
     const elapsed = performance.now() - paused.at;
     paused = null;
-    show(G ? 'game' : 'mission');
+    show(lesson ? 'learningPlan' : G ? 'game' : 'mission');
     if (G?.started && G.mode !== 'off') {
       G.start += elapsed;
       G.tid = setInterval(tick,200);
@@ -344,6 +347,7 @@ function switchPractice(path) {
     return true;
   }
   paused = null;
+  Coach.stop();
   leaveGame();
   rememberPractice(path);
   return false;
@@ -405,15 +409,15 @@ function renderSubjects() {
   ];
   for (const [id,title,description,detail] of tiles) {
     grid.append(el('button',{class:'home-tile subject-tile home-'+id,onclick:()=>navigate(id)},
-      el('span',{class:'home-tile-top'},el('img',{src:'home-'+id+'.svg',width:86,height:76,alt:''}),
+      el('span',{class:'home-tile-top'},$('#art-'+id)?.content.firstElementChild.cloneNode(true) || el('img',{src:'home-'+id+'.svg',width:86,height:76,alt:''}),
         el('span',{class:'home-arrow','aria-hidden':'true'},'→')),
       el('strong',{},title),el('span',{},description),el('small',{},detail)));
   }
   const recent = last ? el('button',{id:'continuePractice',onclick:()=>navigate(last)},
     el('span',{},el('small',{},paused?'Paused in this tab · '+paused.done+' / '+paused.total+' complete':'Last activity'),el('strong',{},activityName(last))),
-    el('b',{},paused?'Resume →':last==='math/jig'?'Open puzzle →':last==='math/tables'?'Explore →':'New round →')) : null;
+    el('b',{},paused?'Resume →':last.startsWith('learn/review')?'Review →':last==='math/jig'?'Open puzzle →':last==='math/tables'?'Explore →':'New round →')) : null;
   root.replaceChildren(el('div',{class:'home-overview'},renderGreeting(),homeGoals()),...(recent ? [recent] : []),
-    el('h2',{},'Choose an activity'),grid,
+    Coach.shortcut(),el('h2',{},'Choose an activity'),grid,
     el('div',{class:'home-foot'},
       el('span',{},'Coming soon · '+Object.keys(SUBJECTS).filter(id=>!AVAILABLE_SUBJECTS.includes(id)).map(id=>SUBJECTS[id].title).join(' · ')),
       el('a',{href:'#references'},'Learning references')),
@@ -846,6 +850,7 @@ function refreshHomeGoals() {
   const focused = document.activeElement === panel;
   const replacement = homeGoals();
   panel.replaceWith(replacement);
+  $('#coachShortcut')?.replaceWith(Coach.shortcut());
   if (focused) replacement.focus({preventScroll:true});
 }
 document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refreshHomeGoals(); });

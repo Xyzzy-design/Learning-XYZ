@@ -359,7 +359,7 @@ const CodingSubject = (() => {
   }
   function hub() {
     const {el,$,navigate} = api;
-    $('#subject').replaceChildren(el('div', {class:'cs-neon'},api.subjectBackBar('🤖 Computer Science'),api.art('coding'),
+    $('#subject').replaceChildren(el('div', {class:'cs-neon'},api.subjectBackBar('🤖 Computer Science'),Coach.link('coding'),api.art('coding'),
       buddy('codingHubBuddy',`Beep boop! Pick a level, choose an activity, and I will help you crack each challenge. Stars: ${state.stars} ⭐`),
       el('h2', {},'1. Pick your level'),el('div', {class:'levels science-levels'},...levels.map((level,index) => el('button', {
         class:'card level' + (state.level === index + 1 ? ' sel' : ''),'aria-pressed':String(state.level === index + 1),onclick:() => {
@@ -394,19 +394,20 @@ const CodingSubject = (() => {
       el('button', {class:'btn small',onclick:() => {output.textContent = input.value ? shiftText(input.value,Number(shift.value)) : 'Type a message first.';}},'Make code'),output,
       el('p', {class:'quiet'},'This is a puzzle code, not a way to protect passwords or private information.'));
   }
-  function start(family) {
-    const tasks = shuffle(bank.filter(task => task.family === family && task.level === state.level)).map(task => {
+  function randomize(task) {
       if (task.type !== 'choice') return task;
       const choices = shuffle(task.options.map((text,index) => ({text,correct:index === task.answer})));
       return {...task,options:choices.map(choice => choice.text),answer:choices.findIndex(choice => choice.correct)};
-    });
+  }
+  function start(family) {
+    const tasks = shuffle(bank.filter(task => task.family === family && task.level === state.level)).map(randomize);
     round = {family,level:state.level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
     loadTask();api.show('mission');api.focusHeading();
   }
   function loadTask() {
     const task = round.tasks[round.index];
     round.program = task.type === 'robot' ? task.starter.map(command => [...command]) : [];
-    round.step = 0;round.attempts = 0;round.hints = 0;round.solved = false;
+    round.recorded = false;round.step = 0;round.attempts = 0;round.hints = 0;round.solved = false;
     renderRound();
   }
   function trailNodes(current) {
@@ -415,9 +416,28 @@ const CodingSubject = (() => {
       return api.el('li', {class:done ? 'done' : now ? 'current' : '','aria-label':`Challenge ${index + 1}${done ? ' complete' : now ? ', current' : ''}`},String(index + 1));
     });
   }
+  function isCurrentTask(current) {
+    return current.lesson ? current.lesson.active() : round === current;
+  }
+  function record(current,reason) {
+    if (current.recorded) return;
+    current.recorded = true;
+    if (current.lesson) current.lesson.record(reason);
+    else Coach.coding(current.tasks[current.index],reason);
+  }
+  function miss(current) {
+    current.attempts++;
+    record(current,'retry');
+  }
   function solve(current) {
-    if (round !== current || current.solved) return;
+    if (!isCurrentTask(current) || current.solved) return;
     current.solved = true;
+    record(current,'solo');
+    if (current.lesson) {
+      state.stars++;state.petEarned++;save();api.updateHeader();
+      current.lesson.solved();
+      return;
+    }
     current.records.push({id:current.tasks[current.index].id,independent:current.attempts === 0 && current.hints === 0});
     const halfway = current.tasks.length === 6 && current.records.length === 3
       ? 'Halfway there—three of six challenges complete! '
@@ -467,20 +487,29 @@ const CodingSubject = (() => {
     if (state.latest[current.family]) wrap.append(el('a', {href:`#coding/${current.family}/results`},'View last results (leaves this round)'));
     const feedback = el('div', {class:'feedback',id:'codingFeedback',role:'status','aria-live':'polite','aria-atomic':'true'});
     const hint = el('button', {class:'btn small',id:'codingHint',onclick:() => {
-      if (round !== current || current.solved) return;
-      api.SND.hint();current.hints = Math.min(2,current.hints + 1);feedback.textContent = `Hint ${current.hints}: ${task.hints[current.hints - 1]}`;
+      if (!isCurrentTask(current) || current.solved) return;
+      record(current,'hint');api.SND.hint();current.hints = Math.min(2,current.hints + 1);feedback.textContent = `Hint ${current.hints}: ${task.hints[current.hints - 1]}`;
       api.$('#codingBuddy').textContent = 'Hint time! Take it one step at a time.';
       hint.disabled = current.hints === 2;
     }},'💡 Hint');
     const next = el('button', {class:'btn',id:'codingNext',style:'background:#4e609e',onclick:() => advance(current)},current.index === current.tasks.length - 1 ? 'See results' : 'Next challenge');
     next.hidden = true;
-    const bench = el('section', {class:'workbench'},el('h2', {id:'codingPrompt'},task.prompt));
+    renderWorkbench(wrap,current,task,feedback,hint,next);
+  }
+  function practice(wrap,task,feedback,hint,next,lesson) {
+    const current = {lesson,solved:false,attempts:0,step:0,program:task.type==='robot' ? task.starter.map(command=>[...command]) : []};
+    renderWorkbench(wrap,current,randomize(task),feedback,hint,next);
+  }
+  function renderWorkbench(wrap,current,task,feedback,hint,next) {
+    const {el} = api;
+    const promptId = current.lesson ? 'coachCodePrompt' : 'codingPrompt';
+    const bench = el('section', {class:'workbench'},el('h2', {id:promptId},task.prompt));
     if (task.type === 'choice') {
-      const choices = el('div', {class:'choices',role:'group','aria-labelledby':'codingPrompt'});
+      const choices = el('div', {class:'choices',role:'group','aria-labelledby':promptId});
       task.options.forEach((text,index) => {
         const button = el('button', {class:'choice',onclick:() => {
-          if (round !== current || current.solved) return;
-          if (index !== task.answer) {current.attempts++;button.classList.add('selected');feedback.textContent = 'Not yet. ' + task.hints[0] + ' Try again.';api.SND.bad();return;}
+          if (!isCurrentTask(current) || current.solved) return;
+          if (index !== task.answer) {miss(current);button.classList.add('selected');feedback.textContent = 'Not yet. ' + task.hints[0] + ' Try again.';api.SND.bad();return;}
           choices.querySelectorAll('button').forEach(choice => choice.disabled = true);button.classList.add('correct');solve(current);
         }},text);
         choices.append(button);
@@ -494,6 +523,14 @@ const CodingSubject = (() => {
       el('h2', {},task.type === 'robot' ? 'Robot field guide' : 'Look closely'),
       el('p', {},task.type === 'robot' ? 'The robot starts in the bottom-left square. North is up and east is right. Avoid the blocked squares and reach the star.' : task.context),
       task.type === 'robot' ? el('p', {},'One block can repeat a move. Step runs one move at a time; edit the program and test again when needed.') : null),bench));
+    if (!current.lesson) {
+      const help = Coach.explanation(task,()=>{
+        if (isCurrentTask(current) && !current.solved) {
+          current.hints=2;hint.disabled=true;record(current,'hint');
+        }
+      });
+      bench.append(help);
+    }
     if (current.family === 'patterns' || current.family === 'cipher') wrap.append(el('details', {},el('summary', {},'Open the practice lab'),
       current.family === 'patterns' ? patternLab() : cipherLab()));
   }
@@ -502,16 +539,16 @@ const CodingSubject = (() => {
     const switches = el('div', {class:'coding-bits',role:'group','aria-label':'Binary switches'});
     values.forEach((value,index) => {
       const button = el('button', {class:'coding-bit','aria-pressed':'false',onclick:() => {
-        if (round !== current || current.solved) return;
+        if (!isCurrentTask(current) || current.solved) return;
         active[index] = !active[index];api.SND.switch(active[index]);button.setAttribute('aria-pressed',String(active[index]));
         button.textContent = `${value}: ${active[index] ? '1 on' : '0 off'}`;
       }},`${value}: 0 off`);
       switches.append(button);
     });
     bench.append(switches,el('button', {class:'btn small',onclick:() => {
-      if (round !== current || current.solved) return;
+      if (!isCurrentTask(current) || current.solved) return;
       const total = values.reduce((sum,value,index) => sum + (active[index] ? value : 0),0);
-      if (total !== task.target) {current.attempts++;feedback.textContent = `The lit switches add to ${total}. Try making ${task.target}.`;api.SND.bad();return;}
+      if (total !== task.target) {miss(current);feedback.textContent = `The lit switches add to ${total}. Try making ${task.target}.`;api.SND.bad();return;}
       switches.querySelectorAll('button').forEach(button => button.disabled = true);solve(current);
     }},'Check bits'));
   }
@@ -529,15 +566,15 @@ const CodingSubject = (() => {
       });
     }
     task.items.forEach(item => buttons.append(el('button', {class:'btn small',onclick:() => {
-      if (round !== current || current.solved || selected.includes(item.name)) return;
+      if (!isCurrentTask(current) || current.solved || selected.includes(item.name)) return;
       api.SND.place(selected.length);selected.push(item.name);update();
     }},item.name)));
     bench.append(table,buttons,list,el('div', {class:'command-row'},el('button', {class:'btn small',onclick:() => {
-      if (round !== current || current.solved) return;selected.pop();update();
+      if (!isCurrentTask(current) || current.solved) return;selected.pop();update();
     }},'↶ Undo'),el('button', {class:'btn small',onclick:() => {
-      if (round !== current || current.solved) return;
+      if (!isCurrentTask(current) || current.solved) return;
       if (selected.length !== task.items.length) {feedback.textContent = 'Choose every player first.';return;}
-      if (!selected.every((value,index) => value === task.order[index])) {current.attempts++;feedback.textContent = 'Not quite. Undo a player and check your calculations and the requested order.';api.SND.bad();return;}
+      if (!selected.every((value,index) => value === task.order[index])) {miss(current);feedback.textContent = 'Not quite. Undo a player and check your calculations and the requested order.';api.SND.bad();return;}
       solve(current);update();
     }},'Check order')));
     update();
@@ -568,14 +605,14 @@ const CodingSubject = (() => {
       api.SND.place(current.program.length);current.program.push([direction,Number(count.value)]);current.step = 0;draw();feedback.textContent = `${names[direction]} block added.`;
     }},label)));
     function execute(single) {
-      if (round !== current || current.solved) return;
+      if (!isCurrentTask(current) || current.solved) return;
       if (!current.program.length) {feedback.textContent = 'Add a movement block first.';return;}
       const total = current.program.reduce((sum,command) => sum + command[1],0);
       current.step = single ? Math.min(current.step + 1,total) : total;
       const position = trace(task,current.program,current.step);draw();
-      if (position.error) {current.attempts++;feedback.textContent = position.error + ' Change a block and try again.';api.SND.bad();return;}
+      if (position.error) {miss(current);feedback.textContent = position.error + ' Change a block and try again.';api.SND.bad();return;}
       if (current.step === total && position.goal) {solve(current);return;}
-      if (current.step === total) current.attempts++;
+      if (current.step === total) miss(current);
       feedback.textContent = `After ${position.steps} moves: row ${position.row + 1}, column ${position.column + 1}.` + (current.step === total ? ' Not at the star yet.' : '');
     }
     bench.append(grid,el('h3', {},'Program'),program,el('label', {class:'coding-repeat'},'Repeat each new block: ',count),controls,
@@ -598,7 +635,7 @@ const CodingSubject = (() => {
     wrap.append(heading('Computer Science results'));
     if (!result) wrap.append(el('p', {},'No completed round for this activity yet.'),el('a', {href:`#coding/${family}`},'Choose a round'));
     else {
-      wrap.append(el('h2', {},'Round complete!'),...finishCheer(),el('p', {},`${activities[family].title} · Level ${result.level}`),
+      wrap.append(el('h2', {},'Round complete!'),...finishCheer(),Coach.pending ? Coach.reviewLink() : null,el('p', {},`${activities[family].title} · Level ${result.level}`),
         el('div', {class:'result-metrics'},...[[result.total,'Challenges completed'],[result.independent,'Independent'],[result.supported,'With hints / retries']].map(([value,label]) => el('div', {},el('strong', {},value),el('span', {},label)))),
         el('p', {},`${result.total} participation stars earned. Supported answers count toward completion; this is not a mastery score.`),
         el('details', {class:'science-review'},el('summary', {},'Review this round'),...result.taskIds.map(id => {
@@ -637,5 +674,5 @@ const CodingSubject = (() => {
     if (parts.length === 3 && parts[2] === 'results') {results(parts[1]);return true;}
     return false;
   }
-  return {challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
+  return {practice,challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
 })();
