@@ -394,3 +394,56 @@ button{touch-action:manipulation}
 .jig-chip[aria-pressed=true]{text-decoration:line-through;opacity:.5;background:#eef5f3}
 .jig-status{min-height:1.4em;font-weight:bold;color:#00695c}
 .jig-level[aria-pressed=true]{background:#00695c;color:#fff}
+
+/* Pet room and shop */
+.pet-page .pet-home-panel{grid-template-columns:1fr 1fr;padding:12px;gap:18px;margin:12px 0;border-radius:22px}
+.pet-home-copy{min-width:0;padding:0 10px 0 0}
+.pet-home-copy p{margin:6px 0}
+.pet-home-copy .pet-status{background:#ecf7f2;padding:10px;border-radius:12px;line-height:1.4;overflow-wrap:anywhere}
+.pet-room{--sky:#fff2cb;--grass:#cee8a6;background:radial-gradient(circle at 16% 19%,#fffbc9 0 18px,transparent 19px),radial-gradient(ellipse 96% 38% at 60% 104%,var(--grass) 99%,transparent),linear-gradient(var(--sky),#fffefa);overflow:hidden;isolation:isolate;padding:12px 0;border-radius:16px}
+.room-1{--sky:#bce9fc;--grass:#b0e1bd}
+.room-2{--sky:#96dfdb;--grass:#84c99e}
+.room-3{--sky:#ffb99d;--grass:#bcce95}
+.room-4{--sky:#474787;--grass:#a298dd}
+.pet-tap{width:100%;padding:0}
+.pet-tap .pet-portrait{width:180px;height:180px;background:none;box-shadow:none;align-content:end}
+.pet-tap .pet-home-art{width:100%;height:auto}
+.pet-stage-4 .pet-home-art{max-width:170px}
+.pet-stage-5 .pet-home-art{max-width:180px;filter:drop-shadow(0 0 8px #ffdf75)}
+.pet-pat{font-size:14px;background:#ffffffdb;padding:4px 12px;border-radius:2em}
+.pet-room-decor,.pet-scenery{position:absolute;bottom:17%;font-size:clamp(26px,5vw,52px);pointer-events:none}
+.pet-scenery{left:5%}
+.pet-room-decor{right:5%}
+.pet-room-outfit{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:72%;font-size:40px;z-index:1}
+.pet-stage-1 .pet-room-outfit{bottom:35%;font-size:26px}
+.pet-stage-2 .pet-room-outfit{bottom:49%;font-size:30px}
+.pet-stage-3 .pet-room-outfit{bottom:63%}
+.pet-portrait .wear-scarf{bottom:12%}
+.pet-portrait .wear-bow{left:62%}
+.pet-growth-accent{right:0;top:10px;font-size:28px}
+.pet-tabs{display:flex;background:#dbeee7;padding:5px;border-radius:16px;gap:3px}
+.pet-tabs button{flex:1;min-width:0;background:none;border:0;min-height:44px;border-radius:12px;color:#115347;font:inherit;font-weight:bold;cursor:pointer;padding:4px}
+.pet-tabs [aria-pressed=true]{background:#00695c;color:white;box-shadow:0 2px 4px #2342}
+.pet-page .pet-panel{margin:12px 0;padding:16px;border-radius:18px}
+.pet-panel h2{font-size:20px;margin-bottom:12px}
+.pet-shop-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pet-item{align-items:center;text-align:center;background:#f6fbfa;border-radius:16px;gap:6px}
+.pet-item-icon{font-size:36px}
+.pet-item h3{font-size:17px}
+.pet-item .btn{margin-top:auto;padding:9px 4px;width:100%}
+.pet-item small{font-weight:bold}
+.pet-button{overflow-wrap:anywhere}
+.pet-intro{color:#47625a;font-size:14px}
+.pet-snack,.pet-yum{position:absolute;z-index:2;left:50%;bottom:42%;font-size:38px;pointer-events:none;animation:pet-bite 1s ease-in forwards}
+.pet-stage-1 .pet-snack{bottom:18%}
+.pet-stage-2 .pet-snack{bottom:28%}
+.pet-yum{animation:pet-love 1.5s ease-out forwards}
+.pet-eating .pet-home-art{transform-origin:bottom;animation:pet-chew .85s .45s ease-out}
+.pet-level-up .pet-portrait{animation:pet-pop .7s .85s ease-out}
+@keyframes pet-bite{0%{transform:translate(-230%,60%) rotate(-35deg) scale(.4)}55%{transform:translate(-50%,-25%) scale(1.2)}100%{transform:translate(-50%,0) scale(0)}}
+@keyframes pet-chew{25%,65%{transform:scale(1.08,.91)}45%,85%{transform:scale(.96,1.06)}}
+@keyframes pet-love{0%,45%{opacity:0;transform:translate(80%,25%)}65%{opacity:1}100%{opacity:0;transform:translate(110%,-190%)}}
+@keyframes pet-pop{50%{transform:translateY(-12px) rotate(6deg)}}
+@media(max-width:760px){.pet-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pet-item{padding:10px}.pet-page .pet-home-panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.pet-page .pet-home-panel{grid-template-columns:1fr;gap:8px;padding:8px}.pet-home-copy{padding:0 6px}.pet-home-copy h2,.pet-balance{font-size:19px}.pet-home-copy p{font-size:15px;margin:4px 0}.pet-room{padding:4px 0}.pet-tap .pet-portrait{height:145px;width:145px}.pet-tabs button{font-size:14px}.pet-page .pet-panel{padding:10px}.pet-item h3{font-size:15px}.pet-shop-grid{gap:6px}.pet-item .btn{font-size:14px}.pet-stage-2 .pet-room-outfit{bottom:60%}.pet-stage-1 .pet-room-outfit{bottom:44%}}
+@media(prefers-reduced-motion:reduce){.pet-snack,.pet-yum{display:none}.pet-eating .pet-home-art,.pet-level-up .pet-portrait{animation:none}}

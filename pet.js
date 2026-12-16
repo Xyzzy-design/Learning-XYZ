@@ -6,14 +6,20 @@ const Pet = (() => {
   const foods = {
     berry:{label:'Berry bowl', price:5, growth:1, icon:'🫐'},
     feast:{label:'Rainbow snack', price:10, growth:2, icon:'🥕'},
+    sushi:{label:'Sushi roll', price:15, growth:3, icon:'🍣'},
+    picnic:{label:'Picnic basket', price:20, growth:4, icon:'🧺'},
   };
   const outfits = {
     scarf:{label:'Cozy scarf', price:5, icon:'🧣'},
     crown:{label:'Star crown', price:8, icon:'👑'},
+    bow:{label:'Red bow', price:6, icon:'🎀'},
+    hat:{label:'Top hat', price:12, icon:'🎩'},
   };
   const decor = {
     plant:{label:'Leafy plant', price:4, icon:'🪴'},
     lamp:{label:'Star lamp', price:6, icon:'🌟'},
+    flowers:{label:'Spring flowers', price:8, icon:'🌷'},
+    castle:{label:'Fairy castle', price:15, icon:'🏰'},
   };
   const stages = [
     {growth:0, names:{cat:'Kitten',dragon:'Egg',owl:'Egg'}},
@@ -25,6 +31,9 @@ const Pet = (() => {
   const maxGrowth = stages[stages.length - 1].growth;
   let api, current = null, snapshot = null, problem = '', notice = '', active = false, tapped = false;
 
+  let tab = 'home', snack = '', celebrating = false;
+  const tabs = {home:'Home', food:'Food', shop:'Shop', inventory:'Inventory'};
+
   function valid(record) {
     if (!record || typeof record !== 'object' || Array.isArray(record) || record.version !== 1 ||
         typeof record.species !== 'string' || !Object.hasOwn(species, record.species) || typeof record.name !== 'string' ||
@@ -32,7 +41,10 @@ const Pet = (() => {
         !Number.isSafeInteger(record.spent) || record.spent < 0 ||
         !Number.isSafeInteger(record.growth) || record.growth < 0 || record.growth > maxGrowth ||
         !record.inventory || !record.equipped) return false;
-    let cost = 0;
+    const hearts = record.hearts === undefined ? 0 : record.hearts;
+    if (!Number.isSafeInteger(hearts) || hearts < 0 || (hearts && record.growth !== maxGrowth) ||
+        hearts > Math.floor(record.spent / 5)) return false;
+    let cost = hearts * 5;
     for (const [group, catalog, slot] of [['outfits', outfits, 'outfit'], ['decor', decor, 'decor']]) {
       const owned = record.inventory[group], selected = record.equipped[slot];
       if (!Array.isArray(owned) || new Set(owned).size !== owned.length ||
@@ -40,8 +52,10 @@ const Pet = (() => {
           (selected !== null && !owned.includes(selected))) return false;
       cost += owned.reduce((sum, id) => sum + catalog[id].price, 0);
     }
-    // 2 stars per growth point is the older price; saves made then stay valid.
-    return [5, 2].some(rate => cost + record.growth * rate === record.spent);
+    // Each growth point cost 2 stars originally and costs 5 now.
+    // Every point bought at the new price adds 3 to the old total.
+    const extra = record.spent - cost - 2 * record.growth;
+    return extra >= 0 && extra <= 3 * record.growth && extra % 3 === 0;
   }
   function read() {
     try {
@@ -79,7 +93,7 @@ const Pet = (() => {
   function sound(name) {
     if (api.SND && typeof api.SND[name] === 'function') api.SND[name]();
   }
-  async function change(mutator, success, focusId, spending = false) {
+  async function change(mutator, success, focusId, spending = false, food = null) {
     if (problem) return;
     if (typeof navigator === 'undefined' || !navigator.locks || typeof navigator.locks.request !== 'function') {
       notice = 'Safe saving is unavailable in this browser. Pet changes are disabled to protect your stars.';
@@ -114,6 +128,10 @@ const Pet = (() => {
           current = null; snapshot = null; return;
         }
         snapshot = raw; current = result; notice = success;
+        if (food) {
+          snack = food.icon;
+          celebrating = stageIndex(result.growth) !== stageIndex(latest.value.growth);
+        }
         sound('ok');
       });
     } catch {
@@ -122,13 +140,16 @@ const Pet = (() => {
     if (api.updateHeader) api.updateHeader();
     if (active) {
       render();
+      if (spending) api.$(snack ? '.pet-room' : '#pet-status')?.scrollIntoView?.({block:'nearest'});
       const target = focusId && api.$('#' + focusId);
-      if (target && typeof target.focus === 'function') target.focus();
+      if (target && typeof target.focus === 'function') target.focus({preventScroll:spending});
     }
+    snack = ''; celebrating = false;
   }
-  function button(label, action, id, disabled) {
+  function button(label, action, id, disabled, accessibleLabel) {
     const props = {class:'btn pet-button', type:'button', onclick:action};
     if (id) props.id = id;
+    if (accessibleLabel) props['aria-label'] = accessibleLabel;
     if (disabled) props.disabled = 'disabled';
     return api.el('button', props, label);
   }
@@ -167,26 +188,32 @@ const Pet = (() => {
     return e('section', {class:'pet-panel'}, e('h2', {}, title),
       e('div', {class:'pet-shop-grid'}, ...Object.entries(catalog).map(([id, item]) => {
         const owned = kind !== 'food' && current.inventory[kind].includes(id);
-        const tooLarge = kind === 'food' && current.growth + item.growth > maxGrowth;
-        const unavailable = available === null || available < item.price || owned || tooLarge;
-        const why = owned ? 'Already owned' : tooLarge ? 'Maximum growth reached' :
-          available === null ? 'Balance unavailable' : available < item.price ? 'Not enough stars' : '';
+        const growth = kind === 'food' ? Math.min(item.growth, maxGrowth - current.growth) : 0;
+        const hearts = kind === 'food' ? item.growth - growth : 0;
+        const benefit = [growth && '+' + growth + ' growth', hearts && '+' + hearts + ' ♥'].filter(Boolean).join(' · ');
+        const newStage = stageIndex(current.growth + growth);
+        const unavailable = available === null || available < item.price || owned;
+        const why = owned ? 'Already owned' : available === null ? 'Balance unavailable' :
+          available < item.price ? 'Earn ' + (item.price - available) + ' more ⭐' : '';
         const action = () => change((next, stars) => {
           if (!next) return 'Choose a pet first.';
           if (stars < item.price) return 'Not enough stars.';
           if (kind === 'food') {
-            if (next.growth + item.growth > maxGrowth) return 'That snack would exceed maximum growth.';
-            next.growth += item.growth;
+            next.growth += growth;
+            next.hearts = (next.hearts || 0) + hearts;
           } else {
             if (next.inventory[kind].includes(id)) return 'Already owned.';
             next.inventory[kind].push(id);
           }
           next.spent += item.price;
           return next;
-        }, kind === 'food' ? `${current.name} enjoyed the ${item.label}!${stageIndex(current.growth) !== stageIndex(current.growth + item.growth) ? ' A new growth stage! 🎉' : ''}` : `${item.label} added to your inventory!`, `pet-buy-${id}`, true);
+        }, kind === 'food' ? `${current.name} enjoyed the ${item.label}! ${benefit} · −${item.price} ⭐` +
+          (newStage !== stageIndex(current.growth) ? ` 🎉 ${stages[newStage].names[current.species]}!` : '') :
+          `${item.label} is yours! Open Inventory to equip it.`, `pet-buy-${id}`, true, kind === 'food' ? item : null);
         return e('article', {class:'pet-item'}, e('div', {class:'pet-item-icon', 'aria-hidden':'true'}, item.icon),
-          e('h3', {}, item.label), e('p', {}, `${item.price} stars${kind === 'food' ? ` · +${item.growth} growth` : ''}`),
-          button(`${kind === 'food' ? 'Feed' : 'Buy'} ${item.label}`, action, `pet-buy-${id}`, unavailable),
+          e('h3', {}, item.label), benefit ? e('p', {}, benefit) : null,
+          button(owned ? 'Owned' : `${kind === 'food' ? 'Feed' : 'Buy'} · ${item.price} ⭐`, action, `pet-buy-${id}`, unavailable,
+            owned ? item.label + ' owned' : `${kind === 'food' ? 'Feed' : 'Buy'} ${item.label} for ${item.price} stars`),
           why ? e('small', {}, why) : null);
       })));
   }
@@ -216,38 +243,55 @@ const Pet = (() => {
     const image = portraitId(index);
     const outfit = current.equipped.outfit && outfits[current.equipped.outfit];
     const decoration = current.equipped.decor && decor[current.equipped.decor];
+    function select(id) {
+      tab = id; notice = ''; render(); api.$('#pet-tab-' + id)?.focus?.({preventScroll:true});
+    }
+    const content = {
+      home: () => e('section', {class:'pet-panel'}, e('h2', {}, 'Growth journey'),
+        e('ol', {class:'pet-stages'}, ...stages.map((stage,i) =>
+          e('li', i === index ? {'aria-current':'step'} : {}, (i < index ? '✓ ' : '') + stage.names[current.species] + ' · ' + stage.growth))),
+        e('p', {}, 'Growth lasts forever. After 60 points, every extra food point earns a happiness heart. Hearts never fade.'),
+        button('Feed ' + current.name, () => select('food'), 'pet-feed')),
+      food: () => shopGroup('Choose a snack', foods, 'food', available),
+      shop: () => e('div', {}, shopGroup('Outfits', outfits, 'outfits', available), shopGroup('Room decorations', decor, 'decor', available)),
+      inventory: () => e('section', {class:'pet-panel'}, e('h2', {}, 'Your inventory'), e('p', {}, 'Wear one outfit and display one decoration at a time. Swapping is free.'),
+        inventoryGroup('Outfits', 'outfits', 'outfit', outfits), inventoryGroup('Decorations', 'decor', 'decor', decor)),
+    };
     return [
       e('section', {class:'pet-home-panel'},
-        e('div', {class:'pet-room'}, decoration ? e('span', {class:'pet-room-decor', role:'img', 'aria-label':decoration.label}, decoration.icon) : null,
+        e('div', {class:'pet-room room-' + index + (snack ? ' pet-eating' : '') + (celebrating ? ' pet-level-up' : '')}, decoration ? e('span', {class:'pet-room-decor', role:'img', 'aria-label':decoration.label}, decoration.icon) : null,
           e('button', {id:'pet-tap', class:`pet-tap pet-stage-${index + 1}${tapped ? ' pet-tapped' : ''}`, type:'button', 'aria-label':`Give ${current.name} a friendly tap`, onclick:() => {
             notice = `${current.name} is happy to see you!`; tapped = true; sound('ok'); render(); tapped = false; const tap = api.$('#pet-tap'); if (tap) tap.focus();
           }}, e('span', {class:'pet-portrait'},
             art(image, 'pet-home-art'),
+            outfit ? e('span', {class:'pet-room-outfit wear-' + current.equipped.outfit, role:'img','aria-label':outfit.label}, outfit.icon) : null,
+            snack ? e('span', {class:'pet-snack','aria-hidden':'true'}, snack) : null,
+            snack ? e('span', {class:'pet-yum','aria-hidden':'true'}, celebrating ? '🎉' : '❤️') : null,
             index === 1 && current.species !== 'cat' ? e('span', {class:'pet-hatch-shell','aria-hidden':'true'}) : null,
             index === 2 ? e('span', {class:'pet-growth-accent','aria-hidden':'true'},'🌱') : null,
             index === 3 ? e('span', {class:'pet-growth-accent','aria-hidden':'true'},'⭐') : null,
             index === 4 ? e('span', {class:'pet-growth-accent','aria-hidden':'true'},'✨') : null),
-            e('span', {}, 'Tap your pet to say hello')),
-          outfit ? e('span', {class:'pet-room-outfit', role:'img', 'aria-label':outfit.label}, outfit.icon) : null),
+            e('span', {class:'pet-pat'}, '♡ Tap to pet')),
+          e('span', {class:'pet-scenery','aria-hidden':'true'}, ['🌱','🌼','🌳','🌻','🌠'][index])),
         e('div', {class:'pet-home-copy'}, e('h2', {}, current.name), e('p', {}, `Stage ${index + 1} of 5 · ${stages[index].names[current.species]}`),
           e('p', {class:'pet-balance'}, available === null ? 'Star balance unavailable' : `${available} stars to spend`),
-          e('p', {}, next ? `${current.growth} of ${next.growth} growth points · ${next.growth - current.growth} more to ${next.names[current.species]}` : 'Maximum growth reached!'),
-          e('progress', {max:String(next ? next.growth : maxGrowth), value:String(current.growth), 'aria-label':'Growth toward next stage'}),
-          e('ol', {class:'pet-stages','aria-label':'Pet growth stages'},...stages.map((stage,stageNumber) =>
-            e('li', stageNumber === index ? {'aria-current':'step'} : {},`${stageNumber + 1}. ${stage.names[current.species]}`))),
-          e('p', {}, 'Your pet never loses growth and is always glad to see you.'))),
-      available === null ? e('p', {class:'pet-warning'}, 'Star earnings are unavailable or lower than your saved spending. Purchases are paused; your items are safe.') : null,
-      shopGroup('Food', foods, 'food', available), shopGroup('Outfits', outfits, 'outfits', available), shopGroup('Room decorations', decor, 'decor', available),
-      e('section', {class:'pet-panel'}, e('h2', {}, 'Your inventory'), e('p', {}, 'Equip or remove owned items for free.'),
-        inventoryGroup('Outfits', 'outfits', 'outfit', outfits), inventoryGroup('Decorations', 'decor', 'decor', decor)),
+          e('p', {}, next ? `${current.growth} of ${next.growth} growth points · ${next.growth - current.growth} more to ${next.names[current.species]}` : `Fully grown · ${current.hearts || 0} happiness hearts ♥`),
+          next ? e('progress', {max:String(next.growth), value:String(current.growth), 'aria-label':'Growth toward next stage'}) :
+            e('p', {}, 'Feed for happiness! Every 5 stars adds one heart.'),
+          e('p', {id:'pet-status', class:'pet-status', role:'status','aria-live':'polite'}, notice || 'Tap your pet to say hello!'))),
+      available === null ? e('p', {class:'pet-warning'}, 'Purchases paused. Check your saved stars and reload. Your items are safe.') : null,
+      e('div', {class:'pet-tabs',role:'group','aria-label':'Pet sections'}, ...Object.entries(tabs).map(([id,label]) =>
+        e('button', {type:'button',id:'pet-tab-' + id,'aria-pressed':String(tab === id),onclick:()=>select(id)},label))),
+      content[tab](),
+      tab === 'food' || tab === 'shop' ? button('Earn more stars →', () => api.navigate('subjects')) : null,
+      e('p', {class:'pet-intro'}, 'Spending stars here keeps your trophy totals intact.'),
     ];
   }
   function render() {
     const e = api.el, root = api.$('#pet');
     root.replaceChildren(e('div', {class:'pet-page'},
       e('div', {class:'pet-heading'}, button('← All subjects', () => api.navigate('subjects')), e('h1', {}, 'Pet home')),
-      e('p', {class:'pet-intro'}, 'Spend available stars here. Trophies count all the stars you earned, even after spending.'),
-      e('p', {id:'pet-status', class:'pet-status', role:'status', 'aria-live':'polite'}, problem || notice),
+      problem || !current ? e('p', {id:'pet-status', class:'pet-status', role:'status', 'aria-live':'polite'}, problem || notice) : null,
       problem ? e('p', {class:'pet-warning'}, 'Your saved pet has not been replaced. Try again when storage is available.') : current ? home() : setup()));
   }
   function init(helpers) {
@@ -262,7 +306,7 @@ const Pet = (() => {
   function handleRoute(path) {
     active = path === 'pet';
     if (!active) return false;
-    refresh(); if (api.updateHeader) api.updateHeader(); render(); api.show('pet'); api.focusHeading(); return true;
+    tab = 'home'; notice = ''; refresh(); if (api.updateHeader) api.updateHeader(); render(); api.show('pet'); api.focusHeading(); return true;
   }
   function portrait(className) {
     if (!current || problem) return null;
