@@ -215,8 +215,8 @@ function route() {
   }
   if (path === 'math/mission') {history.replaceState(null, '', '#math/frac');path = 'math/frac';}
   updateHeader();
-  if (path !== 'pet' && typeof Pet !== 'undefined') Pet.handleRoute(path);
-  if (path === 'pet') {
+  if (path !== 'pet' && path !== 'pet/shop' && typeof Pet !== 'undefined') Pet.handleRoute(path);
+  if (path === 'pet' || path === 'pet/shop') {
     if (typeof Pet !== 'undefined') Pet.handleRoute(path);
     else { $('#pet').replaceChildren(subjectBackBar('Pet home'),el('p', {},'The pet home could not load. Reload the page to try again.'));show('pet');focusHeading(); }
     return;
@@ -312,8 +312,14 @@ function renderSubjects() {
     el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, '💰'), el('b', {}, 'Money Management')),
     el('span', {class: 'subject-copy'}, el('small', {}, 'Track earnings, gifts, and spending. Save toward a goal.'), el('span', {class: 'tile-action'}, 'Start →'))));
   comingSoon.append(previews);
-  root.append(grid, comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
+  const summary = rewardSummary();
+  root.append(grid, el('button',{type:'button',class:'star-launch',onclick:Rewards.open},
+    '⭐ My stars & rewards',el('span',{id:'star-summary'},summary)), comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
     el('a', {href: '#references'}, 'Sources & Learning References')));
+}
+function rewardSummary() {
+  const wish = Pet.shopItem(Rewards.target), balance = Pet.availableStars;
+  return wish && balance !== null ? wish.icon+' '+wish.label+' · '+(balance >= wish.price ? 'Ready to buy!' : (wish.price-balance)+' stars to go') : 'Challenges, wishes and history →';
 }
 function renderGreeting() {
   let bubble;
@@ -338,7 +344,9 @@ function renderGreeting() {
   const mascot = Pet.portrait('mascot pet-mascot') || el('div', {class:'mascot','aria-hidden':'true'}, '🦉');
   return el('section', {id:'learnerGreeting',class:'card hello','aria-label':'Your playground profile'}, mascot, bubble);
 }
-function updateHeader() {
+let lastBalance = null;
+function updateHeader(purchase) {
+  Rewards.sync(typeof purchase === 'string' ? purchase : undefined);
   const path = location.hash.slice(1);
   const money = path === 'money';
   const science = path === 'science' || path.startsWith('science/');
@@ -347,6 +355,9 @@ function updateHeader() {
   const available = typeof Pet !== 'undefined' ? Pet.availableStars : null;
   $('#hdrStars').textContent = available === null ? '⭐ Stars unavailable' : `⭐ ${available} available`;
   $('#hdrStars').hidden = money;
+  $('#hdrStars').setAttribute('aria-label',$('#hdrStars').textContent + '. Open my stars and rewards');
+  if (lastBalance !== null && available !== null && !money) Rewards.animate(available-lastBalance);
+  lastBalance = available;
   $('#btnSound').textContent = S.sound ? '🔊' : '🔇';
   $('#btnSound').setAttribute('aria-label', S.sound ? 'Mute sound' : 'Enable sound');
   $('#btnSound').setAttribute('aria-pressed', String(S.sound));
@@ -389,14 +400,20 @@ let M = null;
 function saveProgress() {
   try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(P)); }
   catch { storageAvailable = false; }
-  $('#storageNote').textContent = storageAvailable ? '' : 'Saving is unavailable. You can still play; progress may disappear when you leave.';
+  $('#storageNote').textContent = Rewards.issue || (storageAvailable ? '' : 'Saving is unavailable. You can still play; progress may disappear when you leave.');
 }
 function reportStorageFailure() { storageAvailable = false; saveProgress(); }
-function petEarnings() {
+function practiceTotals() {
   if (!storageAvailable || !mathStorageAvailable || typeof EnglishSubject === 'undefined' || typeof ScienceSubject === 'undefined' || typeof CodingSubject === 'undefined' || typeof PuzzleJig === 'undefined') return null;
   const amounts = [S.petEarned,EnglishSubject.state?.petEarned,ScienceSubject.state?.petEarned,CodingSubject.state?.petEarned,PuzzleJig.petEarnedTotal()];
   if (amounts.some(value => !Number.isSafeInteger(value) || value < 0)) return null;
-  const total = amounts.reduce((sum,value) => sum + value,0);
+  return amounts;
+}
+function petEarnings() {
+  const amounts = practiceTotals();
+  const bonus = Rewards.bonus;
+  if (!amounts || bonus === null) return null;
+  const total = amounts.reduce((sum,value) => sum + value,bonus);
   return Number.isSafeInteger(total) ? total : null;
 }
 function focusHeading() {
@@ -722,10 +739,12 @@ function renderMissionResults(id) {
 
 // ---------- boot ----------
 $('#logo').addEventListener('click', () => navigate('subjects'));
-$('#btnPet').addEventListener('click', () => {
-  const active = (G && !G.over) || M || (typeof EnglishSubject !== 'undefined' && EnglishSubject.round) ||
+function activePractice() {
+  return (G && !G.over) || M || (typeof EnglishSubject !== 'undefined' && EnglishSubject.round) ||
     (typeof ScienceSubject !== 'undefined' && ScienceSubject.round) || (typeof CodingSubject !== 'undefined' && CodingSubject.round);
-  if (active && !confirm('Leave this activity for your pet? Unfinished answers will not be restored.')) return;
+}
+$('#btnPet').addEventListener('click', () => {
+  if (activePractice() && !confirm('Leave this activity for your pet? Unfinished answers will not be restored.')) return;
   navigate('pet');
 });
 $('#btnTro').addEventListener('click', () => {
@@ -744,6 +763,8 @@ MoneyManagement.init({el,$,navigate,show,focusHeading});
 if (mathStorageAvailable) save();
 if (typeof Pet !== 'undefined') Pet.init({el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
 PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer,updateHeader});
+Rewards.init();
+$('#hdrStars').addEventListener('click', Rewards.open);
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);
