@@ -552,6 +552,7 @@ function renderTrophies() {
     el('p',{},'Perfect rounds count from this update. Your previous game totals and stars already count.'),
     advancedPanel('Number Jig badges', PuzzleJig.challenges()),
     advancedPanel('Humor badges', Humor.goals()),
+    advancedPanel('Pet Island badges', Arcade.badges()),
     el('a',{href:'#coding/trophies'},'See Computer Science badges →'));
   root.append(el('h2', {}, `Starter badges (${Object.keys(S.badges).length} / ${BADGES.length})`),
     el('div', {class: 'badges'}, ...BADGES.map(b => el('div', {class: 'card badge' + (S.badges[b.id] ? '' : ' locked')},

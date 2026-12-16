@@ -32,7 +32,7 @@ const Coach = (() => {
   function load() {
     const data={version:1,skills:{},queue:[],day:'',finished:[]};
     try {
-      const old = JSON.parse(localStorage.getItem(KEY));
+      const old = JSON.parse(AppStore.getItem(KEY));
       if (!old) return data;
       if (old.version!==1) throw Error('Unsupported practice records');
       for (const id of Object.keys(names)) {
@@ -55,7 +55,7 @@ const Coach = (() => {
   const data=load();
   function persist() {
     if (warning) return;
-    try { localStorage.setItem(KEY,JSON.stringify(data)); }
+    try { AppStore.setItem(KEY,JSON.stringify(data)); }
     catch { warning='There is no room to save practice records. This session will be lost on reload.';toast(warning); }
   }
   function daily() {

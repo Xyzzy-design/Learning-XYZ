@@ -167,7 +167,7 @@ const ScienceSubject = (() => {
   function loadState() {
     const fresh = initialState();
     try {
-      const text = localStorage.getItem(storageKey);
+      const text = AppStore.getItem(storageKey);
       const saved = text && text.length <= 200000 ? JSON.parse(text) : null;
       if (saved?.version === 1) {
         if (validLevel(saved.level)) fresh.level = saved.level;
@@ -204,7 +204,7 @@ const ScienceSubject = (() => {
   }
   function saveState() {
     if (invalidPetEarned) return;
-    try { localStorage.setItem(storageKey,JSON.stringify(state)); }
+    try { AppStore.setItem(storageKey,JSON.stringify(state)); }
     catch { api.storageFailure(); }
   }
   function init(helpers) {

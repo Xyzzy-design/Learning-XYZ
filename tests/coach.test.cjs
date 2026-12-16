@@ -9,7 +9,7 @@ const source=file=>fs.readFileSync(file,'utf8');
 const key='learningPlayground.coach.v1';
 function app(store=new Map()) {
   const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
-  const context=vm.createContext({localStorage:storage,
+  const context=vm.createContext({AppStore:storage,
     el:(tag,props,...children)=>({tag,props,children}),
     S:{level:1},ri:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),
     pick:items=>items[Math.floor(Math.random()*items.length)],shuffle:items=>items});

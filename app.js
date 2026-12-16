@@ -8,7 +8,7 @@ function load() {
   const s = defaults();
   let saved;
   try {
-    saved = JSON.parse(localStorage.getItem(KEY));
+    saved = JSON.parse(AppStore.getItem(KEY));
     if (saved && typeof saved === 'object') Object.assign(s, saved);
   } catch (e) { mathStorageAvailable = false; }
   for (const k of ['timer', 'best', 'badges', 'done']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
@@ -24,7 +24,7 @@ function load() {
   return s;
 }
 let S = load();
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { mathStorageAvailable = false; reportStorageFailure(); } }
+function save() { try { AppStore.setItem(KEY, JSON.stringify(S)); } catch (e) { mathStorageAvailable = false; reportStorageFailure(); } }
 const nm = () => S.name || 'Math Star';
 
 // ---------- helpers ----------
@@ -224,6 +224,7 @@ function route() {
   }
   if (path === 'math/mission') {history.replaceState(null, '', '#math/frac');path = 'math/frac';}
   if (switchPractice(path)) return;
+  Arcade.leave();
   updateHeader();
   if (path !== 'pet' && path !== 'pet/shop' && typeof Pet !== 'undefined') Pet.handleRoute(path);
   if (path === 'pet' || path === 'pet/shop') {
@@ -231,6 +232,7 @@ function route() {
     else { $('#pet').replaceChildren(subjectBackBar('Pet home'),el('p', {},'The pet home could not load. Reload the page to try again.'));show('pet');focusHeading(); }
     return;
   }
+  if (path === 'arcade' || path === 'arcade/island') { Arcade.open(path); return; }
   if (path === 'learn' || path.startsWith('learn/')) { Coach.open(path); return; }
   if (path === 'english' || path.startsWith('english/')) {
     if (typeof EnglishSubject !== 'undefined') {
@@ -320,12 +322,12 @@ function rememberPractice(path) {
   if (path.startsWith('math/') || Object.hasOwn(GAMES,skill)) humorTopic='Math';
   else if (path.startsWith('coding/') || Object.hasOwn(CodingSubject.activities,skill)) humorTopic='Computers';
   else humorTopic='';
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(path)); } catch { /* Optional shortcut. */ }
+  try { AppStore.setItem(RECENT_KEY, JSON.stringify(path)); } catch { /* Optional shortcut. */ }
 }
 function recentPractice() {
   if (paused) return paused.path;
   try {
-    const path = JSON.parse(localStorage.getItem(RECENT_KEY));
+    const path = JSON.parse(AppStore.getItem(RECENT_KEY));
     return typeof path === 'string' && activityName(path) ? path : '';
   } catch { return ''; }
 }
@@ -421,7 +423,8 @@ function renderSubjects() {
   const tiles = [
     ['math','Math','Practice numbers, fractions and puzzles.',progress(S.level,S.done)],
     ['coding','Computer Science','Build robots, crack codes and spot patterns.',progress(coding.level,coding.done)],
-    ['money','Money Management','Track spending and save for a goal.','Open my money journal']
+    ['money','Money Management','Track spending and save for a goal.','Open my money journal'],
+    ['arcade','Fun Arcade','Build a tiny island and explore it with your pet.',Rewards.arcade.owned?'Pet Island · Play →':'Unlock Pet Island · 150 ⭐']
   ];
   for (const [id,title,description,detail] of tiles) {
     grid.append(el('button',{class:'home-tile subject-tile home-'+id,onclick:()=>navigate(id)},
@@ -437,7 +440,7 @@ function renderSubjects() {
     el('div',{class:'home-foot'},
       el('span',{},'Coming soon · '+Object.keys(SUBJECTS).filter(id=>!AVAILABLE_SUBJECTS.includes(id)).map(id=>SUBJECTS[id].title).join(' · ')),
       el('a',{href:'#references'},'Learning references')),
-    Backup.panel());
+    ...(AppStore.sandbox ? [] : [Backup.panel()]));
 }
 let lastBalance = null;
 function updateHeader(purchase) {
@@ -478,7 +481,7 @@ let storageAvailable = mathStorageAvailable;
 function readProgress() {
   const progress = {version: 1, modes: {}, results: {}};
   try {
-    const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+    const saved = JSON.parse(AppStore.getItem(PROGRESS_KEY));
     if (saved?.version === 1) {
       for (const id of Object.keys(SUBJECTS)) {
         if (['support', 'core', 'stretch'].includes(saved.modes?.[id])) progress.modes[id] = saved.modes[id];
@@ -489,14 +492,14 @@ function readProgress() {
             ['support', 'core', 'stretch'].includes(result.mode) && Number.isFinite(result.date)) progress.results[id] = result;
       }
     }
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+    AppStore.setItem(PROGRESS_KEY, JSON.stringify(progress));
   } catch { storageAvailable = false; }
   return progress;
 }
 const P = readProgress();
 let M = null;
 function saveProgress() {
-  try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(P)); }
+  try { AppStore.setItem(PROGRESS_KEY, JSON.stringify(P)); }
   catch { storageAvailable = false; }
   $('#storageNote').textContent = Rewards.issue || (storageAvailable ? '' : 'Saving is unavailable. You can still play; progress may disappear when you leave.');
 }
@@ -511,7 +514,7 @@ function petEarnings() {
   const amounts = practiceTotals();
   const bonus = Rewards.bonus;
   if (!amounts || bonus === null) return null;
-  const total = amounts.reduce((sum,value) => sum + value,bonus);
+  const total = amounts.reduce((sum,value) => sum + value,bonus) - Rewards.arcadeSpent;
   return Number.isSafeInteger(total) ? total : null;
 }
 function focusHeading() {
@@ -836,7 +839,8 @@ function renderMissionResults(id) {
 }
 
 // ---------- boot ----------
-$('#logo').addEventListener('click', () => navigate('subjects'));
+Developer.init();
+$('#logo').addEventListener('click', () => { if (!Developer.tap()) navigate('subjects'); });
 $('#btnPet').addEventListener('click', () => navigate('pet'));
 $('#btnTro').addEventListener('click', () => {
   const subject = location.hash.slice(1).split('/')[0];
@@ -855,7 +859,7 @@ if (mathStorageAvailable) save();
 if (typeof Pet !== 'undefined') Pet.init({tellJoke:Humor.open,el,$,navigate,show,focusHeading,storageFailure:reportStorageFailure,getEarnings:petEarnings,updateHeader,SND});
 PuzzleJig.init({el,$,navigate,show,focusHeading,SND,confetti,cheer:petCheer,updateHeader});
 Rewards.init();
-$('#hdrStars').addEventListener('click', Rewards.open);
+$('#hdrStars').addEventListener('click', () => { Arcade.pause(); Rewards.open(); });
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);
@@ -873,7 +877,10 @@ document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refresh
 function scheduleGoalReset() {
   const now = new Date();
   const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
-  setTimeout(()=>{ refreshHomeGoals(); scheduleGoalReset(); },midnight-now+250);
+  setTimeout(()=>{
+    if (location.hash==='#arcade') { updateHeader();Arcade.open('arcade'); }
+    refreshHomeGoals();scheduleGoalReset();
+  },midnight-now+250);
 }
 scheduleGoalReset();
 route();

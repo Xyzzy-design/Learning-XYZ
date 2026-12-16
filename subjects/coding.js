@@ -325,14 +325,14 @@ const CodingSubject = (() => {
   }
   function save() {
     if (invalidPetEarned) return;
-    try { localStorage.setItem(storageKey,JSON.stringify(state)); }
+    try { AppStore.setItem(storageKey,JSON.stringify(state)); }
     catch { api.storageFailure(); }
   }
   function init(helpers) {
     api = helpers;
     invalidPetEarned = false;
     try {
-      const text = localStorage.getItem(storageKey);
+      const text = AppStore.getItem(storageKey);
       const saved = text && text.length <= 100000 ? JSON.parse(text) : null;
       invalidPetEarned = saved?.version === 1 && Object.hasOwn(saved,'petEarned') && (!Number.isSafeInteger(saved.petEarned) || saved.petEarned < 0);
       state = restore(saved);

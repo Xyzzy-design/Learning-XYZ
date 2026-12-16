@@ -164,7 +164,7 @@ const PuzzleJig = (() => {
 
   function loadState() {
     let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { saved = null; }
+    try { saved = JSON.parse(AppStore.getItem(KEY)); } catch (e) { saved = null; }
     if (!saved || typeof saved !== 'object' || !isPuzzle(saved.puzzle) || !Array.isArray(saved.entries)) {
       return newState(1);
     }
@@ -193,7 +193,7 @@ const PuzzleJig = (() => {
   }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
+    try { AppStore.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage unavailable */ }
   }
 
   function setStatus(message) {

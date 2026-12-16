@@ -1,5 +1,5 @@
 'use strict';
-// Subject earnings and pet spending stay authoritative. This journal owns only
+// Subject earnings, pet spending and arcade purchases stay authoritative. This journal owns only
 // bonuses, wishes and the last totals observed, all saved in one storage write.
 const Rewards = (() => {
   const KEY = 'learningPlayground.rewards.v1';
@@ -40,7 +40,7 @@ const Rewards = (() => {
       day:'', week:'', today:0, days:0, rows:[], earlier:[0,0,0]};
   }
   function read() {
-    const raw = localStorage.getItem(KEY);
+    const raw = AppStore.getItem(KEY);
     if (raw === null) return null;
     const r = JSON.parse(raw);
     if (r?.version !== 1 || !Array.isArray(r.totals) || r.totals.length !== sources.length ||
@@ -50,6 +50,13 @@ const Rewards = (() => {
         ![r.awards,r.wishes].every(a=>Array.isArray(a) && a.every(s=>typeof s==='string')) ||
         !Array.isArray(r.rows) || !r.rows.every(row=>Array.isArray(row) && natural(row[0]) &&
           ['Practice','Bonus','Spent'].includes(row[1]) && typeof row[2]==='string' && natural(row[3]))) throw Error('Invalid rewards');
+    // Legacy wallets have no arcade purchases. Ownership and payment share
+    // the same storage write so a failed save cannot leave a partial charge.
+    if (r.arcade !== undefined) {
+      const a = r.arcade;
+      if (!a || !natural(a.packs) || !natural(a.today) || a.today>2 || a.today>a.packs ||
+          a.day!==r.day || !natural(arcadeCost(r)) || r.spent<arcadeCost(r)) throw Error('Invalid rewards');
+    }
     const sums = r.earlier.slice();
     for (const [,kind,,value] of r.rows) sums[['Practice','Bonus','Spent'].indexOf(kind)] += value;
     if (sums[0] !== r.totals.reduce((a,b)=>a+b,0) || sums[1] !== r.bonus || sums[2] !== r.spent ||
@@ -57,7 +64,7 @@ const Rewards = (() => {
     return r;
   }
   function write(next) {
-    localStorage.setItem(KEY,JSON.stringify(next));
+    AppStore.setItem(KEY,JSON.stringify(next));
     state = next;
   }
   function blocked(error) {
@@ -69,14 +76,51 @@ const Rewards = (() => {
     console.warn('Star update failed', error.name, error.message);
     $('#storageNote').textContent = issue;
   }
+  function append(next,stamp,kind,label,amount) {
+    next.rows.unshift([stamp,kind,label,amount]);
+    if (next.rows.length>limit) {
+      const [,type,,value]=next.rows.pop();
+      next.earlier[['Practice','Bonus','Spent'].indexOf(type)]+=value;
+    }
+  }
+  function arcadeCost(wallet) {
+    const previous=AppStore.sandbox ? (wallet?.testPast || 0) : 0;
+    if(!wallet?.arcade) return previous;
+    return previous+(AppStore.sandbox && wallet.arcade.free ? 0 : 150)+30*wallet.arcade.packs;
+  }
+  async function buyArcade(extension,expectedDay,expectedPacks) {
+    if (!navigator.locks?.request) return 'Safe purchases require a browser with Web Locks.';
+    try {
+      return await navigator.locks.request(AppStore.sandbox?'ollie.test.pet':'learningPlayground.pet.v1.write',()=>{
+        Pet.refresh();
+        sync();
+        const balance=Pet.availableStars;
+        if (!state || issue || balance===null) return 'Check your star balance before buying.';
+        if (state.day!==expectedDay || state.day!==dates(new Date()).day ||
+            (state.arcade?.today || 0)!==expectedPacks) return 'Your playtime changed. Check it again.';
+        if (extension ? (!state.arcade || expectedPacks>=2) : !!state.arcade) return 'This purchase is already covered.';
+        const cost=extension?30:150;
+        if (balance<cost) return 'Keep practicing to earn more stars.';
+        const next=read();
+        if (JSON.stringify(next)!==JSON.stringify(state)) return 'Your balance changed. Please try again.';
+        if (extension) { next.arcade.today++; next.arcade.packs++; }
+        else next.arcade={day:next.day,today:0,packs:0};
+        next.spent+=cost;
+        append(next,Date.now(),'Spent',extension?'Pet Island · 5 extra minutes':'Pet Island · permanent unlock',cost);
+        write(next);
+        return '';
+      });
+    } catch { return 'Could not confirm the purchase. Check My stars before trying again.'; }
+  }
   function sync(purchase, now = new Date()) {
     if (!ready) return;
     let paid = 0, opening = false;
     try {
       const totals = practiceTotals();
       if (!totals || !Pet.readable) return;
-      const pet = Pet.state, spent = pet?.spent || 0;
+      const pet = Pet.state;
       const stored = read(), next = stored || fresh();
+      const spent = (pet?.spent || 0) + arcadeCost(next);
       const {day,week} = dates(now);
       // Never post negative earnings from a stale tab or pay out a day twice.
       if (totals.some((n,i)=>n < next.totals[i]) || spent < next.spent) {
@@ -86,14 +130,10 @@ const Rewards = (() => {
       }
       opening = !stored;
       let dirty = opening;
-      const add = (kind,label,amount,opening=false) => {
+      const add = (kind,label,amount,initial=false) => {
         if (!amount) return;
         dirty = true;
-        next.rows.unshift([opening ? 0 : now.getTime(),kind,label,amount]);
-        if (next.rows.length > limit) {
-          const [,type,,value] = next.rows.pop();
-          next.earlier[['Practice','Bonus','Spent'].indexOf(type)] += value;
-        }
+        append(next,initial?0:now.getTime(),kind,label,amount);
       };
       const pay = (label,amount) => {
         next.bonus += amount;
@@ -103,6 +143,7 @@ const Rewards = (() => {
       if (day > next.day) {
         dirty = true;
         next.day = day; next.today = 0;
+        if (next.arcade) { next.arcade.today=0; next.arcade.day=day; }
         if (week > next.week) { next.week = week; next.days = 0; }
       }
       const before = next.today;
@@ -246,10 +287,28 @@ const Rewards = (() => {
     }
     document.body.append(dialog); dialog.showModal();
   }
+  function testChange(action,amount) {
+    if(!AppStore.sandbox || !state || issue) throw Error('Test wallet unavailable.');
+    const next=read();
+    if(action==='stars' && [100,500,1000].includes(amount)) {
+      next.bonus+=amount;
+      append(next,Date.now(),'Bonus','Developer test stars',amount);
+    } else if(action==='lock' && next.arcade) {
+      // Keep prior sandbox payments in history and allow another purchase.
+      next.testPast=arcadeCost(next);
+      delete next.arcade;
+    } else if(action==='unlock' && !next.arcade) {
+      next.arcade={day:next.day,today:0,packs:0,free:true};
+    } else if(action==='reset' && next.arcade) next.arcade.today=0;
+    else return;
+    write(next);
+  }
   function unlocked(group) { return !!state?.awards.some(id=>id.startsWith(group+'/')); }
   return {
     init(){ready=true;sync();},
-    sync,open,toggle,unlocked,animate,
+    testChange,sync,open,toggle,unlocked,animate,buyArcade,
+    get arcadeSpent(){return arcadeCost(state);},
+    get arcade(){return {owned:!!state?.arcade,day:state?.day,extra:state?.arcade?.today||0};},
     wished:id=>!!state?.wishes.includes(id),
     get progress(){return state && !issue ? {today:state.today,days:state.days} : null;},
     get target(){return state?.wishes[0];},

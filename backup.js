@@ -69,7 +69,7 @@ const Backup = (() => {
     save.addEventListener('click', () => {
       try {
         const stamp = new Date().toISOString().slice(0, 10);
-        download(buildFile(localStorage), `ollies-learning-progress-${stamp}.json`);
+        download(buildFile(AppStore), `ollies-learning-progress-${stamp}.json`);
         status.textContent = 'Progress file saved. Keep it somewhere safe, like Files or iCloud Drive.';
       } catch (e) {
         status.textContent = 'Progress could not be saved to a file on this device.';
@@ -95,7 +95,7 @@ const Backup = (() => {
         return;
       }
       try {
-        restore(localStorage, backup.data);
+        restore(AppStore, backup.data);
         location.reload();
       } catch (e) {
         status.textContent = 'Progress could not be restored. Storage may be full or unavailable.';
@@ -121,6 +121,6 @@ const Backup = (() => {
     return section;
   }
 
-  return {buildFile, parseFile, restore, collect, panel};
+  return {download,buildFile, parseFile, restore, collect, panel};
 })();
 if (typeof module !== 'undefined') module.exports = Backup;

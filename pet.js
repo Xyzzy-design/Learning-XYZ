@@ -1,7 +1,7 @@
 'use strict';
 const Pet = (() => {
   const KEY = 'learningPlayground.pet.v1';
-  const LOCK = 'learningPlayground.pet.v1.write';
+  const LOCK = AppStore.sandbox ? 'ollie.test.pet' : 'learningPlayground.pet.v1.write';
   const species = {owl:'Owl', cat:'Cat', dragon:'Dragon'};
   const foods = {
     berry:{label:'Berry bowl', price:5, growth:1, icon:'🫐'},
@@ -61,12 +61,13 @@ const Pet = (() => {
     }
     // Each growth point cost 2 stars originally and costs 5 now.
     // Every point bought at the new price adds 3 to the old total.
-    const extra = record.spent - cost - 2 * record.growth;
+    const offset = AppStore.sandbox && Number.isSafeInteger(record.testOffset) ? record.testOffset : 0;
+    const extra = record.spent + offset - cost - 2 * record.growth;
     return extra >= 0 && extra <= 3 * record.growth && extra % 3 === 0;
   }
   function read() {
     try {
-      const raw = localStorage.getItem(KEY);
+      const raw = AppStore.getItem(KEY);
       if (raw === null) return {raw, value:null};
       const value = JSON.parse(raw);
       if (!valid(value)) return {raw, error:'Pet data is invalid. No changes were made; restore the saved data to continue.'};
@@ -116,6 +117,7 @@ const Pet = (() => {
           notice = 'Your pet changed in another tab. The latest pet is shown; please try again.';
           return;
         }
+        if (spending) Rewards.sync();
         const available = balance();
         if (spending && available === null) {
           notice = 'Star earnings are unavailable or lower than your saved spending. No changes were made.';
@@ -127,8 +129,8 @@ const Pet = (() => {
         if (!valid(result)) { notice = 'This change could not be saved.'; return; }
         const raw = JSON.stringify(result);
         try {
-          localStorage.setItem(KEY, raw);
-          if (localStorage.getItem(KEY) !== raw) throw new Error('Save could not be verified');
+          AppStore.setItem(KEY, raw);
+          if (AppStore.getItem(KEY) !== raw) throw new Error('Save could not be verified');
         } catch {
           api.storageFailure();
           problem = 'Pet storage is unavailable. The change could not be confirmed; reload to check your pet.';
@@ -318,7 +320,7 @@ const Pet = (() => {
   }
   function init(helpers) {
     api = helpers; active = false; notice = ''; refresh();
-    if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', event => {
+    if (!AppStore.sandbox && typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', event => {
       if (event.key !== KEY && event.key !== null) return;
       refresh(); notice = 'Pet data changed in another tab.';
       if (api.updateHeader) api.updateHeader();
@@ -351,5 +353,20 @@ const Pet = (() => {
       }
     }
   }
-  return {init, handleRoute, cheer, portrait, get homeSummary(){return homeSummary();}, refreshWishes, shopItem, prizes, get readable(){return !problem;}, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
+  function testPet(speciesId,index) {
+    if (!AppStore.sandbox || !Object.hasOwn(species,speciesId) || !stages[index] || problem) throw Error('Pet unavailable.');
+    const next=current ? JSON.parse(JSON.stringify(current)) : {
+      version:1,name:'Scout',spent:0,inventory:{outfits:[],decor:[]},equipped:{outfit:null,decor:null}
+    };
+    next.species=speciesId;
+    next.growth=stages[index].growth;
+    next.hearts=0;
+    // Simulated growth must leave previously paid food and inventory intact.
+    const items=[...next.inventory.outfits,...next.inventory.decor];
+    next.testOffset=items.reduce((n,id)=>n+shopItem(id).price,0)+5*next.growth-next.spent;
+    if (!valid(next)) throw Error('Could not create this pet.');
+    AppStore.setItem(KEY,JSON.stringify(next));
+    refresh();
+  }
+  return {testPet,init, refresh, handleRoute, cheer, portrait, get homeSummary(){return homeSummary();}, refreshWishes, shopItem, prizes, get readable(){return !problem;}, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
 })();

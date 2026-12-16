@@ -60,7 +60,7 @@ const MoneyManagement = (() => {
     ready = false;
     storageMessage = '';
     try {
-      const saved = localStorage.getItem(KEY);
+      const saved = AppStore.getItem(KEY);
       if (saved == null) { ready = true; return; }
       const parsed = JSON.parse(saved);
       const normalized = normalize(parsed);
@@ -75,7 +75,7 @@ const MoneyManagement = (() => {
 
   function save(next) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(next));
+      AppStore.setItem(KEY, JSON.stringify(next));
       state = next;
       storageMessage = '';
       return true;

@@ -31,7 +31,7 @@ const Humor = (() => {
   const puzzles = new Set(riddles.map(r=>r.id));
   function read() {
     let data;
-    try { data = JSON.parse(localStorage.getItem(key)); } catch { /* Play without storage. */ }
+    try { data = JSON.parse(AppStore.getItem(key)); } catch { /* Play without storage. */ }
     const list = (name, valid=ids) => new Set(Array.isArray(data?.[name]) ? data[name].filter(id=>valid.has(id)) : []);
     return {
       heard:list('heard'), cycle:list('cycle'), favorites:list('favorites'),
@@ -82,7 +82,7 @@ const Humor = (() => {
     let current, mode='Jokes', category='All topics', difficulty='Any level', revealed=false;
     let timer, generation=0, speaking=false, lastLine='', previous=goals(d);
     function persist() {
-      try { localStorage.setItem(key,JSON.stringify(d,(_,v)=>v instanceof Set?[...v]:v)); }
+      try { AppStore.setItem(key,JSON.stringify(d,(_,v)=>v instanceof Set?[...v]:v)); }
       catch { status.textContent='Progress could not be saved on this device.';return; }
       const next=goals(d);
       const won=next.filter((g,i)=>g.count===g.goal && previous[i].count<g.goal);

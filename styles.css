@@ -817,3 +817,94 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 .comic-settings select{width:100%;min-width:0}
 .comic-settings button{grid-column:1/-1}
 .comic-settings small{overflow-wrap:anywhere}
+
+/* Arcade and the island workshop */
+.home-grid .home-arcade,#arcade{--paper:#fce3ec;--tone:#8a3158;--edge:#edbfd1}
+@media(min-width:731px){.home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#arcade{color:#452d43}
+#arcade .bar{background:var(--paper);color:var(--tone);border-radius:20px;padding:12px 16px;gap:12px;align-items:center}
+#arcade .bar h1{font-size:clamp(20px,3vw,30px);margin:0;flex:auto}
+#arcade button{font:inherit;font-size:15px;font-weight:750;min-height:44px;border-radius:13px;padding:9px 13px;background:#fff;border:1px solid var(--edge);color:var(--tone);cursor:pointer;touch-action:manipulation}
+#arcade button:disabled{opacity:.55;cursor:default}
+#arcade :is(button,.is-map):focus-visible{outline:3px solid #156961;outline-offset:2px}
+#arcade button:is(.is-primary,[aria-pressed=true]),#arcade .bar button{background:var(--tone);color:white;border-color:var(--tone)}
+#arcade button.is-primary{font-size:18px;padding:14px}
+.is-clock{font-variant-numeric:tabular-nums;white-space:nowrap}
+.is-feature,.is-layout{display:grid;grid-template-columns:1.25fr 1fr;gap:20px;align-items:center;margin:16px 0}
+.is-feature,.is-tools,.is-board{border-radius:24px;background:#fff;box-shadow:0 4px 0 #4e263611;border:1px solid #f3dfe5;padding:16px;min-width:0}
+.is-offer,.is-tools{display:flex;flex-direction:column;gap:12px;line-height:1.4;min-width:0}
+.is-offer{padding:10px}
+.is-offer h2{margin:0;color:var(--tone);font-size:clamp(28px,4vw,44px);line-height:1}
+#arcade :is(p,small){margin:0;overflow-wrap:anywhere}
+#arcade small{font-size:14px;line-height:1.4}
+.is-offer progress{width:100%;accent-color:var(--tone)}
+.is-preview{text-align:center;color:#6c5161}
+.is-preview small{display:block;margin-top:8px!important}
+.is-scene{width:100%;display:block;border-radius:18px;background:linear-gradient(#88d8ff,#d8f9ff 38%,#81e7e3 39%,#51d8d6)}
+.is-scene.sky1{background:linear-gradient(#fb91b4,#ffe1a4 38%,#f1b1b0 39%,#fa8a90)}
+.is-scene.sky2{background:linear-gradient(#3b326c,#9577de 38%,#8781cc 39%,#52498b)}
+.is-scene.sky2>circle{fill:#fffae6}
+.is-scene.sky2 .is-spark{fill:#fffaab}
+.is-layout{grid-template-columns:minmax(0,1.8fr) minmax(318px,1fr);align-items:start;gap:14px}
+.is-board{padding:10px}
+.is-board .is-row{margin:8px 4px 0;justify-content:space-between}
+.is-row,.is-tabs{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.is-tools .is-row button,.is-tabs button{flex:1}
+#arcade .is-tabs button{padding:6px;font-size:14px}
+.is-tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#arcade .is-tray button{display:flex;align-items:center;gap:5px;justify-content:center;flex-direction:column;font-size:14px;padding:6px}
+.is-tray i{display:block;width:24px;height:20px;box-shadow:inset 0 -6px #0002;border-radius:6px}
+.is-won{color:#176d56}
+.is-status:not(:empty){color:#823550;padding:8px 10px;background:#fff1f4;border-radius:12px;font-weight:bold;margin-top:6px}
+.is-map{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.is-map [data-cell]{cursor:pointer}
+.is-map:focus .is-cursor,.is-map [data-cell]:hover{filter:brightness(1.1) drop-shadow(0 1px 2px #315a69)}
+.is-map:focus .is-cursor .is-top{stroke:#803456;stroke-width:4}
+.is-pet{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .is-pet image{animation:is-hop .34s ease-out}
+ .is-spark{animation:is-star 1.2s ease-in-out infinite alternate}
+ @keyframes is-hop{45%{transform:translateY(-12px)}}
+ @keyframes is-star{to{transform:translateY(-6px);opacity:.6}}
+}
+@media(max-width:760px){
+ .is-feature,.is-layout{grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0}
+ .is-feature,.is-tools{padding:12px}
+ .is-offer{padding:6px}
+ .is-board{padding:5px}
+ #arcade .bar{padding:8px;gap:6px}
+ #arcade .bar button{font-size:14px;padding:7px}
+ .is-clock{font-size:14px}
+ .is-tray{grid-template-columns:repeat(auto-fit,minmax(65px,1fr))}
+}
+
+.is-plan{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;background:#39735b;border:5px solid #39735b;border-radius:14px;overflow:hidden}
+.is-plan span{display:flex;align-items:center;justify-content:center;gap:2px;aspect-ratio:1;color:#243334;font-size:clamp(10px,2.5vw,16px)}
+.is-plan .is-cursor{outline:3px solid #93234c;outline-offset:-3px}
+.is-plan img{width:90%;height:90%;object-fit:contain}
+#arcade .is-plan small{font-size:11px}
+
+/* Developer controls stay out of the normal learner view. */
+header:has(.dev-bar){flex-wrap:wrap}
+.dev-bar{flex:1 0 100%;display:flex;justify-content:space-between;gap:6px;background:#392b62;padding:4px;border-radius:12px}
+.dev-bar button{font:inherit;font-weight:750;font-size:14px;border:0;background:none;color:white;min-height:38px;padding:4px 10px;cursor:pointer}
+.dev-bar button+button{background:#fff0bc;color:#49350d;border-radius:9px}
+.dev-panel{width:min(94vw,740px);max-height:90vh;max-height:90dvh;border:0;border-radius:22px;padding:20px;background:#faf9fe;color:#30274b;overscroll-behavior:contain}
+.dev-panel::backdrop{background:#211a3999}
+.dev-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dev-panel h2,.dev-panel h3{margin:0}
+.dev-panel h3,.dev-panel section>p{width:100%}
+.dev-panel p{margin:8px 0;line-height:1.4;font-size:15px}
+.dev-panel :is(button,input,select){font:inherit;font-size:16px;font-weight:650;min-height:44px;padding:8px 11px;border:1px solid #d3cce7;background:white;color:#49377c;border-radius:11px;max-width:100%}
+.dev-panel button{cursor:pointer}
+.dev-panel button:disabled{opacity:.5}
+.dev-panel .dev-main{width:100%;background:#503e86;color:white;margin-top:12px}
+.dev-panel form{display:grid;gap:8px}
+.dev-panel:has(form){max-width:410px}
+.dev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dev-grid section{display:flex;gap:8px;flex-wrap:wrap;align-content:start;padding:13px;border-radius:15px;background:#eeebf9}
+.dev-grid :is(button,select){flex:auto}
+.dev-panel .dev-status{color:#176454;font-weight:700}
+.dev-badges:not(:empty){width:100%;max-height:260px;overflow:auto}
+.dev-badges .advanced-grid{grid-template-columns:1fr}
+@media(max-width:680px){.dev-grid{grid-template-columns:1fr}.dev-panel{padding:12px}.dev-top h2{font-size:21px}}

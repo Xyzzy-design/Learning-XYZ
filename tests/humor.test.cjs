@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 function load(saved = null) {
   const context = vm.createContext({
-    localStorage: {getItem: () => saved},
+    AppStore: {getItem: () => saved},
     challenge: (name, icon, description, count, goal) => ({name, count:Math.min(count,goal), goal})
   });
   for (const file of ['humor-library.js','humor.js']) {
