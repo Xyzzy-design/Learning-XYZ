@@ -553,6 +553,7 @@ function renderTrophies() {
     advancedPanel('Number Jig badges', PuzzleJig.challenges()),
     advancedPanel('Humor badges', Humor.goals()),
     advancedPanel('Pet Island badges', Arcade.badges()),
+    advancedPanel('Dragon Dash badges', Arcade.dashBadges()),
     el('a',{href:'#coding/trophies'},'See Computer Science badges →'));
   root.append(el('h2', {}, `Starter badges (${Object.keys(S.badges).length} / ${BADGES.length})`),
     el('div', {class: 'badges'}, ...BADGES.map(b => el('div', {class: 'card badge' + (S.badges[b.id] ? '' : ' locked')},

@@ -55,6 +55,7 @@ const Rewards = (() => {
     if (r.arcade !== undefined) {
       const a = r.arcade;
       if (!a || !natural(a.packs) || !natural(a.today) || a.today>2 || a.today>a.packs ||
+          ['island','dash'].some(k=>a[k]!==undefined && typeof a[k]!=='boolean') ||
           a.day!==r.day || !natural(arcadeCost(r)) || r.spent<arcadeCost(r)) throw Error('Invalid rewards');
     }
     const sums = r.earlier.slice();
@@ -86,9 +87,14 @@ const Rewards = (() => {
   function arcadeCost(wallet) {
     const previous=AppStore.sandbox ? (wallet?.testPast || 0) : 0;
     if(!wallet?.arcade) return previous;
-    return previous+(AppStore.sandbox && wallet.arcade.free ? 0 : 150)+30*wallet.arcade.packs;
+    const a=wallet.arcade;
+    // Every pre-Dash arcade record represents an island purchase.
+    const island=a.island!==false && !(AppStore.sandbox && a.free);
+    const dash=a.dash && !(AppStore.sandbox && a.freeDash);
+    return previous+(island?150:0)+(dash?150:0)+30*a.packs;
   }
-  async function buyArcade(extension,expectedDay,expectedPacks) {
+  async function buyArcade(extension,expectedDay,expectedPacks,game='island') {
+    if(!['island','dash'].includes(game)) return 'Unknown game.';
     if (!navigator.locks?.request) return 'Safe purchases require a browser with Web Locks.';
     try {
       return await navigator.locks.request(AppStore.sandbox?'ollie.test.pet':'learningPlayground.pet.v1.write',()=>{
@@ -98,15 +104,19 @@ const Rewards = (() => {
         if (!state || issue || balance===null) return 'Check your star balance before buying.';
         if (state.day!==expectedDay || state.day!==dates(new Date()).day ||
             (state.arcade?.today || 0)!==expectedPacks) return 'Your playtime changed. Check it again.';
-        if (extension ? (!state.arcade || expectedPacks>=2) : !!state.arcade) return 'This purchase is already covered.';
+        const owned=state.arcade && (game==='dash'?state.arcade.dash:state.arcade.island!==false);
+        if (extension ? (!owned || expectedPacks>=2) : owned) return 'This purchase is already covered.';
         const cost=extension?30:150;
         if (balance<cost) return 'Keep practicing to earn more stars.';
         const next=read();
         if (JSON.stringify(next)!==JSON.stringify(state)) return 'Your balance changed. Please try again.';
         if (extension) { next.arcade.today++; next.arcade.packs++; }
-        else next.arcade={day:next.day,today:0,packs:0};
+        else {
+          next.arcade ||= {day:next.day,today:0,packs:0,island:false};
+          next.arcade[game]=true;
+        }
         next.spent+=cost;
-        append(next,Date.now(),'Spent',extension?'Pet Island · 5 extra minutes':'Pet Island · permanent unlock',cost);
+        append(next,Date.now(),'Spent',extension?'Arcade · 5 extra minutes':(game==='dash'?'Dragon Dash':'Pet Island')+' · permanent unlock',cost);
         write(next);
         return '';
       });
@@ -293,12 +303,14 @@ const Rewards = (() => {
     if(action==='stars' && [100,500,1000].includes(amount)) {
       next.bonus+=amount;
       append(next,Date.now(),'Bonus','Developer test stars',amount);
-    } else if(action==='lock' && next.arcade) {
-      // Keep prior sandbox payments in history and allow another purchase.
-      next.testPast=arcadeCost(next);
-      delete next.arcade;
-    } else if(action==='unlock' && !next.arcade) {
-      next.arcade={day:next.day,today:0,packs:0,free:true};
+    } else if(['lock','unlock','lockDash','unlockDash'].includes(action)) {
+      const dash=action.endsWith('Dash'),game=dash?'dash':'island',free=dash?'freeDash':'free';
+      const enable=action.startsWith('unlock');
+      if((dash?Rewards.arcade.dash:Rewards.arcade.owned)===enable) return;
+      next.arcade ||= {day:next.day,today:0,packs:0,island:false};
+      if(!enable && !next.arcade[free]) next.testPast=(next.testPast||0)+150;
+      next.arcade[game]=enable;
+      next.arcade[free]=enable;
     } else if(action==='reset' && next.arcade) next.arcade.today=0;
     else return;
     write(next);
@@ -308,7 +320,7 @@ const Rewards = (() => {
     init(){ready=true;sync();},
     testChange,sync,open,toggle,unlocked,animate,buyArcade,
     get arcadeSpent(){return arcadeCost(state);},
-    get arcade(){return {owned:!!state?.arcade,day:state?.day,extra:state?.arcade?.today||0};},
+    get arcade(){return {owned:!!state?.arcade && state.arcade.island!==false,dash:!!state?.arcade?.dash,day:state?.day,extra:state?.arcade?.today||0};},
     wished:id=>!!state?.wishes.includes(id),
     get progress(){return state && !issue ? {today:state.today,days:state.days} : null;},
     get target(){return state?.wishes[0];},

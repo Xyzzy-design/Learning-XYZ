@@ -79,3 +79,33 @@ test('Badges read saved milestones without paying learning stars',async()=>{
   assert.equal(Arcade.badges().filter(g=>g.count===g.goal).length,1);
   assert.equal(Pet.availableStars,90);
 });
+
+test('Buying Dash first keeps the island locked and charges exactly once per game',async()=>{
+  const {store,Rewards,Pet,journal}=setup(400);
+  const buy=id=>Rewards.buyArcade(false,Rewards.arcade.day,0,id);
+  assert.equal(await buy('dash'),'');
+  assert.equal(Rewards.arcade.owned,false);
+  assert.equal(Rewards.arcade.dash,true);
+  assert.ok(await buy('dash'));
+  assert.equal(Pet.availableStars,250);
+  assert.equal(await buy('island'),'');
+  assert.equal(await Rewards.buyArcade(true,Rewards.arcade.day,0,'dash'),'');
+  const again=setup(400,store);
+  assert.ok(again.Rewards.arcade.owned && again.Rewards.arcade.dash);
+  assert.equal(again.Rewards.arcade.extra,1);
+  assert.equal(again.Pet.availableStars,70);
+  assert.equal(journal().spent,330);
+});
+test('Legacy island ownership remains paid before and after adding Dash',async()=>{
+  const {Rewards,store}=setup(330);
+  await Rewards.buyArcade(false,Rewards.arcade.day,0);
+  const legacy=JSON.parse(store.get(key));delete legacy.arcade.island;
+  store.set(key,JSON.stringify(legacy));
+  const restored=setup(330,store);
+  assert.equal(restored.Rewards.arcade.owned,true);
+  assert.equal(restored.Rewards.arcade.dash,false);
+  assert.equal(restored.Pet.availableStars,180);
+  await restored.Rewards.buyArcade(false,Rewards.arcade.day,0,'dash');
+  assert.equal(restored.Pet.availableStars,30);
+  assert.equal(restored.Rewards.arcade.owned,true);
+});

@@ -232,7 +232,7 @@ function route() {
     else { $('#pet').replaceChildren(subjectBackBar('Pet home'),el('p', {},'The pet home could not load. Reload the page to try again.'));show('pet');focusHeading(); }
     return;
   }
-  if (path === 'arcade' || path === 'arcade/island') { Arcade.open(path); return; }
+  if (path === 'arcade' || path === 'arcade/island' || path === 'arcade/dash') { Arcade.open(path); return; }
   if (path === 'learn' || path.startsWith('learn/')) { Coach.open(path); return; }
   if (path === 'english' || path.startsWith('english/')) {
     if (typeof EnglishSubject !== 'undefined') {
@@ -424,7 +424,7 @@ function renderSubjects() {
     ['math','Math','Practice numbers, fractions and puzzles.',progress(S.level,S.done)],
     ['coding','Computer Science','Build robots, crack codes and spot patterns.',progress(coding.level,coding.done)],
     ['money','Money Management','Track spending and save for a goal.','Open my money journal'],
-    ['arcade','Fun Arcade','Build a tiny island and explore it with your pet.',Rewards.arcade.owned?'Pet Island · Play →':'Unlock Pet Island · 150 ⭐']
+    ['arcade','Fun Arcade','Build a pet paradise or race through five worlds.',Rewards.arcade.owned || Rewards.arcade.dash?'Choose a game →':'Unlock a game · 150 ⭐']
   ];
   for (const [id,title,description,detail] of tiles) {
     grid.append(el('button',{class:'home-tile subject-tile home-'+id,onclick:()=>navigate(id)},

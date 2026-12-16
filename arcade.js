@@ -26,7 +26,7 @@ const Arcade = (() => {
   const at=(a,b)=>a+side*b;
   const top=s=>s.slice(-1);
   const level=w=>AppStore.sandbox && w.testAll ? 5 : Math.min(5,1+Math.floor(w.wins.length/2));
-  const gems=w=>w.wins.length+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
+  const gems=w=>w.wins.length+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
   const allowance=a=>(10+a.extra*5)*60000;
   const matches=(c,width,height,fn)=>indexes.some(i=>x(i)+width<=side && y(i)+height<=side &&
     Array.from({length:width*height},(_,j)=>fn(c[i+j%width+side*Math.floor(j/width)],j)).every(Boolean));
@@ -55,6 +55,7 @@ const Arcade = (() => {
        !w.board.every(s=>typeof s==='string'&&s.length<=8&&[...s].every(k=>Object.hasOwn(materials,k))) ||
        !subset(w.wins,missions.length) || !subset(w.skies,skins.length) ||
        !w.skies.includes(0) || !w.skies.includes(w.sky) || gems(w)<0) throw Error('Invalid island');
+    if(w.dash!==undefined && !['gems','meters','best'].every(k=>Number.isSafeInteger(w.dash?.[k]) && w.dash[k]>=0)) throw Error('Invalid running record');
     if(day>w.day) { w.day=day;w.used=0; }
     return w;
   }
@@ -152,6 +153,11 @@ const Arcade = (() => {
   const button=(text,fn,cls='')=>el('button',{type:'button',class:cls,onclick:fn},text);
   const time=ms=>fmt(Math.ceil(Math.max(0,ms)/1000));
   const clockDay=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
+  function dashBadges() {
+    let stats;
+    try { stats=load(Rewards.arcade.day).dash; } catch { /* Keep other badges available. */ }
+    return DragonDash.badges(stats);
+  }
   function lobby(message='') {
     const account=Rewards.arcade, balance=Pet.availableStars;
     const header=el('div',{class:'bar'},button('← Home',goHome),el('h1',{},'Fun Arcade'));
@@ -160,34 +166,43 @@ const Arcade = (() => {
     try { w=load(account.day); }
     catch { root().append(el('p',{role:'alert'},'Your island could not be read. It has not been replaced. Check your backup.'));return; }
     const remaining=unlimited(w)?allowance(account):allowance(account)-w.used;
-    const cost=account.owned?30:150;
-    const panel=el('div',{class:'is-offer'},
-      el('strong',{},account.owned?'✓ Permanently unlocked':'Creative building · 1 player'),
-      el('h2',{},'Pet Island'),
-      el('p',{},'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring. Complete challenges to unlock materials and earn gems for new skies.'),
-      el('div',{class:'is-status',role:'status'},message));
-    if(account.owned) panel.append(el('strong',{},(unlimited(w)?'Unlimited':time(remaining)+' left today')+' · '+w.wins.length+' / 8 challenges'),
-      el('progress',{max:allowance(account),value:Math.max(0,remaining),'aria-label':'Time remaining'}));
-    if(balance===null || !account.day || account.day!==clockDay() || w.day!==account.day) panel.append(el('p',{},'Check My stars and the device date before playing.'));
-    else if(account.owned && remaining>0) panel.append(button('Play Pet Island →',()=>navigate('arcade/island'),'is-primary'));
-    else if(account.owned && account.extra>=2) panel.append(el('p',{},'That’s 20 minutes today! Your island is saved. Come back tomorrow.'));
-    else {
-      if(!account.owned) panel.append(el('progress',{value:Math.min(balance,cost),max:cost,'aria-label':'Unlock progress'}));
-      panel.append(el('b',{},balance+' ⭐ available · '+cost+' ⭐ needed'));
-      if(balance<cost) panel.append(button('Earn '+(cost-balance)+' more stars →',goHome,'is-primary'));
-      else panel.append(button(account.owned?'Add 5 minutes · 30 ⭐':'Unlock forever · 150 ⭐',async e=>{
-        if(pending || !confirm((account.owned?'Add 5 minutes for today':'Unlock Pet Island permanently on this device')+' for '+cost+' stars? You’ll have '+(balance-cost)+' left.')) return;
+    const valid=balance!==null && account.day && account.day===clockDay() && w.day===account.day;
+    const buy=(game,extension)=>{
+      const title=game==='dash'?'Dragon Dash':'Pet Island',cost=extension?30:150;
+      if(balance<cost) return button('Earn '+(cost-balance)+' more stars →',goHome,'is-primary');
+      return button(extension?'Add 5 minutes · 30 ⭐':'Unlock forever · 150 ⭐',async e=>{
+        if(pending || !confirm((extension?'Add 5 arcade minutes for today':'Unlock '+title+' permanently on this device')+' for '+cost+' stars? You’ll have '+(balance-cost)+' left.')) return;
         pending=true;e.currentTarget.disabled=true;
-        const error=await Rewards.buyArcade(account.owned,account.day,account.extra);
+        const error=await Rewards.buyArcade(extension,account.day,account.extra,game);
         pending=false;updateHeader();
         if(!error) SND.buy();
-        if(location.hash==='#arcade') lobby(error || (account.owned?'5 minutes added!':'Welcome to your island!'));
-      },'is-primary'));
-    }
-    panel.append(el('small',{},'10 minutes each day. After that, 5 more minutes cost 30 stars, up to 20 minutes a day. Time resets at local midnight.'));
-    root().append(el('article',{class:'is-feature'},el('div',{class:'is-preview'},account.owned && w.board.some(Boolean)?scene(w,0):sample(),
-      el('small',{},account.owned && w.board.some(Boolean)?'Your island':'An island you can build')),panel));
+        if(location.hash==='#arcade') lobby(error || (extension?'5 minutes added!':title+' unlocked!'));
+      },'is-primary');
+    };
+    const summary=el('div',{class:'dash-summary'},
+      el('b',{},unlimited(w)?'Unlimited test time':time(remaining)+' left today'),
+      el('b',{},gems(w)+' 💎'),
+      el('small',{},'Both games share 10 daily minutes. Extra time costs 30 stars per 5 minutes, up to 20 minutes a day. Resets at local midnight.'));
+    if(!valid) summary.append(el('p',{},'Check My stars and the device date before playing.'));
+    else if(remaining<=0 && (account.owned||account.dash)) summary.append(account.extra>=2?
+      el('p',{},'That’s 20 minutes today! Come back tomorrow.'):buy(account.owned?'island':'dash',true));
+    if(message) summary.append(el('div',{class:'is-status',role:'status'},message));
+    const cards=el('div',{class:'dash-cards'});
+    const card=(game,title,owned,preview,desc,detail)=>{
+      const panel=el('div',{class:'is-offer'},el('strong',{},owned?'✓ Permanently unlocked':'150 ⭐ to unlock'),
+        el('h2',{},title),el('p',{},desc),el('small',{},detail));
+      if(valid && !owned) panel.append(el('progress',{value:Math.min(balance,150),max:150,'aria-label':title+' unlock progress'}),buy(game,false));
+      if(valid && owned && remaining>0) panel.append(button('Play '+title+' →',()=>navigate('arcade/'+game),'is-primary'));
+      cards.append(el('article',{class:'is-feature','data-game':game},el('div',{class:'is-preview'},preview),panel));
+    };
+    card('island','Pet Island',account.owned,account.owned && w.board.some(Boolean)?scene(w,0):sample(),
+      'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring.',w.wins.length+' / 8 challenges · Spend gems on skies');
+    card('dash','Dragon Dash',account.dash,DragonDash.preview(),
+      'Jump over rocks and puddles, collect gems and discover five worlds.',
+      'Best '+(w.dash?.best||0)+' m · '+(w.dash?.meters||0)+' m traveled');
+    root().append(summary,cards);
     if(account.owned) root().append(advancedPanel('Island badges',badges()));
+    if(account.dash) root().append(advancedPanel('Dragon Dash badges',dashBadges()));
     focusHeading();
   }
   function leave() {
@@ -195,20 +210,21 @@ const Arcade = (() => {
     if(!session) return true;
     const s=session;
     session=null;
+    s.runner?.dispose();
     clearInterval(s.ticker);clearInterval(s.walk);
     try { charge(s);saveWorld(s);return true; }
     catch { toast('Could not save your latest island changes.');return false; }
     finally { s.release(); }
   }
-  function pause(message='Paused · Your island is saved.') {
-    if(!session && location.hash!=='#arcade/island') return;
+  function pause(message='Your arcade progress is saved.') {
+    if(!session && !['#arcade/island','#arcade/dash'].includes(location.hash)) return;
     if(!leave()) message='Save failed. Check your storage and backup.';
     history.replaceState(null,'','#arcade');
     updateHeader();lobby(message);
   }
   function charge(s) {
     const now=performance.now();
-    if(!unlimited(s.w)) s.w.used=Math.min(s.limit,s.w.used+Math.max(0,Math.round(now-s.since)));
+    if(!s.resting && !unlimited(s.w)) s.w.used=Math.min(s.limit,s.w.used+Math.max(0,Math.round(now-s.since)));
     s.since=now;
   }
   function saveWorld(s) {
@@ -233,20 +249,21 @@ const Arcade = (() => {
   function open(path) {
     show('arcade');
     if(path==='arcade') return lobby();
+    const dash=path==='arcade/dash';
     const token=++ticket;
     const back=msg=>{if(token===ticket) pause(msg);};
     if(!navigator.locks?.request) return back('Use a browser with Web Locks to save your island safely.');
-    root().replaceChildren(el('p',{},'Opening your island…'));
+    root().replaceChildren(el('p',{},'Opening your game…'));
     // Wait for this tab's previous play lock to finish releasing before
     // checking whether another tab is playing.
     released=released.then(()=>{
       if(token!==ticket) return;
       return navigator.locks.request(lock,{ifAvailable:true},held=>{
         if(token!==ticket) return;
-        if(!held) return back('Your island is already open in another tab.');
+        if(!held) return back('The arcade is already open in another tab.');
         updateHeader();
         const account=Rewards.arcade;
-        if(!account.owned || Pet.availableStars===null || account.day!==clockDay() || document.hidden) return back('');
+        if(!(dash?account.dash:account.owned) || Pet.availableStars===null || account.day!==clockDay() || document.hidden) return back('');
         const w=load(account.day);
         if(w.day!==account.day) return back('Check the device date to resume.');
         if(!unlimited(w) && w.used>=allowance(account)) return back('Time’s up for this session.');
@@ -255,12 +272,20 @@ const Arcade = (() => {
             limit:allowance(account),clock:el('b',{class:'is-clock'}),visited:new Set([w.pet]),
             tool:'w',angle:0,undo:[],mode:'Build',walk:null,focus:w.pet};
           const s=session;
-          render(s);
+          if(dash) {
+            s.resting=true;
+            w.dash ||= {best:0,meters:0,gems:0};
+            s.runner=DragonDash.mount(root(),s.clock,w.dash,()=>pause(),running=>{
+              if(!tick(s,true)) return false;
+              s.resting=!running;
+              return true;
+            });
+          } else render(s);
           if(tick(s,true)) s.ticker=setInterval(()=>tick(s,true),1000);
           focusHeading();
         });
       });
-    }).catch(()=>back('Could not open your island. Check storage and your backup.'));
+    }).catch(()=>back('Could not open the game. Check storage and your backup.'));
   }
   function complete(s) {
     const w=s.w,before=level(w);
@@ -385,7 +410,7 @@ const Arcade = (() => {
       panel.append(el('small',{},'Each goal earns 1 gem. Every 2 goals unlock new materials. Goals count automatically while building or exploring.'));
       missions.forEach(([name,desc],i)=>panel.append(el('p',{class:w.wins.includes(i)?'is-won':''},el('b',{},(w.wins.includes(i)?'✓ ':'')+name+' · '),desc)));
     } else {
-      panel.append(el('p',{},'Trade challenge gems for new skies. Your learning stars stay untouched.'));
+      panel.append(el('p',{},'Trade arcade gems for new skies. Your learning stars stay untouched.'));
       skins.forEach(([title,cost],i)=>{
         const owned=w.skies.includes(i);
         const b=button(title+(owned?(w.sky===i?' ✓':''):' · '+cost+' 💎'),()=>{
@@ -407,7 +432,8 @@ const Arcade = (() => {
     draw(s);
   }
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden && session) pause();
+    if(document.hidden && session?.runner) session.runner.freeze();
+    else if(document.hidden && session) pause();
     else if(!document.hidden && location.hash==='#arcade') { updateHeader();lobby(); }
   });
   window.addEventListener('pagehide',()=>{if(session) pause();});
@@ -428,5 +454,5 @@ const Arcade = (() => {
     if(action) AppStore.setItem(key,JSON.stringify(w));
     return {gems:gems(w),all:!!w.testAll,time:unlimited(w),left:time(allowance(Rewards.arcade)-w.used)};
   }
-  return {testing,open,leave,pause,badges};
+  return {testing,open,leave,pause,badges,dashBadges};
 })();

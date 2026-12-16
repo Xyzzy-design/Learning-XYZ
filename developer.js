@@ -125,8 +125,9 @@ const Developer = (() => {
     function refresh() {
       wallet.textContent=(Pet.availableStars??'Unavailable')+' ⭐ available';
       const world=Arcade.testing();
-      info.textContent=(Rewards.arcade.owned?'Unlocked':'Locked')+' · '+(world.time?'Unlimited':world.left+' left')+' · '+world.gems+' 💎';
-      accessBtn.textContent=Rewards.arcade.owned?'Lock game':'Unlock game';
+      info.textContent='Pet Island · '+(Rewards.arcade.owned?'Unlocked':'Locked')+' · '+(world.time?'Unlimited':world.left+' left')+' · '+world.gems+' 💎';
+      dashBtn.textContent=Rewards.arcade.dash?'Lock Dragon Dash':'Unlock Dragon Dash';
+      accessBtn.textContent=Rewards.arcade.owned?'Lock Pet Island':'Unlock Pet Island';
       timer.textContent=world.time?'Use daily limit':'Unlimited time';
       materials.textContent=world.all?'Use level materials':'All materials';
       restore.disabled=!localStorage.getItem(snapshotKey);
@@ -150,10 +151,11 @@ const Developer = (() => {
     stages.value=String([0,2,8,24,60].filter(n=>n<=(Pet.state?.growth||0)).length-1);
     group('Test pet',species,stages,action('Apply pet',()=>Pet.testPet(species.value,Number(stages.value))),
       btn('Visit pet',()=>visit('pet')));
+    const dashBtn=action('',()=>Rewards.testChange(Rewards.arcade.dash?'lockDash':'unlockDash'));
     const accessBtn=action('',()=>Rewards.testChange(Rewards.arcade.owned?'lock':'unlock'));
     const timer=action('',()=>Arcade.testing('unlimited'));
     const materials=action('',()=>Arcade.testing('materials'));
-    group('Pet Island',info,accessBtn,timer,action('Reset timer',()=>{
+    group('Arcade',info,accessBtn,dashBtn,timer,action('Reset timer',()=>{
       Rewards.testChange('reset');
       if(Arcade.testing().time) Arcade.testing('unlimited');
       Arcade.testing('reset');
@@ -171,7 +173,7 @@ const Developer = (() => {
     const badges=el('div',{class:'dev-badges'});
     function preview(earned) {
       const list=[...BADGES.map(b=>challenge(b.name,b.icon,b.desc,0,1)),...mathChallenges(),...CodingSubject.challenges(),
-        ...PuzzleJig.challenges(),...Humor.goals(),...Arcade.badges()];
+        ...PuzzleJig.challenges(),...Humor.goals(),...Arcade.badges(),...Arcade.dashBadges()];
       badges.replaceChildren(advancedPanel(earned?'Earned preview':'Locked preview',list.map(g=>({...g,count:earned?g.goal:0,detail:''}))));
     }
     group('Badge preview',btn('Earned',()=>preview(true)),btn('Locked',()=>preview(false)),btn('Clear preview',()=>badges.replaceChildren()),badges);
