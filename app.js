@@ -232,7 +232,7 @@ function route() {
     else { $('#pet').replaceChildren(subjectBackBar('Pet home'),el('p', {},'The pet home could not load. Reload the page to try again.'));show('pet');focusHeading(); }
     return;
   }
-  if (path === 'arcade' || path === 'arcade/island' || path === 'arcade/dash') { Arcade.open(path); return; }
+  if (path === 'arcade' || path === 'arcade/island' || path === 'arcade/dash' || path === 'arcade/shop') { Arcade.open(path); return; }
   if (path === 'learn' || path.startsWith('learn/')) { Coach.open(path); return; }
   if (path === 'english' || path.startsWith('english/')) {
     if (typeof EnglishSubject !== 'undefined') {

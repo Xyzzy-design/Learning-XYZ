@@ -18,28 +18,88 @@ const DragonDash=(()=>{
       challenge('Galaxy Traveler','🌌','Reach Galaxy Road.',stats.meters||0,3000)
     ];
   }
-  function fresh(stats,world) {
-    return {meters:0,gems:0,scroll:0,height:0,velocity:0,jumps:0,world,
+  const modes=[
+    {name:'Beginner',at:0,mult:1,base:270,max:398,spacing:1.82},
+    {name:'Adventure',at:500,mult:1.5,base:325,max:465,spacing:1.5},
+    {name:'Expert',at:2000,mult:2,base:385,max:540,spacing:1.26}
+  ];
+  const courses=[
+    ['rock','pool','log'],['mushroom','branch','log'],['tumble','gap','rock'],
+    ['ice','snow','pool'],['platform','gravity','gap']
+  ];
+  // Higher-value pickups reward a longer run and a second jump.
+  const values={1:['#37ddfa','#2987ec'],3:['#5df598','#098b67'],5:['#df9cff','#884ad7'],10:['#ffed73','#e99015'],25:['#ff8ae3','#7655ff']};
+  function fresh(stats,world,mode=0,gear={}) {
+    return {meters:0,gems:0,scroll:0,height:0,velocity:0,jumps:0,world,mode,gear,
       start:stats.meters,previous:stats.best,items:[],effects:[],next:680,pattern:0,
-      time:0,shield:false,magnet:0,boost:0,flight:0,safe:0,over:false};
+      time:0,slide:0,low:0,burst:0,shield:false,magnet:0,boost:0,flight:0,safe:0,over:false};
+  }
+  function burst(run,kind) {
+    run.burst=.43;run.burstKind=kind;run.burstY=ground-run.height;
   }
   function jump(run) {
     if(run.over || run.flight>0 || run.jumps>=2) return false;
+    run.slide=0;
     run.velocity=run.jumps?510:650;
-    run.jumps++;
+    run.jumps++;burst(run,'jump');
     return true;
   }
-  function spawn(r,speed) {
-    const n=r.pattern++,x=r.next;
-    r.items.push({x,y:0,type:n%3===1?'pool':'rock'});
-    for(let i=-2;i<=2;i++) r.items.push({x:x+i*42,y:137-i*i*16,type:'gem'});
-    if(n%3===1) r.items.push({x:x+192,y:40,type:Object.keys(powers)[Math.floor(n/3)%4]});
-    r.next+=Math.max(395,speed*(1.33+Math.random()*.48));
+  function slide(run) {
+    if(run.over || run.flight>0) return;
+    if(run.height>0) run.velocity=-1100;
+    run.slide=.72;
   }
-  // Fixed 1/120 s steps keep collisions consistent across refresh rates.
+  function spawn(r,speed) {
+    const n=r.pattern++,x=r.next,mode=modes[r.mode];
+    const choices=courses[r.world];
+    let type=n===0?'rock':choices[(n+Math.floor(n/3))%3];
+    // Mix slide gates with jumps in the advanced courses.
+    if(r.mode && n%5===3) type='branch';
+    const gate=type==='branch'||type==='snow';
+    const item={x,y:0,type};
+    r.items.push(item);
+    // Sparse pickups. The high path calls for a well-timed second jump.
+    if(n%3===0) {
+      const value=n===0 || gate?1:n%150===0?25:n%75===0?10:n%36===0?5:n%15===0?3:1;
+      r.items.push({x,y:gate?19:value>1?232:143,type:'gem',value});
+    }
+    if(n%4===1) r.items.push({x:x+205,y:43,type:Object.keys(powers)[Math.floor(n/4)%4]});
+    const pair=r.mode && n%6===4 && type!=='platform' && type!=='mushroom';
+    if(pair) r.items.push({x:x+speed*.99,y:0,type:gate?'log':'branch'});
+    r.next+=speed*(mode.spacing+Math.random()*.29+(pair ? .99 : 0));
+  }
+  function updateObstacle(item,r,gap) {
+    const distance=Math.abs(gap),t=r.time;
+    switch(item.type) {
+      case 'branch': case 'snow':
+        return distance<43 && !r.slide && r.height<115;
+      case 'mushroom':
+        if(distance<39 && r.height<44 && r.velocity<=0) {
+          r.velocity=730;r.jumps=1;r.slide=0;burst(r,'jump');item.bounced=true;
+        }
+        return false;
+      case 'gravity':
+        if(distance<36 && !item.passed) {r.low=3;item.passed=true;}
+        return false;
+      case 'platform':
+        item.y=55+Math.sin(t*3)*14;
+        if(distance>63) return false;
+        if(r.height>=item.y-9 && r.velocity<=0) {
+          if(r.height<=item.y+4){r.height=item.y;r.velocity=0;r.jumps=0;}
+          return false;
+        }
+        return r.height<9;
+      case 'pool':return distance<43 && r.height<7;
+      case 'gap':return distance<65 && r.height<9;
+      case 'log':return distance<42 && r.height<34;
+      case 'ice':return distance<41 && r.height<48;
+      case 'tumble':return distance<35 && r.height<41;
+      default:return distance<34 && r.height<37;
+    }
+  }
   function step(r,stats,dt,event) {
     if(r.over) return;
-    const speed=Math.min(510,272+r.time*3.6);
+    const mode=modes[r.mode],speed=Math.min(mode.max,mode.base+r.time*3.6);
     const dx=speed*dt*(r.boost>0?1.42:1);
     r.time+=dt;r.scroll+=dx;
     const meters=Math.floor(r.scroll/8);
@@ -47,25 +107,26 @@ const DragonDash=(()=>{
     stats.best=Math.max(stats.best,meters);
     const zone=unlocked(stats.meters);
     if(zone>unlocked(r.start)) {r.world=zone;r.start=stats.meters;event('world');}
-    for(const k of ['magnet','flight','boost','safe']) r[k]=Math.max(0,r[k]-dt);
+    for(const k of ['magnet','flight','boost','safe','slide','low','burst']) r[k]=Math.max(0,r[k]-dt);
+    const prev=r.height;
     if(r.flight>0) {
       r.height+=(116+Math.sin(r.time*6)*10-r.height)*Math.min(1,dt*12);
       r.velocity=0;r.jumps=0;r.safe=.65;
     } else {
-      r.velocity-=1710*dt;r.height+=r.velocity*dt;
+      r.velocity-=(r.low?1270:1710)*dt;r.height+=r.velocity*dt;
       if(r.height>=217){r.height=217;r.velocity=Math.min(0,r.velocity);}
-      if(r.height<=0) {r.velocity=0;r.height=0;r.jumps=0;}
+      if(r.height<=0) {r.velocity=0;r.height=0;r.jumps=0;if(prev>0) burst(r,'land');}
     }
     if(r.boost>0) r.safe=.45;
     while(r.next<1040) spawn(r,speed);
     r.next-=dx;
     for(const item of r.items) {
-      item.x-=dx;
+      const moving=item.type==='tumble'||item.type==='ice';
+      item.x-=dx*(moving && item.x<420 ? 1.16:1);
       const gap=item.x-hero;
-      if(item.type==='pool'||item.type==='rock') {
-        const pool=item.type==='pool';
-        if(Math.abs(gap)<(pool?43:34) && r.height<(pool?7:37)) {
-          if(!r.safe && !r.shield) { r.over=true;event('crash');break; }
+      if(item.type!=='gem' && !powers[item.type]) {
+        if(updateObstacle(item,r,gap)) {
+          if(!r.safe && !r.shield) {r.over=true;r.crash=item.type;event('crash');break;}
           if(!r.safe) {r.shield=false;r.safe=.9;event('pop');}
           item.gone=true;
         }
@@ -76,14 +137,19 @@ const DragonDash=(()=>{
         }
         if(Math.abs(gap)<35 && Math.abs(rise)<(item.type==='gem'?43:59)) {
           item.gone=true;
-          if(item.type==='gem') {r.gems++;stats.gems++;}
-          else if(item.type==='shield') r.shield=true;
+          if(item.type==='gem') {
+            // Carry half-gems across runs to make Adventure exactly 1.5x.
+            const raw=(item.value||1)*mode.mult+(stats.half===.5 ? .5 : 0);
+            const paid=Math.floor(raw);
+            stats.half=raw-paid;
+            r.gems+=paid;stats.gems+=paid;r.lastGem=paid;
+          } else if(item.type==='shield') r.shield=true;
           else r[item.type]=item.type==='magnet'?8:5;
           event(item.type);
         }
       }
     }
-    r.items=r.items.filter(o=>!o.gone && o.x>-60);
+    r.items=r.items.filter(o=>!o.gone && o.x>-90);
     r.effects=r.effects.filter(e=>(e.life-=dt)>0);
   }
   function canvas() {
@@ -165,16 +231,24 @@ const DragonDash=(()=>{
       line(x-17,352,x+4,344,6,'#ffffff32');line(x+12,378,x+28,372,7,'#32183c26');
       if((i+Math.floor(offset/48))%3===0) {line(x,307,x-4,297,4,grass);ellipse(x-4,295,5,5,'#fff7bc');}
     }
-    function gem(x,y) {
+    function hint(x,y,text,color) {
+      ellipse(x,y,16,16,color);c.textAlign='center';c.font='bold 24px system-ui';c.fillStyle='white';c.fillText(text,x,y+8);
+    }
+    function gem(x,y,value=1) {
+      const [light,dark]=values[value];
       shape('#075387',x-16,y-4,x-9,y-13,x+9,y-13,x+16,y-4,x,y+15);
-      shape('#37ddfa',x-13,y-4,x-8,y-10,x+8,y-10,x+13,y-4,x,y+11);
-      shape('#2987ec',x-13,y-4,x+13,y-4,x,y+11);
+      shape(light,x-13,y-4,x-8,y-10,x+8,y-10,x+13,y-4,x,y+11);
+      shape(dark,x-13,y-4,x+13,y-4,x,y+11);
       shape('#d5ffff',x-8,y-10,x,y-10,x-5,y-4,x-13,y-4);
-      shape('#8dffff',x-5,y-4,x+5,y-4,x,y+11);
+      shape(value===25?'#ffea52':light,x-5,y-4,x+5,y-4,x,y+11);
+      if(value>1) {
+        c.textAlign='center';c.font='bold 19px system-ui';c.strokeStyle='#21224c';c.lineWidth=4;c.fillStyle='white';
+        c.strokeText('+'+value,x,y-19);c.fillText('+'+value,x,y-19);
+      }
     }
     for(const o of r.items) {
       const x=o.x,y=ground-o.y;
-      if(o.type==='gem') gem(x,y);
+      if(o.type==='gem') gem(x,y,o.value);
       else if(o.type==='pool'){
         ellipse(x,y,46,11,'#164482');ellipse(x,y-3,42,9,'#34c7fc');
         line(x-20,y-5,x+4,y-5,3,'white');
@@ -183,11 +257,48 @@ const DragonDash=(()=>{
         shape('#897693',x-26,y-3,x-20,y-29,x-6,y-43,x+12,y-39,x+25,y-3);
         shape('#cebed1',x-20,y-29,x-6,y-43,x+12,y-39,x+2,y-25);
         shape('#635675',x+2,y-25,x+12,y-39,x+25,y-3,x-5,y-3);
+      } else if(o.type==='log'){
+        line(x-26,ground-16,x+26,ground-16,35,'#643826');
+        line(x-26,ground-16,x+26,ground-16,26,'#bc693e');
+        ellipse(x-25,ground-16,14,15,'#ffce88');ellipse(x-25,ground-16,8,9,'#c88346');
+        line(x-3,ground-20,x+20,ground-20,3,'#f8ac68');
+      } else if(o.type==='gap'||o.type==='platform'){
+        rect(x-64,ground,128,95,'#292043');
+        for(let i=0;i<5;i++) shape('#f78c80',x-63+i*25,ground+80,x-51+i*25,ground+52,x-39+i*25,ground+80);
+        if(o.type==='platform') {
+          line(x-46,y,x+46,y,18,'#4c297f');line(x-46,y-5,x+46,y-5,9,'#7ef9fc');
+        }
+      } else if(o.type==='mushroom'){
+        line(x,ground,x,ground-26,23,'#fff4dc');ellipse(x,ground-30,36,18,'#e44864');
+        for(const k of [-1,0,1]) ellipse(x+k*19,ground-34,5,5,'white');
+        hint(x,ground-74,'↑','#21644e');
+      } else if(o.type==='tumble'){
+        c.save();c.translate(x,ground-22);c.rotate(t*-7);
+        ellipse(0,0,23,23,'#955229');
+        for(let j=0;j<7;j++){c.rotate(.9);line(-24,-6,24,10,4,'#f3bb69');}c.restore();
+      } else if(o.type==='ice'){
+        rect(x-28,ground-53,56,53,'#295aac');rect(x-24,ground-49,48,44,'#5ad9ff');
+        line(x-17,ground-25,x+1,ground-43,6,'#eeffff');line(x+2,ground-15,x+17,ground-30,4,'white');
+      } else if(o.type==='branch'||o.type==='snow'){
+        const cy=ground-77;
+        if(o.type==='branch'){
+          line(x-42,cy,x+42,cy,34,'#633523');line(x-40,cy-4,x+40,cy-4,19,'#ad6640');
+          for(const k of [-1,1]) ellipse(x+32*k,cy-24,19,14,'#39874f');
+        } else {
+          const drop=Math.min(130,Math.max(0,o.x-245)*.55);
+          ellipse(x,cy-drop,30,30,'#3866a2');ellipse(x,cy-drop-1,26,26,'white');
+          ellipse(x-7,cy-drop+7,11,7,'#bcddff');
+        }
+        hint(x,cy+30,'↓','#b42a56');
+      } else if(o.type==='gravity'){
+        ellipse(x,ground-55,23,55,'#c38bffbb');
+        hint(x,ground-66,'↟','#573592');
       } else {
         const [,color,icon]=powers[o.type];ellipse(x,y,25,25,color);ellipse(x,y,21,21,'#fff');
         c.font='26px system-ui';c.textAlign='center';c.fillText(icon,x,y+9);
       }
     }
+    if(r.tryOn) c.translate(184,0);
     const h=r.height,foot=ground-h;
     ellipse(hero,ground+2,Math.max(10,33-h*.12),6,'#1a383c55');
     if(!reduced) {
@@ -196,7 +307,43 @@ const DragonDash=(()=>{
       }
       if(r.flight || r.boost) for(let i=0;i<6;i++)line(60+i*7,foot-8-i*8,110,foot-8-i*8,5,['#ff9197','#ffc57a','#fff48f','#95ffc4','#8ddfff','#d7abff'][i]);
     }
+    const gear=r.gear||{};
+    if(gear.trail) {
+      const rainbow=['#ff6086','#ffb435','#ffed77','#77ffad','#60d9ff','#ad77ff'];
+      const symbols={spark:'✨',bubble:'🫧',blossom:'🌸',fire:'🔥',ice:'❄️',galaxy:'✦'};
+      c.save();c.textAlign='center';
+      if(gear.trail==='rainbow') rainbow.forEach((color,i)=>line(8,foot-51+i*7,119,foot-51+i*7,7,color));
+      else if(gear.trail==='bolt') shape('#fff472',7,foot-24,70,foot-57,63,foot-38,124,foot-45,49,foot-12,55,foot-32);
+      else {
+        if(gear.trail==='galaxy')line(15,foot-33,118,foot-33,27,'#573daaba');
+        for(let i=0;i<8;i++) {
+          const ratio=(i/8+(reduced?0:t*.88))%1;
+          c.globalAlpha=1-ratio*.8;c.font=(24-ratio*10)+'px system-ui';
+          c.fillStyle=rainbow[i%6];c.fillText(symbols[gear.trail],119-ratio*111,foot-26+Math.sin(ratio*14+i)*13);
+        }
+      }
+      c.restore();
+    }
+    if(r.burst>0 && gear[r.burstKind]) {
+      const fx=gear[r.burstKind],y=r.burstY,progress=reduced ? .45 :1-r.burst/.43;
+      c.save();c.globalAlpha=1-progress*.85;c.textAlign='center';
+      if(fx==='portal'){
+        for(let j=0;j<3;j++) {ellipse(hero,y,36+progress*54-j*9,17-j*4,['#a66bff','#5fe3ff','#4e2998'][j]);}
+      } else if(fx==='comic') {
+        c.font='bold 29px system-ui';c.lineWidth=5;c.strokeStyle='#70244a';c.fillStyle='#ffef50';
+        c.strokeText('POW!',hero+57,y-70-progress*22);c.fillText('POW!',hero+57,y-70-progress*22);
+      } else {
+        for(let i=0;i<8;i++){
+          const angle=i*Math.PI/7;
+          const dx=Math.cos(angle)*(30+85*progress),dy=Math.sin(angle)*(20+80*progress);
+          if(fx==='fireworks') line(hero+dx*.55,y-dy*.55,hero+dx,y-dy,5,['#fff465','#ff538c','#53faff'][i%3]);
+          else {c.font='22px system-ui';c.fillText(({star:'⭐',cloud:'☁️',butterfly:'🦋'})[fx],hero+dx,y-dy);}
+        }
+      }
+      c.restore();
+    }
     c.save();c.translate(hero,foot);
+    if(r.slide && !h) c.scale(1.16,.46);
     if(r.shield || r.safe>0) {
       ellipse(0,-33,49,49,'#bbfaff68');c.strokeStyle='#eaffff';c.lineWidth=3;c.stroke();
       ellipse(-26,-60,7,5,'white');
@@ -219,48 +366,77 @@ const DragonDash=(()=>{
     const c=canvas(),sprite=runner(),r=fresh({meters:0,best:0},0);
     r.height=95;r.shield=true;
     r.items=[{x:152,y:0,type:'rock'},{x:570,y:0,type:'pool'},{x:802,y:66,type:'magnet'}];
-    for(let i=-3;i<=3;i++) r.items.push({x:490+i*58,y:160-i*i*12,type:'gem'});
+    [1,3,5,10,25].forEach((value,i)=>r.items.push({x:365+i*74,y:157-(i-2)**2*15,type:'gem',value}));
     const draw=()=>paint(c,r,sprite);
     sprite.onload=draw;draw();return c;
   }
-  function mount(root,clock,stats,exit,playing) {
+  function tryOn(gear,slot) {
+    const c=canvas(),sprite=runner(),r=fresh({meters:0,best:0},0,0,gear);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const begin=performance.now();r.tryOn=true;
+    function draw(now) {
+      if(!c.isConnected) return;
+      r.time=reduced ? .26 :(now-begin)/1000;
+      const cycle=r.time%1.85;
+      r.scroll=r.time*210;r.height=cycle<.85?Math.sin(cycle*Math.PI/.85)*116:0;
+      r.burstKind=cycle<.85?'jump':'land';r.burstY=ground;
+      r.burst=Math.max(0,.43-(cycle<.85?cycle:cycle-.85));
+      const ctx=c.getContext('2d');ctx.save();ctx.scale(1.37,1.37);ctx.translate(0,-57);
+      paint(c,r,sprite,reduced);ctx.restore();
+      if(!reduced) requestAnimationFrame(draw);
+    }
+    if(reduced) sprite.onload=()=>draw(begin);
+    requestAnimationFrame(draw);return c;
+  }
+  function mount(root,clock,stats,exit,playing,gear={},testModes=false) {
     const scene=canvas(),sprite=runner(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const button=(text,fn,cls='')=>el('button',{type:'button',class:cls,onclick:fn},text);
-    let world=unlocked(stats.meters),run=fresh(stats,world),state='ready',frame,previous,carry=0,beat=0;
+    let mode=0,world=unlocked(stats.meters),run=fresh(stats,world,mode,gear),state='ready',frame,previous,carry=0,beat=0;
     let messageUntil=0;
     const distance=el('b'),loot=el('b'),power=el('b'),best=el('b');
     const note=el('div',{class:'dash-note',role:'status'});
     const overlay=el('div',{class:'dash-overlay'});
     const pause=button('Ⅱ Pause',freeze);
     const jumpBtn=button('Jump ↑',act,'is-primary');
+    const slideBtn=button('Slide ↓',duck);
+    const difficulty=el('select',{'aria-label':'Difficulty',onchange:()=>{mode=Number(difficulty.value);}});
     const stage=el('div',{class:'dash-stage'},scene,note,overlay);
     const map=el('div',{class:'dash-map'});
     const selector=el('select',{'aria-label':'Starting world',onchange:()=>{
-      world=Number(selector.value);run=fresh(stats,world);paint(scene,run,sprite,reduced);
+      world=Number(selector.value);run=fresh(stats,world,mode,gear);paint(scene,run,sprite,reduced);
     }});
     const hud=el('div',{class:'dash-hud'},distance,loot,power,best);
     root.replaceChildren(el('div',{class:'bar'},button('← Arcade',()=>exit()),el('h1',{},'Dragon Dash'),clock),
-      hud,stage,el('div',{class:'dash-actions'},pause,jumpBtn),
-      el('p',{class:'dash-help'},'Tap the course or press Space to jump. Jump again in the air to go higher. Avoid rocks and puddles.'),
+      hud,stage,el('div',{class:'dash-actions'},pause,slideBtn,jumpBtn),
+      el('p',{class:'dash-help'},'Tap or press Space to jump. Repeat in midair for a double jump. Swipe down or press ↓ to slide or land quickly.'),
+      el('div',{class:'dash-tips'},'Blue 1 · Green 3 · Purple 5 · Gold 10 · Rainbow 25 💎'),
       map,el('div',{class:'dash-tips'},'🫧 Block one hit · 🧲 Pull gems closer · 🚀 Race safely · 🪽 Fly over obstacles'));
     function label(node,value) { if(node.textContent!==value) node.textContent=value; }
     function update() {
       label(distance,run.meters+' m');label(loot,'💎 '+run.gems);label(best,'Best '+stats.best+' m');
       const active=Object.keys(powers).filter(k=>run[k]).map(k=>powers[k][2]+(k==='shield'?'':Math.ceil(run[k])+'s'));
+      if(run.low) active.push('Low gravity');
       label(power,active.join(' ')||worlds[run.world][0]);
       if(run.time>=messageUntil) note.textContent='';
     }
     function screen(title,subtitle,action) {
       cancelAnimationFrame(frame);note.textContent='';
-      pause.disabled=true;jumpBtn.disabled=true;
+      pause.disabled=true;slideBtn.disabled=true;jumpBtn.disabled=true;
       overlay.hidden=false;
       overlay.replaceChildren(el('strong',{},title),el('span',{},subtitle));
       if(state!=='paused') {
         selector.replaceChildren(...worlds.map(([name,at],i)=>{
-          const option=el('option',{value:i},name+(at>stats.meters?' · '+at+' m':''));
-          option.disabled=at>stats.meters;return option;
+          const option=el('option',{value:i},name+(!testModes && at>stats.meters?' · '+at+' m':''));
+          option.disabled=!testModes && at>stats.meters;return option;
         }));
-        selector.value=String(world);overlay.append(selector);
+        selector.value=String(world);
+        difficulty.replaceChildren(...modes.map(({name,mult,at},i)=>{
+          const locked=!testModes && at>stats.meters;
+          const option=el('option',{value:i},name+' · '+mult+'×'+(locked?' · '+at+' m':''));
+          option.disabled=locked;return option;
+        }));
+        difficulty.value=String(mode);
+        overlay.append(el('div',{class:'dash-selects'},selector,difficulty));
       }
       overlay.append(button(action,start,'is-primary'));
       map.replaceChildren(...worlds.map(([name,at])=>el('span',{class:at<=stats.meters?'reached':''},(at<=stats.meters?'✓ ':'')+name,el('small',{},at+' m'))),
@@ -274,18 +450,23 @@ const DragonDash=(()=>{
     }
     function start() {
       if(state==='disposed'||state==='running') return;
-      if(state!=='paused') {run=fresh(stats,world);beat=0;messageUntil=0;}
-      if(!playing(true)) return;
-      state='running';overlay.hidden=true;pause.disabled=false;jumpBtn.disabled=false;
+      if(state!=='paused') {run=fresh(stats,world,mode,gear);beat=0;messageUntil=0;}
+      if(!playing(true,state!=='paused')) return;
+      state='running';overlay.hidden=true;pause.disabled=false;slideBtn.disabled=false;jumpBtn.disabled=false;
       previous=performance.now();carry=0;frame=requestAnimationFrame(loop);
       jumpBtn.focus({preventScroll:true});
     }
     function act() {
       if(state==='running' && jump(run)) phrase([run.jumps===1?340:505],0,.17,'sine',.07,1.8);
     }
+    function duck() {
+      if(state!=='running') return;
+      slide(run);phrase([340],0,.12,'sine',.05,.45);
+    }
     function event(type) {
       if(type==='crash') return;
       if(type==='gem') {
+        note.textContent='+'+run.lastGem+' 💎';messageUntil=run.time+.65;
         phrase([880+run.gems%5*80],0,.13,'sine',.045,1.22);
         if(!reduced) run.effects.push({life:.5,y:ground-run.height-38});
       } else {
@@ -304,7 +485,8 @@ const DragonDash=(()=>{
         if(!playing(false)) return;
         const record=run.meters>run.previous;
         if(record) SND.win();else SND.bad();
-        screen(record?'New best!':'Nice run!',run.meters+' m · '+run.gems+' gems','Run again');return;
+        const tip=['branch','snow'].includes(run.crash)?' · Slide under ↓':'';
+        screen(record?'New best!':'Nice run!',run.meters+' m · '+run.gems+' gems'+tip,'Run again');return;
       }
       if(run.time>=beat*.32) {
         const tune=[392,494,587,0,659,587,494,0,440,523,659,784,659,0,523,0];
@@ -321,12 +503,29 @@ const DragonDash=(()=>{
         if(!e.repeat) { if(state==='paused') start();else freeze(); }
         return;
       }
+      if(e.code==='ArrowDown') { e.preventDefault();if(!e.repeat) duck();return; }
       if(!['Space','ArrowUp'].includes(e.code)) return;
       if(e.code==='Space' && e.target.tagName==='BUTTON' && e.target!==jumpBtn) return;
       e.preventDefault();
       if(!e.repeat) { if(state==='running') act();else start(); }
     }
-    scene.addEventListener('pointerdown',e=>{if(e.isPrimary && e.button===0) {e.preventDefault();act();}});
+    let touch=null;
+    scene.addEventListener('pointerdown',e=>{
+      if(!e.isPrimary || e.button!==0 || state!=='running') return;
+      e.preventDefault();
+      if(e.pointerType==='mouse') {act();return;}
+      touch=e.clientY;
+      if(scene.hasPointerCapture?.(e.pointerId)===false && e.isTrusted) scene.setPointerCapture(e.pointerId);
+    });
+    scene.addEventListener('pointermove',e=>{
+      if(e.isPrimary && touch!==null && e.clientY-touch>22) {touch=null;duck();}
+    });
+    scene.addEventListener('pointerup',e=>{
+      if(!e.isPrimary || touch===null) return;
+      if(e.clientY-touch>22) duck();else act();
+      touch=null;
+    });
+    scene.addEventListener('pointercancel',()=>{touch=null;});
     window.addEventListener('keydown',keys);
     window.addEventListener('blur',freeze);
     sprite.onload=()=>paint(scene,run,sprite,reduced);
@@ -337,5 +536,5 @@ const DragonDash=(()=>{
       window.removeEventListener('keydown',keys);window.removeEventListener('blur',freeze);
     }};
   }
-  return {preview,mount,badges,unlocked,fresh,jump,step};
+  return {preview,tryOn,mount,badges,unlocked,fresh,jump,slide,step,modes};
 })();

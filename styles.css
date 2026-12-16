@@ -943,3 +943,29 @@ header:has(.dev-bar){flex-wrap:wrap}
  .dash-stage .dash-scene{min-height:196px}
  .dash-map span{font-size:14px}
 }
+
+/* Gem Shop and Dash controls */
+#arcade .gem-enter{background:#e3f8fd;color:#154968;border:1px solid #90cee7}
+.gem-tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.gem-tabs button{flex:auto}
+.gem-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start;gap:18px;margin:14px 0}
+.gem-preview,.gem-log{background:white;border:1px solid var(--edge);border-radius:20px;padding:16px}
+.gem-preview{display:grid;gap:12px;text-align:center;position:sticky;top:120px}
+.gem-preview strong{font-size:22px;color:var(--tone)}
+.gem-preview canvas{border-radius:14px}
+.gem-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#arcade .gem-list button{display:grid;gap:5px;justify-items:center;align-content:center;padding:12px 6px}
+.gem-list span{font-size:28px}
+.gem-log>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #efdee6}
+.gem-log small{display:block;color:#745766}
+.gem-log b{white-space:nowrap}
+.dash-selects{display:flex;gap:6px;justify-content:center;max-width:96%}
+.dash-selects select{min-width:0;max-width:48%}
+@media(max-width:680px){
+ #arcade .gem-tabs button{padding:6px;font-size:14px}
+ .gem-layout{grid-template-columns:minmax(0,1fr);gap:10px}
+ .gem-preview{position:static;gap:6px;padding:10px}
+ .gem-list{max-height:36vh;overflow:auto;padding:4px}
+ #arcade .dash-actions button{padding:7px 10px;font-size:15px}
+ .dash-overlay .dash-selects select{font-size:13px;max-width:48%}
+}

@@ -26,7 +26,8 @@ const Arcade = (() => {
   const at=(a,b)=>a+side*b;
   const top=s=>s.slice(-1);
   const level=w=>AppStore.sandbox && w.testAll ? 5 : Math.min(5,1+Math.floor(w.wins.length/2));
-  const gems=w=>w.wins.length+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
+  const baseGems=w=>w.wins.length+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
+  const gems=w=>GemShop.balance(w,baseGems(w));
   const allowance=a=>(10+a.extra*5)*60000;
   const matches=(c,width,height,fn)=>indexes.some(i=>x(i)+width<=side && y(i)+height<=side &&
     Array.from({length:width*height},(_,j)=>fn(c[i+j%width+side*Math.floor(j/width)],j)).every(Boolean));
@@ -46,16 +47,16 @@ const Arcade = (() => {
   }
   function load(day) {
     const raw=AppStore.getItem(key);
-    if(raw===null) return fresh(day);
-    const w=JSON.parse(raw);
+    const w=raw===null?fresh(day):JSON.parse(raw);
     const subset=(a,n)=>Array.isArray(a) && new Set(a).size===a.length && a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
     if(w?.version!==1 || typeof w.day!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.day) ||
        !Number.isInteger(w.used) || w.used<0 || w.used>1200000 || !indexes.includes(w.pet) ||
        !Array.isArray(w.board) || w.board.length!==size ||
        !w.board.every(s=>typeof s==='string'&&s.length<=8&&[...s].every(k=>Object.hasOwn(materials,k))) ||
        !subset(w.wins,missions.length) || !subset(w.skies,skins.length) ||
-       !w.skies.includes(0) || !w.skies.includes(w.sky) || gems(w)<0) throw Error('Invalid island');
+       !w.skies.includes(0) || !w.skies.includes(w.sky)) throw Error('Invalid island');
     if(w.dash!==undefined && !['gems','meters','best'].every(k=>Number.isSafeInteger(w.dash?.[k]) && w.dash[k]>=0)) throw Error('Invalid running record');
+    GemShop.prepare(w,baseGems(w));
     if(day>w.day) { w.day=day;w.used=0; }
     return w;
   }
@@ -181,7 +182,7 @@ const Arcade = (() => {
     };
     const summary=el('div',{class:'dash-summary'},
       el('b',{},unlimited(w)?'Unlimited test time':time(remaining)+' left today'),
-      el('b',{},gems(w)+' 💎'),
+      button('💎 Gem Shop · '+gems(w),()=>navigate('arcade/shop'),'gem-enter'),
       el('small',{},'Both games share 10 daily minutes. Extra time costs 30 stars per 5 minutes, up to 20 minutes a day. Resets at local midnight.'));
     if(!valid) summary.append(el('p',{},'Check My stars and the device date before playing.'));
     else if(remaining<=0 && (account.owned||account.dash)) summary.append(account.extra>=2?
@@ -198,7 +199,7 @@ const Arcade = (() => {
     card('island','Pet Island',account.owned,account.owned && w.board.some(Boolean)?scene(w,0):sample(),
       'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring.',w.wins.length+' / 8 challenges · Spend gems on skies');
     card('dash','Dragon Dash',account.dash,DragonDash.preview(),
-      'Jump over rocks and puddles, collect gems and discover five worlds.',
+      'Jump, slide and collect gems across five worlds and three difficulty modes.',
       'Best '+(w.dash?.best||0)+' m · '+(w.dash?.meters||0)+' m traveled');
     root().append(summary,cards);
     if(account.owned) root().append(advancedPanel('Island badges',badges()));
@@ -229,6 +230,8 @@ const Arcade = (() => {
   }
   function saveWorld(s) {
     if(AppStore.getItem(key)!==s.snapshot) throw Error('Island changed');
+    GemShop.record(s.w,baseGems(s.w),s.label || 'Island challenge',s.runId);
+    s.label=s.runner?'Dragon Dash':null;
     const raw=JSON.stringify(s.w);
     AppStore.setItem(key,raw);
     s.snapshot=raw;
@@ -249,6 +252,28 @@ const Arcade = (() => {
   function open(path) {
     show('arcade');
     if(path==='arcade') return lobby();
+    if(path==='arcade/shop') {
+      try {
+        const world=load(Rewards.arcade.day);
+        GemShop.showShop(root(),world,async (product,action)=>{
+          if(!navigator.locks?.request) throw Error('Safe purchases require Web Locks.');
+          await released;
+          return navigator.locks.request(lock,{ifAvailable:true},held=>{
+            if(!held) throw Error('Pause your game in the other tab first.');
+            const snapshot=AppStore.getItem(key);
+            const latest=load(Rewards.arcade.day);
+            if(latest.shop.balance!==world.shop.balance || JSON.stringify(latest.shop.gear)!==JSON.stringify(world.shop.gear)) {
+              throw Error('Your collection changed. Reopen the shop.');
+            }
+            GemShop.change(latest,product.id,action);
+            saveWorld({w:latest,snapshot,label:product.name});
+            world.shop=latest.shop;
+            return world;
+          });
+        });
+      } catch {root().replaceChildren(button('← Arcade',()=>navigate('arcade')),el('p',{},'Check your island backup. Gems could not be read.'));}
+      return;
+    }
     const dash=path==='arcade/dash';
     const token=++ticket;
     const back=msg=>{if(token===ticket) pause(msg);};
@@ -275,11 +300,13 @@ const Arcade = (() => {
           if(dash) {
             s.resting=true;
             w.dash ||= {best:0,meters:0,gems:0};
-            s.runner=DragonDash.mount(root(),s.clock,w.dash,()=>pause(),running=>{
+            s.runner=DragonDash.mount(root(),s.clock,w.dash,()=>pause(),(running,newRun)=>{
+              if(newRun) s.runId=Date.now();
+              s.label='Dragon Dash';
               if(!tick(s,true)) return false;
               s.resting=!running;
               return true;
-            });
+            },w.shop.gear,!!(AppStore.sandbox && w.testModes));
           } else render(s);
           if(tick(s,true)) s.ticker=setInterval(()=>tick(s,true),1000);
           focusHeading();
@@ -417,7 +444,7 @@ const Arcade = (() => {
           if(!tick(s)) return;
           if(!w.skies.includes(i)) {
             if(gems(w)<cost || !confirm('Unlock '+title+' for '+cost+' gems?')) return;
-            w.skies.push(i);
+            s.label=title+' sky';w.skies.push(i);
           }
           w.sky=i;if(tick(s,true)) {SND.equip();render(s);}
         });
@@ -443,16 +470,17 @@ const Arcade = (() => {
       if(location.hash==='#arcade') lobby();
     }
   });
-  function testing(action) {
+  function testing(action,amount=10) {
     if(!AppStore.sandbox || session) throw Error('Pause the test island first.');
     const w=load(Rewards.arcade.day);
     if(action==='reset') w.used=0;
-    if(action==='gems') w.testGems=(w.testGems||0)+10;
+    if(action==='gems' && [10,100,500,1000].includes(amount)) w.testGems=(w.testGems||0)+amount;
+    if(action==='modes') w.testModes=!w.testModes;
     if(action==='materials') w.testAll=!w.testAll;
     if(action==='unlimited') w.testTime=!w.testTime;
     if(action==='expire') {w.testTime=false;w.used=allowance(Rewards.arcade);}
-    if(action) AppStore.setItem(key,JSON.stringify(w));
-    return {gems:gems(w),all:!!w.testAll,time:unlimited(w),left:time(allowance(Rewards.arcade)-w.used)};
+    if(action) {GemShop.record(w,baseGems(w),'Developer test gems');AppStore.setItem(key,JSON.stringify(w));}
+    return {gems:gems(w),modes:!!w.testModes,all:!!w.testAll,time:unlimited(w),left:time(allowance(Rewards.arcade)-w.used)};
   }
   return {testing,open,leave,pause,badges,dashBadges};
 })();

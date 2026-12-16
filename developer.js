@@ -129,6 +129,7 @@ const Developer = (() => {
       dashBtn.textContent=Rewards.arcade.dash?'Lock Dragon Dash':'Unlock Dragon Dash';
       accessBtn.textContent=Rewards.arcade.owned?'Lock Pet Island':'Unlock Pet Island';
       timer.textContent=world.time?'Use daily limit':'Unlimited time';
+      modes.textContent=world.modes?'Use earned modes':'All modes & worlds';
       materials.textContent=world.all?'Use level materials':'All materials';
       restore.disabled=!localStorage.getItem(snapshotKey);
     }
@@ -154,13 +155,16 @@ const Developer = (() => {
     const dashBtn=action('',()=>Rewards.testChange(Rewards.arcade.dash?'lockDash':'unlockDash'));
     const accessBtn=action('',()=>Rewards.testChange(Rewards.arcade.owned?'lock':'unlock'));
     const timer=action('',()=>Arcade.testing('unlimited'));
+    const modes=action('',()=>Arcade.testing('modes'));
     const materials=action('',()=>Arcade.testing('materials'));
     group('Arcade',info,accessBtn,dashBtn,timer,action('Reset timer',()=>{
       Rewards.testChange('reset');
       if(Arcade.testing().time) Arcade.testing('unlimited');
       Arcade.testing('reset');
     }),action('Use up time',()=>Arcade.testing('expire')),action('+10 gems',()=>Arcade.testing('gems')),materials,
-    btn('Visit arcade',()=>visit('arcade')));
+    modes,btn('Visit arcade',()=>visit('arcade')));
+    group('Test gems',...[100,500,1000].map(n=>action('+'+n+' 💎',()=>Arcade.testing('gems',n))),
+      btn('Gem Shop',()=>visit('arcade/shop')));
     const sound=select('Sound effect',Object.keys(SND).filter(k=>k!=='mute').map(k=>[k,k[0].toUpperCase()+k.slice(1)]));
     group('Sound studio',sound,btn('Play sound',()=>{
       if(!S.sound) {status.textContent='Unmute the sandbox to hear previews.';return;}
@@ -195,7 +199,7 @@ const Developer = (() => {
     panel.append(btn('Exit to normal mode',exit,'dev-main'));
     panel.addEventListener('close',()=>{
       // Refresh only pages that can be redrawn without interrupting practice.
-      if(['','subjects','pet','pet/shop','arcade','math/trophies'].includes(location.hash.slice(1)) && !$('.humor[open]') && !$('dialog[open]')) route();
+      if(['','subjects','pet','pet/shop','arcade','arcade/shop','math/trophies'].includes(location.hash.slice(1)) && !$('.humor[open]') && !$('dialog[open]')) route();
     },{once:true});
     try {refresh();} catch {status.textContent='Test storage unavailable. Exit and start a fresh copy.';}
     panel.showModal();

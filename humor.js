@@ -14,12 +14,26 @@ const Humor = (() => {
   // the list asynchronously and may reorder it after a voice download.
   const voiceId = v => v.voiceURI || v.lang+'|'+v.name;
   function englishVoices(list,locale) {
+    // Device metadata is a heuristic. Keep clear local voices first, then
+    // fill any remaining seats with online voices only while connected.
+    const novelty=/\b(whisper|novelty|espeak|zarvox|trinoids|bad news|good news|hysterical|boing|bells|bubbles|cellos|deranged|wobble|bahh|organ|superstar|albert|jester|robot)\b/i;
     const score = v => (v.localService?100:0)
       + (/natural|enhanced|premium|neural/i.test(v.name)?18:0)
+      + (/\b(child|kids?|junior)\b/i.test(v.name)?12:0)
       + (v.lang===locale?6:0) + (v.default?4:0)
-      - (/compact|espeak|whisper|novelty/i.test(v.name)?20:0);
-    return list.filter(v=>/^en(?:$|[-_])/i.test(v.lang))
+      - (/compact/i.test(v.name)?20:0);
+    const ranked=list.filter(v=>/^en(?:$|[-_])/i.test(v.lang) && !novelty.test(v.name)
+      && (v.localService || navigator.onLine))
       .sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+    const seen=new Set();
+    const result=[];
+    for(const v of ranked) {
+      const name=v.name.toLowerCase().replace(/\b(natural|enhanced|premium|neural|compact)\b/g,'').replace(/[^a-z0-9]/g,'') || voiceId(v);
+      if(seen.has(name) || result.some(other=>voiceId(other)===voiceId(v))) continue;
+      seen.add(name);result.push(v);
+      if(result.length===5) break;
+    }
+    return result;
   }
   function delivery(pitch,rate,style,mood) {
     const [tone,pace] = {Bright:[.055,1],Gentle:[0,.91],Lively:[.09,1.055]}[style];
@@ -112,19 +126,19 @@ const Humor = (() => {
     expression.value=d.style;
     const note=el('small',{role:'status'});
     function selectedVoice() {
-      return choices.find(v=>voiceId(v)===d.speaker && (v.localService || navigator.onLine))
-        || choices.find(v=>v.localService);
+      return choices.find(v=>voiceId(v)===d.speaker) || choices[0];
     }
     function refreshVoices() {
       if(!supported) return;
       try { choices=englishVoices(synth.getVoices(),navigator.language); }
       catch { choices=[]; }
       const preferredVoice=selectedVoice();
-      speaker.replaceChildren(el('option',{value:''},'Automatic'),
-        ...choices.map(v=>el('option',{value:voiceId(v)},v.name+' · '+v.lang+(v.localService?'':' · Online'))));
-      speaker.value=choices.some(v=>voiceId(v)===d.speaker)?d.speaker:'';
-      note.textContent=(d.speaker && (!preferredVoice || voiceId(preferredVoice)!==d.speaker)
-        ?'Saved voice unavailable. Using ':'Using ')+(preferredVoice?.name || 'the device default')+'.';
+      const options=choices.map(v=>el('option',{value:voiceId(v)},v.name+(v.localService?'':' · Online')));
+      speaker.replaceChildren(...(options.length?options:[el('option',{value:''},'Device default')]));
+      speaker.disabled=choices.length<2;
+      speaker.value=preferredVoice?voiceId(preferredVoice):'';
+      note.textContent=preferredVoice===choices[0] && preferredVoice?'Recommended voice':'';
+      note.hidden=!note.textContent;
     }
     const preview=button('Preview',()=>speak('Hi there! Ready for a joke? I’ve got a good one!',null,true,'ask'));
     const settings=el('details',{class:'comic-settings'},
