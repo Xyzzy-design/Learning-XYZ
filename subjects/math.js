@@ -294,23 +294,20 @@ function mathMascot(cls, size) {
 function renderHome() {
   const root = $('#home');
   root.replaceChildren();
-  const hub = el('div', {class: 'math-hub'});
+  const hub = el('div', {class: 'math-hub activity-hub'});
   root.append(hub);
-  hub.append(subjectBackBar('🧮 Math'), Coach.link('math'),activityArt());
+  hub.append(subjectBackBar('Math'), Coach.link('math'),
+    el('h2', {}, 'Choose a level'), el('div', {class: 'levels'}, ...LEVELS.map((l, i) =>
+      el('button', {class: 'level' + (S.level === i + 1 ? ' sel' : ''), 'aria-pressed':String(S.level === i + 1),
+        onclick: () => { S.level = i + 1; save(); renderHome(); $('#home .level.sel').focus(); }},
+        el('span', {}, 'Level ' + (i + 1)), el('b', {}, l.name), el('small', {}, l.desc)))));
 
-  hub.append(el('h2', {}, '1️⃣ Pick your level'), el('div', {class: 'levels'}, ...LEVELS.map((l, i) =>
-    el('button', {class: 'card level' + (S.level === i + 1 ? ' sel' : ''), 'aria-pressed':String(S.level === i + 1),
-      onclick: () => { S.level = i + 1; save(); renderHome(); $('#home .level.sel').focus(); }},
-      el('div', {class: 'big'}, l.icon), el('b', {}, `Level ${i + 1}: ${l.name}`), el('small', {}, l.desc)))));
-
-  const card = (icon, title, sub, color, fn) => el('button', {class: 'game', style: `background:${color};color:#fff`,
-    onclick: fn}, el('span', {class: 'big'}, icon), el('b', {}, title), el('small', {}, sub));
-  hub.append(el('h2', {id:'mathGamesTitle'}, '2️⃣ Pick a game'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
-    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, g.color, () => startGame(k))),
-    card('🧩', 'Number Jig', 'Fill the squares', '#00897b', () => startGame('jig'))),
-    el('section', {'aria-labelledby':'mathFunFactsTitle'},el('h2', {id:'mathFunFactsTitle'}, 'Fun facts'),
-      el('div', {class:'games',style:'grid-template-columns:repeat(auto-fill,minmax(210px,1fr))'},
-        card('🔢', 'Times Table Explorer', 'Discover patterns', 'var(--tab)', openTables))));
+  const card = (icon, title, sub, fn) => el('button', {class: 'game activity-option', onclick: fn},
+    el('span', {class:'activity-symbol','aria-hidden':'true'}, icon), el('b', {}, title), el('small', {}, sub));
+  hub.append(el('h2', {id:'mathGamesTitle'}, 'Choose an activity'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
+    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, () => startGame(k))),
+    card('🧩', 'Number Jig', 'Fill the squares', () => startGame('jig')),
+    card('🔢', 'Times Table Explorer', 'Discover patterns', openTables)));
 }
 
 // ---------- game ----------
@@ -339,9 +336,9 @@ function renderGame() {
       el('button', {class: m === G.mode ? 'on' : '', onclick: () => { S.timer[G.key] = m; save(); newRound(); }}, t)));
   const timer = el('div', {id: 'timer', class: 'timer'}, G.mode === 'stopwatch' ? '⏱️ 0:00' : '⏳ ' + fmt(G.limit));
   if (G.mode === 'off') timer.style.display = 'none';
-  root.append(backBar(`${g.icon} ${g.title}`, g.color),
+  root.append(backBar(g.title, 'var(--tone)'),
     el('div', {class: 'bar'}, lvl, seg, timer, el('div', {class: 'spacer'}),
-      el('button', {class: 'btn', style: `background:${g.color}`, onclick: newRound}, '🔄 New Round')));
+      el('button', {class: 'btn', onclick: newRound}, '🔄 New Round')));
   root.append(el('p', {class:'quiet',id:'mathLevelRules'},G.key === 'mix' ? ['add','sub','mul','div'].map(operation => describeMathRule(operation,G.L)).join(' ') : describeMathRule(G.key,G.L)));
 
   const probs = el('div', {class: 'probs'});
@@ -537,10 +534,10 @@ function finish(allDone) {
   const btns = el('div', {class: 'row'});
   const ov = modal([...kids, btns]);
   const close = fn => () => { ov.remove(); fn(); };
-  btns.append(el('button', {class: 'btn', style: 'background:#43a047', onclick: close(newRound)}, '🔄 Play again'));
-  if (perfect && G.L < 4) btns.append(el('button', {class: 'btn', style: 'background:#fb8c00', onclick: close(() => { S.level = G.L + 1; save(); newRound(); })}, '⬆️ Level up!'));
+  btns.append(el('button', {class: 'btn', onclick: close(newRound)}, '🔄 Play again'));
+  if (perfect && G.L < 4) btns.append(el('button', {class: 'btn', onclick: close(() => { S.level = G.L + 1; save(); newRound(); })}, '⬆️ Level up!'));
   btns.append(el('button', {class: 'btn', onclick: close(goHome)}, '🏠 Home'));
-  btns.append(el('button', {class: 'btn small', style: 'background:#90a4ae', onclick: () => ov.remove()}, '👀 Look at my answers'));
+  btns.append(el('button', {class: 'btn small', onclick: () => ov.remove()}, '👀 Look at my answers'));
 }
 
 // ---------- times tables ----------
@@ -548,7 +545,7 @@ let TT = 7;
 function renderTables() {
   const root = $('#tables');
   root.replaceChildren();
-  root.append(backBar('🔢 Times Table Explorer', 'var(--tab)'),
+  root.append(backBar('Times Table Explorer', 'var(--tone)'),
     el('p', {style: 'font-size:18px;margin:0 0 10px'}, 'Pick a number to light up its times table. Tap any square to see the fact!'),
     el('div', {class: 'nums'}, ...Array.from({length: 12}, (_, i) =>
       el('button', {class: 'num' + (i + 1 === TT ? ' on' : ''), onclick: () => { TT = i + 1; renderTables(); }}, i + 1))));
@@ -575,7 +572,7 @@ function renderTrophies() {
   root.replaceChildren();
   const next = BADGES.find(b => b.stars && S.stars < b.stars);
   const prog = el('div', {class: 'progress'}, el('div', {style: `width:${next ? S.stars / next.stars * 100 : 100}%`}));
-  root.append(backBar('🏆 My Trophies', '#f57f17'),
+  root.append(backBar('My Trophies', 'var(--tone)'),
     el('div', {class: 'card hello'}, mathMascot('mascot'),
       el('div', {class: 'bubble'}, `${nm()}, you have earned ⭐ ${S.stars} Math stars!`, el('br'),
         `🔢 Number Jig: ⭐ ${typeof PuzzleJig !== 'undefined' ? PuzzleJig.starsTotal() : 0} stars`, el('br'),

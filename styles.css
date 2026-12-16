@@ -163,47 +163,26 @@ button{touch-action:manipulation}
 .coding-sort-buttons .btn[aria-pressed="true"]{background:#d7e8e1;color:#37474f;box-shadow:none}
 .coding-sort-order{min-height:28px;overflow-wrap:anywhere}
 @media(max-width:820px){.coding-robot .workbench{order:-1}}
-.cs-neon{--accent:#35f2d0;color:#d8fff5;background:radial-gradient(circle at 10% 0%,#12395a 0%,#07141f 55%);border-radius:24px;padding:18px;box-shadow:0 0 0 2px #35f2d055,0 10px 30px #00000055}
-.cs-neon h1,.cs-neon h2,.cs-neon h3{color:#7dfbe6;text-shadow:0 0 12px #35f2d066}
-.cs-neon a{color:#7dfbe6}
-.cs-neon .card,.cs-neon .subject-tile,.cs-neon .workbench,.cs-neon .evidence{background:#0c2233;color:#d8fff5;border-color:#35f2d044}
-.cs-neon .card:hover,.cs-neon .subject-tile:hover{box-shadow:0 0 18px #35f2d055}
-.cs-neon .card.sel,.cs-neon .level.sel{border-color:#35f2d0;box-shadow:0 0 0 3px #35f2d066}
-.cs-neon .subject-tile .subject-copy b{color:#7dfbe6}
-.cs-neon .subject-tile small,.cs-neon .card small{color:#a8e6d8}
-.cs-neon .evidence{border-left-color:#35f2d0}
-.cs-neon .choice{background:#0a1c2c;color:#d8fff5;border-color:#35f2d055}
-.cs-neon .choice:hover:not(:disabled){background:#123a4a;border-color:#35f2d0}
-.cs-neon .choice.selected{border-color:#ffb300;background:#2a2410}
-.cs-neon .choice.correct{border-color:#35f2d0;background:#0f3d37;box-shadow:0 0 14px #35f2d066}
-.cs-neon .workbench textarea,.cs-neon input,.cs-neon select{background:#06121c;color:#d8fff5;border:2px solid #35f2d088;border-radius:10px}
-.cs-neon .btn{background:#35f2d0;color:#04201a;border:0;box-shadow:0 0 14px #35f2d088}
-.cs-neon .btn:disabled{opacity:.45;box-shadow:none}
-.cs-neon .feedback{color:#d8fff5;border-left-color:#35f2d0}
-.cs-neon .robot-grid span{background:#0a1c2c;border-color:#35f2d033}
-.cs-neon .data-table,.cs-neon .data-table th,.cs-neon .data-table td{background:#0c2233;color:#d8fff5;border-color:#35f2d044}
-.math-hub{background:linear-gradient(#f5fbf7,#f5fbf7) padding-box,repeating-linear-gradient(0deg,#cfe8da 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,#cfe8da 0 1px,transparent 1px 28px);border:3px solid #2e7d5b;border-radius:22px;padding:18px;box-shadow:6px 6px 0 #1f4d3f}
-.math-hub h2{display:inline-block;color:#1b5e46;border-bottom:4px solid #6cbf84;padding-bottom:2px;margin:18px 0 12px}
-.math-hub .level{border:3px dashed #6cbf84;border-radius:18px 6px 18px 6px;background:#fff;box-shadow:none}
-.math-hub .level.sel{border:3px solid #2e7d5b;background:#e3f5ea;transform:none}
-.math-hub .level b{color:#1b5e46}
-.math-hub .game{border-radius:16px;box-shadow:4px 4px 0 #1f4d3f}
-.math-hub .game:hover{transform:translate(-2px,-2px)}
-.cs-stars{display:inline-block;font-weight:bold;font-size:22px;color:#ffe082;text-shadow:0 0 10px #ffb300aa;padding:4px 12px;border:2px solid #ffb30088;border-radius:999px}
+/* The same palettes are shared by the launcher, activities and lessons. */
+.home-grid .home-math,.math-hub,#game,#tables,#trophies,.coach-question,body:has(#game.active) .modal{
+  --paper:#def3e9;--tone:#12634d;--edge:#b3d9ca;--tab:var(--tone)
+}
+.home-grid .home-coding,.coding-page,#learningPlan:has(.coach-code){
+  --paper:#ece8fb;--tone:#49388a;--edge:#cfc6ee
+}
+.home-grid .home-money,#money{
+  --paper:#ffeed5;--tone:#814615;--edge:#ebceaa
+}
+.cs-stars{font-weight:bold;color:var(--tone);background:var(--paper);padding:7px 14px;border-radius:999px}
 .mission-status{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:10px 0}
-.mission-status progress{flex:1 1 160px;accent-color:#35f2d0}
-.cs-trail{list-style:none;display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;padding:0;counter-reset:none}
-.cs-trail li{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:bold;color:#5f8a80;border:2px dashed #35f2d055;background:#06121c}
-.cs-trail li.done{color:#04201a;background:#35f2d0;border:2px solid #35f2d0;box-shadow:0 0 12px #35f2d0aa}
-.cs-trail li.current{color:#ffe082;border:2px solid #ffb300;box-shadow:0 0 14px #ffb300aa;animation:cs-pulse 1.4s ease-in-out infinite}
-@keyframes cs-pulse{50%{transform:scale(1.12)}}
-.cs-buddy{display:flex;align-items:flex-end;gap:12px;margin:12px 0}
-.cs-mascot{font-size:44px;line-height:1;animation:cs-bob 2.4s ease-in-out infinite}
-.cs-bubble{position:relative;background:#d8fff5;color:#04201a;border-radius:16px;padding:10px 14px;font-weight:bold;max-width:520px;line-height:1.4}
-.cs-icon{display:inline-block;font-size:28px;margin-bottom:4px}
-@keyframes cs-bob{50%{transform:translateY(-6px)}}
-@media(prefers-reduced-motion:reduce){.cs-mascot,.cs-trail li.current{animation:none}}
-@media(max-width:820px){.cs-neon{padding:12px;border-radius:16px}.cs-mascot{font-size:34px}.cs-trail li{width:34px;height:34px}}
+.mission-status progress{flex:1 1 160px;accent-color:var(--tone)}
+.cs-trail{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}
+.cs-trail li{display:grid;place-items:center;width:36px;height:36px;background:white;color:var(--tone);border:1px solid var(--edge);border-radius:50%;font-weight:700}
+.cs-trail li.done{background:var(--tone);color:white}
+.cs-trail li.current{background:var(--paper);border:2px solid var(--tone)}
+.cs-buddy{display:flex;align-items:center;gap:10px;margin:14px 0}
+.cs-mascot{font-size:32px}
+.cs-bubble{padding:10px 14px;border-radius:14px;line-height:1.45;color:var(--tone);background:var(--paper)}
 .science-review{margin:26px 0;line-height:1.6}.science-review>div{border-bottom:1px solid #b7ccc6;padding:10px 0}
 .evidence details{margin-top:14px;line-height:1.6}
 @media(max-width:540px){.science-welcome{gap:12px}.science-welcome .mascot{font-size:40px}.science-welcome h2{font-size:23px}.science-levels{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.science-levels .level b{font-size:17px}.science-levels .level small{font-size:13px}.science-levels .level.sel{transform:none}}
@@ -352,22 +331,22 @@ button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){.pet-tapped .pet-home-art{animation:none}}
 .money-bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .money-bar h1{margin:0;font-size:30px}
-.money-disclaimer,.money-hint{color:#52675f;line-height:1.5}
-.money-disclaimer{padding:10px 14px;background:#fff8e1;border-left:4px solid #d49a32;border-radius:8px}
+.money-disclaimer,.money-hint{color:#674c34;line-height:1.5}
+.money-disclaimer{font-size:15px;margin:12px 0 20px}
 .money-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px;align-items:start}
 .money-main{display:grid;gap:16px}
-.money-balance{display:grid;gap:4px;padding:20px;background:#e8f5e9;border:2px solid #8bc69a;border-radius:16px}
-.money-balance span{font-weight:bold;color:#315d3b}
-.money-balance strong{font-size:38px;color:#1b5e20}
-.money-panel{background:#fff;border:1px solid #c7d7d4;border-radius:16px;padding:18px}
+.money-balance{display:grid;gap:4px;padding:20px;background:var(--paper);border:1px solid var(--edge);border-radius:16px}
+.money-balance span{font-weight:bold;color:var(--tone)}
+.money-balance strong{font-size:38px;color:var(--tone)}
+.money-panel{background:#fff;border:1px solid var(--edge);border-radius:16px;padding:18px}
 .money-panel h2{margin:0 0 10px}
 .money-panel>p{margin:8px 0}
 .money-form,.money-goal-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .money-form label,.money-goal-form label{display:grid;gap:5px;font-weight:bold}
-.money-field{width:100%;min-width:0;padding:10px;border:2px solid #9db8ad;border-radius:8px;font:inherit}
-.money-button{grid-column:1/-1;background:#28794a}
-.money-status{grid-column:1/-1;min-height:1.5em;margin:0;color:#315d3b;font-weight:bold}
-.money-goal-progress progress{width:100%;height:22px;accent-color:#28794a}
+.money-field{width:100%;min-width:0;padding:10px;border:1px solid #b69370;border-radius:8px;font:inherit}
+.money-button{grid-column:1/-1;background:var(--tone)}
+.money-status{grid-column:1/-1;min-height:1.5em;margin:0;color:var(--tone);font-weight:bold}
+.money-goal-progress progress{width:100%;height:22px;accent-color:var(--tone)}
 .money-history{max-height:760px;overflow:auto}
 .money-ledger{display:grid;gap:8px;list-style:none;padding:0;margin:0}
 .money-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #e1e9e5}
@@ -381,7 +360,7 @@ button{touch-action:manipulation}
 .money-empty{line-height:1.6}
 .money-error{padding:14px;background:#fff2eb;border:2px solid #9b361c;border-radius:10px;color:#773018}
 @media(max-width:760px){.money-layout{grid-template-columns:1fr}.money-history{max-height:none}}
-@media(max-width:480px){.money-bar{align-items:flex-start;flex-direction:column}.money-bar h1{font-size:27px}.money-panel{padding:14px}.money-form,.money-goal-form{grid-template-columns:1fr}.money-button,.money-status{grid-column:1}.money-balance strong{font-size:32px}}
+@media(max-width:480px){.money-bar{flex-wrap:wrap}.money-bar h1{font-size:27px}.money-panel{padding:14px}.money-form,.money-goal-form{grid-template-columns:1fr}.money-button,.money-status{grid-column:1}.money-balance strong{font-size:32px}}
 .jig-grid{display:grid;gap:3px;width:min(100%,420px);margin:12px auto;aspect-ratio:1}
 .jig-cell{width:100%;min-width:0;aspect-ratio:1;padding:0;border:2px solid #7a8a9a;border-radius:4px;background:#fff;font:bold clamp(16px,4vw,24px) system-ui,sans-serif;text-align:center;color:#1d2b36}
 .jig-cell:focus{outline:3px solid #1565c0;outline-offset:1px}
@@ -457,9 +436,6 @@ button{touch-action:manipulation}
 .advanced-card small{font-weight:700;color:#215e53}
 .advanced-card.earned,.award-news{background:#fff6d8;border:2px solid #e6ad38;color:#684509}
 .award-news{display:block;padding:10px 14px;border-radius:12px;margin:8px 0;font-weight:bold}
-.cs-neon .advanced-card{background:#122f45;color:#efffff;border-color:#477585}
-.cs-neon .advanced-card.earned{border-color:#ffda77}
-.cs-neon .advanced-card small{color:#72f4d6}
 
 /* Stars and rewards */
 #hdrStars{font-family:inherit;color:#674300;border:1px solid #f7cd76;cursor:pointer;min-height:40px}
@@ -564,9 +540,7 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 #continuePractice b{padding:12px 17px;border-radius:15px;background:#145e53;color:white;white-space:nowrap}
 #subjectPicker h2{font-size:25px;letter-spacing:-.6px;margin:24px 0 14px}
 .home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.home-grid .home-tile{--paper:#def3e9;--tone:#12634d;display:flex;flex-direction:column;gap:7px;padding:16px 20px 20px;background:var(--paper);color:var(--tone);border-color:transparent}
-.home-grid .home-coding{--paper:#ece8fb;--tone:#49388a}
-.home-grid .home-money{--paper:#ffeed5;--tone:#814615}
+.home-grid .home-tile{display:flex;flex-direction:column;gap:7px;padding:16px 20px 20px;background:var(--paper);color:var(--tone);border-color:transparent}
 .home-tile-top{margin-bottom:2px}
 .home-arrow{align-self:flex-start;display:grid;place-items:center;width:40px;height:40px;background:#ffffffbd;border-radius:50%;font-size:23px}
 .home-tile strong{font-size:clamp(19px,2.2vw,24px);letter-spacing:-.5px;line-height:1.12}
@@ -680,7 +654,6 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
  .coach-grid{grid-template-columns:1fr}
  .coach-link,#coachShortcut,.coach-skill,.coach-step,.coach-count{padding:14px}
  .coach-skill select{min-height:44px}
- .coach-code.cs-neon{padding:7px}
  .coach-code .workbench{padding:12px}
 }
 
@@ -692,3 +665,95 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 .coach-skill details{font-size:14px;color:#365b55}
 .coach-skill ul{margin:6px 0;padding-left:18px}
 .coach-skill select{width:140px}
+
+/* Shared page hierarchy. Keep success, error and transaction colors semantic. */
+:is(.activity-hub,.coding-page,#game,#tables,#trophies)>.bar:first-child,#money .money-bar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:16px 20px;border-radius:20px;
+  background:var(--paper);color:var(--tone);margin:0 0 16px
+}
+:is(.activity-hub,.coding-page,#game,#tables,#trophies,#money) :is(h1,h2,h3,a){color:var(--tone)}
+:is(.activity-hub,.coding-page,#game,#tables,#trophies,#money,.coach-question,body:has(#game.active) .modal) :is(.btn,.coach-action){
+  background:var(--tone);color:white;min-height:44px;border-radius:13px;box-shadow:none
+}
+:is(.activity-hub,.coding-page,#game,#tables,#trophies)>.bar:first-child>.btn,#money .money-bar .btn,
+:is(.activity-hub,.coding-page,.coach-question) .coach-secondary{
+  background:white;border:1px solid var(--edge);color:var(--tone)
+}
+:is(.activity-hub,.coding-page,#money,#game,#tables,#trophies,.coach-question) :is(button,input,select,summary):focus-visible{
+  outline:3px solid var(--tone);outline-offset:3px
+}
+.activity-hub .coach-link{margin:0;padding:12px 16px;border-color:var(--edge);color:var(--tone);border-radius:16px}
+.activity-hub h2{font-size:22px;margin:22px 0 12px}
+.activity-hub :is(.levels,.games,.subject-grid){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.activity-hub :is(.activity-option,.level){
+  position:relative;display:flex;align-items:flex-start;flex-direction:column;gap:6px;padding:16px;
+  cursor:pointer;font:inherit;text-align:left;color:var(--tone);background:var(--paper);
+  border:1px solid transparent;box-shadow:none;border-radius:18px;transition:transform .15s,border-color .15s
+}
+.activity-hub .level{gap:5px;background:white;border-color:var(--edge)}
+.activity-hub .level>span{font-size:14px;font-weight:700}
+.activity-hub .level.sel{background:var(--tone);color:white;border-color:var(--tone);transform:none}
+.activity-hub .level.sel:after{content:'✓';position:absolute;right:15px;top:12px;font-size:19px}
+.activity-hub .activity-option:after{content:'→';position:absolute;top:15px;right:16px;font-size:21px}
+.activity-symbol{display:grid;place-items:center;font-size:25px;width:42px;height:42px;background:#ffffffb8;border-radius:13px;margin-bottom:4px}
+.activity-hub :is(.level,.activity-option) b{font-size:18px;line-height:1.2;margin:0}
+.activity-hub :is(.level,.activity-option) small{font-size:14px;line-height:1.4;opacity:1;color:inherit}
+@media(hover:hover){
+ .activity-hub :is(.activity-option,.level:not(.sel)):hover{transform:translateY(-2px);border-color:var(--tone);box-shadow:none}
+}
+.coding-page .science-summary{border-color:var(--edge);color:var(--tone);margin:20px 0 10px}
+.coding-page .science-summary .btn{margin-left:auto}
+.coding-page :is(.workbench,.evidence,.advanced-card:not(.earned),.result-metrics>div){
+  background:white;color:#362e58;border:1px solid var(--edge);border-radius:16px;padding:18px
+}
+.coding-page :is(.evidence,.result-metrics>div,.coding-program li){background:var(--paper);color:var(--tone)}
+.coding-page .evidence h2{margin-top:0}
+.coding-page .coding-remove{color:var(--tone)}
+.coding-page :is(.feedback,.choice,.coding-bit,.coding-lab,.data-table th,.data-table td){border-color:var(--edge)}
+.coding-page :is(.advanced-card:not(.earned) small,.result-metrics strong,.choice){color:var(--tone)}
+.coding-page .choice:hover:not(:disabled),.coding-page .coding-bit[aria-pressed=true],.coding-page .coding-sort-buttons .btn[aria-pressed=true]{
+  background:var(--paper);border-color:var(--tone);color:var(--tone)
+}
+.coding-page .choice.selected{background:#fff4da;color:#744511;border-color:#bf791c}
+.coding-page .choice.correct{background:#e8f5e9;color:#165b31;border-color:#2e7d32}
+.coding-page button:disabled:not(.choice){opacity:.65;cursor:default}
+.coding-page .robot-grid span:not(.wall,.robot,.goal){background:var(--paper);border-color:var(--edge)}
+.coding-page .feedback{border-left-color:var(--tone)}
+.coding-page :is(progress,input,select){accent-color:var(--tone)}
+.coding-page .advanced-card progress{accent-color:var(--tone)}
+#game .seg button.on,#game .jig-level[aria-pressed=true]{background:var(--tone);color:white}
+#game .jig-level[aria-pressed=false]{color:var(--tone);background:var(--paper)}
+#game .bubble{background:var(--paper);color:var(--tone)}
+#game .bubble:before{border-right-color:var(--paper)}
+#game .side .stars,#trophies .bubble{color:var(--tone)}
+:is(#game,#trophies) .progress>div{background:var(--tone)}
+#money .money-panel{color:var(--tone)}
+#money .money-field{background:white;color:#502e13}
+#money .money-remove{color:var(--tone);border-color:var(--edge)}
+.screen{scroll-margin-top:calc(96px + env(safe-area-inset-top))}
+#learningPlan:has(.coach-code) :is(.coach-count,.bar h1,.bar .coach-secondary){color:var(--tone)}
+#learningPlan:has(.coach-code) :is(.bar .coach-secondary,.coach-count){background:var(--paper);border-color:var(--edge)}
+#learningPlan:has(.coach-code) .coach-count progress{accent-color:var(--tone)}
+@media(max-width:900px){
+ .activity-hub :is(.levels,.games,.subject-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}
+@media(max-width:600px){
+ :is(.activity-hub,.coding-page,#game,#tables,#trophies)>.bar:first-child,#money .money-bar{padding:12px;gap:10px}
+ :is(.activity-hub,.coding-page,#game,#tables,#trophies) .bar h1,#money .money-bar h1{font-size:22px;flex:1 1 145px;line-height:1.16}
+ .activity-hub :is(.activity-option,.level){padding:12px}
+ .activity-hub :is(.level,.activity-option) b{font-size:16px}
+ .activity-hub :is(.level,.activity-option) small{font-size:13px}
+ .activity-hub .coach-link>div{flex-basis:100%}
+ .activity-hub .coach-link button{flex:auto;padding:10px}
+ .coding-page .science-summary .btn{margin:0}
+ .coding-page .workbench{padding:12px;overflow-x:auto}
+ .coding-page .cs-trail{gap:6px}
+ .coding-page .cs-trail li{width:32px;height:32px}
+}
+@media(max-width:445px){
+ .activity-hub :is(.games,.subject-grid){grid-template-columns:1fr;gap:9px}
+ .activity-hub .activity-option{display:grid;grid-template-columns:42px minmax(0,1fr);gap:4px 12px;padding-right:34px}
+ .activity-hub .activity-option:after{right:10px;top:10px}
+ .activity-symbol{grid-row:1/3;align-self:center;margin-bottom:0}
+ .activity-hub .level.sel:after{right:9px;top:7px}
+}

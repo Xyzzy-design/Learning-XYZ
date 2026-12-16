@@ -359,15 +359,14 @@ const CodingSubject = (() => {
   }
   function hub() {
     const {el,$,navigate} = api;
-    $('#subject').replaceChildren(el('div', {class:'cs-neon'},api.subjectBackBar('🤖 Computer Science'),Coach.link('coding'),api.art('coding'),
-      buddy('codingHubBuddy',`Beep boop! Pick a level, choose an activity, and I will help you crack each challenge. Stars: ${state.stars} ⭐`),
-      el('h2', {},'1. Pick your level'),el('div', {class:'levels science-levels'},...levels.map((level,index) => el('button', {
-        class:'card level' + (state.level === index + 1 ? ' sel' : ''),'aria-pressed':String(state.level === index + 1),onclick:() => {
+    $('#subject').replaceChildren(el('div', {class:'coding-page activity-hub'},api.subjectBackBar('Computer Science'),Coach.link('coding'),
+      el('h2', {},'Choose a level'),el('div', {class:'levels'},...levels.map((level,index) => el('button', {
+        class:'level' + (state.level === index + 1 ? ' sel' : ''),'aria-pressed':String(state.level === index + 1),onclick:() => {
           state.level = index + 1;save();hub();$('#subject .level.sel').focus();
-        }},el('b', {},`Level ${index + 1}: ${level.name}`),el('small', {},level.description)))),
-      el('h2', {},'2. Pick an activity'),el('div', {class:'subject-grid'},...Object.entries(activities).map(([family,activity]) => el('button', {
-        class:'subject-tile',style:'--accent:#35f2d0',onclick:() => navigate(`coding/${family}/play`)},
-        el('span', {class:'subject-copy'},el('span', {class:'cs-icon','aria-hidden':'true'},icons[family] || '🧠'),el('b', {},activity.title),el('small', {},activity.description))))),
+        }},el('span',{},'Level ' + (index + 1)),el('b', {},level.name),el('small', {},level.description)))),
+      el('h2', {},'Choose an activity'),el('div', {class:'subject-grid'},...Object.entries(activities).map(([family,activity]) => el('button', {
+        class:'subject-tile activity-option',onclick:() => navigate(`coding/${family}/play`)},
+        el('span', {class:'activity-symbol','aria-hidden':'true'},icons[family] || '🧠'),el('b', {},activity.title),el('small', {},activity.description)))),
       el('div', {class:'science-summary'},el('strong', {},`${state.stars} Computer Science stars earned`),
         el('span', {},`${Object.values(state.done).reduce((sum,value) => sum + value,0)} rounds completed`),
         el('button', {class:'btn small',onclick:() => navigate('coding/trophies')},'Computer Science records')),
@@ -476,7 +475,7 @@ const CodingSubject = (() => {
   }
   function renderRound() {
     const {el,$} = api, current = round, task = current.tasks[current.index], root = $('#mission');
-    const wrap = el('div', {class:'cs-neon'});
+    const wrap = el('div', {class:'coding-page'});
     root.replaceChildren(wrap);
     wrap.append(heading(activities[current.family].title),el('div', {class:'mission-status'},
       el('div', {class:'cs-stars',role:'img','aria-label':`${state.stars} Computer Science stars earned`},`⭐ ${state.stars}`),
@@ -492,7 +491,7 @@ const CodingSubject = (() => {
       api.$('#codingBuddy').textContent = 'Hint time! Take it one step at a time.';
       hint.disabled = current.hints === 2;
     }},'💡 Hint');
-    const next = el('button', {class:'btn',id:'codingNext',style:'background:#4e609e',onclick:() => advance(current)},current.index === current.tasks.length - 1 ? 'See results' : 'Next challenge');
+    const next = el('button', {class:'btn',id:'codingNext',onclick:() => advance(current)},current.index === current.tasks.length - 1 ? 'See results' : 'Next challenge');
     next.hidden = true;
     renderWorkbench(wrap,current,task,feedback,hint,next);
   }
@@ -519,7 +518,7 @@ const CodingSubject = (() => {
     else if (task.type === 'bits') renderBits(bench,current,task,feedback);
     else if (task.type === 'sorting') renderSorting(bench,current,task,feedback);
     bench.append(feedback,el('div', {class:'row',style:'justify-content:flex-start'},hint,next));
-    wrap.append(el('div', {class:`mission-layout${task.type === 'robot' ? ' coding-robot' : ''}`},el('aside', {class:'evidence',style:'--accent:#35f2d0'},
+    wrap.append(el('div', {class:`mission-layout${task.type === 'robot' ? ' coding-robot' : ''}`},el('aside', {class:'evidence',style:'--accent:var(--tone)'},
       el('h2', {},task.type === 'robot' ? 'Robot field guide' : 'Look closely'),
       el('p', {},task.type === 'robot' ? 'The robot starts in the bottom-left square. North is up and east is right. Avoid the blocked squares and reach the star.' : task.context),
       task.type === 'robot' ? el('p', {},'One block can repeat a move. Step runs one move at a time; edit the program and test again when needed.') : null),bench));
@@ -630,7 +629,7 @@ const CodingSubject = (() => {
   }
   function results(family) {
     const {el,$,navigate} = api, root = $('#mission'), result = state.results[state.latest[family]];
-    const wrap = el('div', {class:'cs-neon'});
+    const wrap = el('div', {class:'coding-page'});
     root.replaceChildren(wrap);
     wrap.append(heading('Computer Science results'));
     if (!result) wrap.append(el('p', {},'No completed round for this activity yet.'),el('a', {href:`#coding/${family}`},'Choose a round'));
@@ -654,7 +653,7 @@ const CodingSubject = (() => {
         const key = `${family}-${index + 1}`, result = state.results[key];
         return el('tr', {},el('th', {scope:'row'},`${activity.title} / ${index + 1}`),el('td', {},state.done[key] || 0),el('td', {},result ? `${result.independent}/${result.total}` : 'Not played'));
       }))));
-    root.replaceChildren(el('div', {class:'cs-neon'},heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
+    root.replaceChildren(el('div', {class:'coding-page'},heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
       el('p', {},'Stars are for completed rounds, including supported answers.'),
       advancedPanel('Advanced coding badges',challenges()),
       el('p',{},'Independent means no hints or retries. Earlier saves count the latest qualifying result for each activity and level.'),

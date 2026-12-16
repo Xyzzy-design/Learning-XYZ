@@ -276,7 +276,7 @@ const Coach = (() => {
       if (first!=='solo') help.open=true;
       SND.ok(run.done);next.focus({preventScroll:true});
     }
-    const surface=el('div',{class:q.code?'coach-code cs-neon':'coach-question'});
+    const surface=el('div',{class:q.code?'coach-code coding-page':'coach-question'});
     root.replaceChildren(el('div',{class:'bar'},button('← My plan','learn','coach-secondary'),el('h1',{},title(run.path))),
       el('div',{class:'coach-count'},el('strong',{},names[q.skill]+' · Level '+q.level),el('span',{},'Question '+(index+1)+' of '+total),progress),surface);
     if (q.code) {
