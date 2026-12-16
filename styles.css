@@ -808,3 +808,12 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
  .comic-bubble{padding:12px}
 }
 @media(prefers-reduced-motion:reduce){.comic-face,.comic-face i{animation:none!important;transform:none!important}}
+
+.comic-settings{margin-top:6px;color:#18574b}
+.comic-settings summary{padding:11px;cursor:pointer;font-weight:700;font-size:15px}
+.comic-settings[open]{background:#e6f4ec;border-radius:16px;padding:0 12px 12px}
+.comic-settings>div{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:8px}
+.comic-settings label{display:grid;min-width:0;gap:4px;text-align:left;font-size:14px;font-weight:700}
+.comic-settings select{width:100%;min-width:0}
+.comic-settings button{grid-column:1/-1}
+.comic-settings small{overflow-wrap:anywhere}

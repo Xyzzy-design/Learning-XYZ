@@ -110,7 +110,16 @@ function fanfare(notes) {
   phrase([262,392,523],.21,.55,'sine',.06);
   phrase([1319,1568],.08,.42,'sine',.045,1,.42);
 }
+// Short, layered calls share the existing mute and visibility controls.
+function giggle(pitch=1,delay=0) {
+  const base=310*pitch*(.96+Math.random()*.08);
+  for(const [time,ratio,volume] of [[0,1,.062],[.135,1.16,.055],[.305,.98,.036]]) {
+    phrase([base*ratio],0,.125,'triangle',volume,.76,delay+time);
+    phrase([base*ratio*2],0,.09,'sine',volume*.46,.82,delay+time+.012);
+  }
+}
 const SND = {
+  giggle,
   ok: (step = 0) => {
     const root = [523,587,659,784,880][Math.min(4,Math.floor((Number(step) || 0)/2))] || 523;
     phrase([root,root * 1.5],.07,.24);
@@ -120,7 +129,7 @@ const SND = {
   switch: on => phrase([on ? 660 : 440],0,.11,'triangle',.07,on ? 1.2 : .8),
   place: index => phrase([[392,494,587,659,784][index % 5]],0,.13,'triangle',.065,1.06),
   hint: () => phrase([587,784],.11,.3,'sine',.06),
-  bad: () => phrase([392,330],.105,.32,'sine',.075,.96),
+  bad: () => phrase([415,349],.115,.2,'sine',.055,.91),
   win: () => fanfare([523,659,784,988,1047]),
   perfect: () => fanfare([659,784,1047,1319,1568]),
   puzzle: () => fanfare([392,587,784,880,1175]),
@@ -132,12 +141,21 @@ const SND = {
   mute: () => { clearTimeout(badgeTimer); hush(); },
   feed: () => {
     phrase([330,260,390],.15,.14,'triangle',.12,.42,.32);
-    phrase([784,988],.085,.26,'sine',.075,1.08,.8);
+    phrase([620,830],.095,.2,'sine',.055,1.16,.8);
   },
-  grow: () => fanfare([392,523,659,784,1047,1319]),
-  owl: () => phrase([520,440],.18,.35,'sine',.12,.83),
-  cat: () => phrase([470,710],.12,.32,'triangle',.085,.72),
-  dragon: () => phrase([175,220,330],.1,.32,'triangle',.12,1.65),
+  grow: () => { fanfare([392,523,659,784,1047,1319]); giggle(1.12,.75); },
+  owl: () => {
+    phrase([460],0,.21,'sine',.095,1.09);
+    phrase([485],0,.41,'sine',.09,.84,.23);
+  },
+  cat: () => {
+    phrase([410],0,.15,'triangle',.065,1.55);
+    phrase([635],0,.38,'triangle',.067,.6,.12);
+  },
+  dragon: () => {
+    phrase([155,180],.095,.26,'triangle',.085,1.45);
+    phrase([275],0,.35,'sine',.06,.55,.22);
+  },
   buy: () => phrase([988,1319,1568],.065,.32,'sine',.085),
   equip: () => phrase([494,740],.065,.17,'triangle',.1,1.18),
 };

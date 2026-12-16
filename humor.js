@@ -5,11 +5,28 @@ const Humor = (() => {
   const key = 'learningPlayground.humor.v1';
   const styles = {
     owl:['Clever',1.05,.94,1500,'Silly'],
-    cat:['Playful',1.18,1,1200,'Animals'],
-    dragon:['Mischievous',.88,.93,2200,'Knock-knock'],
-    kitten:['Silly',1.3,1.02,1200,'Silly'],
+    cat:['Playful',1.12,1,1200,'Animals'],
+    dragon:['Mischievous',.99,.93,2200,'Knock-knock'],
+    kitten:['Silly',1.19,1.02,1200,'Silly'],
     egg:['Sleepy',.96,.83,1900,'Animals']
   };
+  // Use the voice identifier rather than its position. Browsers populate
+  // the list asynchronously and may reorder it after a voice download.
+  const voiceId = v => v.voiceURI || v.lang+'|'+v.name;
+  function englishVoices(list,locale) {
+    const score = v => (v.localService?100:0)
+      + (/natural|enhanced|premium|neural/i.test(v.name)?18:0)
+      + (v.lang===locale?6:0) + (v.default?4:0)
+      - (/compact|espeak|whisper|novelty/i.test(v.name)?20:0);
+    return list.filter(v=>/^en(?:$|[-_])/i.test(v.lang))
+      .sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
+  }
+  function delivery(pitch,rate,style,mood) {
+    const [tone,pace] = {Bright:[.055,1],Gentle:[0,.91],Lively:[.09,1.055]}[style];
+    const [lift,speed] = {ask:[.025,.98],answer:[.055,1.035],think:[-.04,.91],
+      cheer:[.075,1.04],story:[0,1]}[mood];
+    return {pitch:Math.min(1.32,pitch+tone+lift),rate:Math.max(.78,rate*pace*speed)};
+  }
   const ids = new Set(jokes.map(j=>j.id));
   const puzzles = new Set(riddles.map(r=>r.id));
   function read() {
@@ -20,6 +37,8 @@ const Humor = (() => {
       heard:list('heard'), cycle:list('cycle'), favorites:list('favorites'),
       saved:list('saved'), liked:list('liked'), disliked:list('disliked'),
       played:list('played',puzzles), solved:list('solved',puzzles),
+      speaker:typeof data?.speaker==='string'?data.speaker:'',
+      style:['Bright','Gentle','Lively'].includes(data?.style)?data.style:'Bright',
       voice:data?.voice!==false, last:ids.has(data?.last)?data.last:null
     };
   }
@@ -82,7 +101,46 @@ const Humor = (() => {
     }
     function close() { stop();dialog.close();dialog.remove(); }
     function visibility() { if(document.hidden) stop(); }
-    function speak(line,after,force=false) {
+    let choices=[], replayParts=null;
+    const beat=()=>pause*({Bright:1,Gentle:1.15,Lively:.84}[d.style]);
+    const speaker=el('select',{'aria-label':'English voice',onchange:()=>{
+      stop();d.speaker=speaker.value;persist();refreshVoices();
+    }});
+    const expression=el('select',{'aria-label':'Speaking style',onchange:()=>{
+      stop();d.style=expression.value;persist();
+    }},...['Bright','Gentle','Lively'].map(style=>el('option',{value:style},style)));
+    expression.value=d.style;
+    const note=el('small',{role:'status'});
+    function selectedVoice() {
+      return choices.find(v=>voiceId(v)===d.speaker && (v.localService || navigator.onLine))
+        || choices.find(v=>v.localService);
+    }
+    function refreshVoices() {
+      if(!supported) return;
+      try { choices=englishVoices(synth.getVoices(),navigator.language); }
+      catch { choices=[]; }
+      const preferredVoice=selectedVoice();
+      speaker.replaceChildren(el('option',{value:''},'Automatic'),
+        ...choices.map(v=>el('option',{value:voiceId(v)},v.name+' · '+v.lang+(v.localService?'':' · Online'))));
+      speaker.value=choices.some(v=>voiceId(v)===d.speaker)?d.speaker:'';
+      note.textContent=(d.speaker && (!preferredVoice || voiceId(preferredVoice)!==d.speaker)
+        ?'Saved voice unavailable. Using ':'Using ')+(preferredVoice?.name || 'the device default')+'.';
+    }
+    const preview=button('Preview',()=>speak('Hi there! Ready for a joke? I’ve got a good one!',null,true,'ask'));
+    const settings=el('details',{class:'comic-settings'},
+      el('summary',{},'Voice settings'),
+      el('div',{},el('label',{},'Voice',speaker),el('label',{},'Style',expression),preview),note);
+    settings.hidden=!supported;
+    settings.addEventListener('toggle',()=>{
+      if(settings.open) {
+        stop();refreshVoices();settings.scrollIntoView({block:'nearest'});
+      } else stop();
+    });
+    refreshVoices();
+    synth?.addEventListener?.('voiceschanged',refreshVoices);
+    window.addEventListener('online',refreshVoices);
+    window.addEventListener('offline',refreshVoices);
+    function speak(line,after,force=false,mood='story') {
       stop();
       if(!supported || !S.sound || (!d.voice && !force) || document.hidden) return false;
       const token=generation;
@@ -94,8 +152,10 @@ const Humor = (() => {
       }
       try {
         const u=new SpeechSynthesisUtterance(line);
-        u.lang='en-US';u.rate=rate;u.pitch=pitch;
-        const voice=synth.getVoices().find(v=>v.localService && /^en[-_]/i.test(v.lang));
+        u.lang='en-US';
+        const prosody=delivery(pitch,rate,d.style,mood);
+        u.rate=prosody.rate;u.pitch=prosody.pitch;
+        const voice=selectedVoice();
         if(voice) { u.voice=voice; u.lang=voice.lang; }
         u.onstart=()=>{if(token===generation) face.dataset.action='talk';};
         u.onend=()=>{if(token===generation){speaking=false;finish(true);}};
@@ -108,21 +168,30 @@ const Humor = (() => {
     }
     function laugh() {
       face.dataset.action='laugh';
-      if(S.sound) phrase([510,720,530,760].map(f=>f*pitch),.11,.13,'sine',.065,.64);
+      SND.giggle(pitch);
       timer=setTimeout(()=>face.dataset.action='waiting',950);
     }
     const voiceBtn=button('',()=>{
       d.voice=!d.voice;
       stop();persist();audioLabels();
-      if(d.voice && lastLine) speak(lastLine);
+      if(d.voice && lastLine) replayLine();
     });
-    const replay=button('↻ Replay',()=>speak(lastLine,undefined,true));
+    function replayLine() {
+      if(!replayParts) return speak(lastLine,null,true);
+      const [setup,answer]=replayParts;
+      speak(setup,()=>{
+        timer=setTimeout(()=>speak(answer,laugh,true,'answer'),beat());
+      },true,'ask');
+    }
+    const replay=button('↻ Replay',replayLine);
     const mute=button('',()=>{stop();$('#btnSound').click();audioLabels();});
     function audioLabels() {
       mute.textContent=S.sound?'Mute':'Unmute';
       voiceBtn.textContent=supported?'Read aloud '+(S.sound && d.voice?'on':'off'):'Text only';
       voiceBtn.disabled=!supported || !S.sound;
       voiceBtn.setAttribute('aria-pressed',String(supported && !!S.sound && d.voice));
+      preview.disabled=!supported || !S.sound;
+      preview.textContent=S.sound?'Preview':'Unmute to preview';
       replay.disabled=!supported || !S.sound || !lastLine;
     }
     function line(text,spoken=text) {
@@ -130,7 +199,7 @@ const Humor = (() => {
       bubble.focus({preventScroll:true});
     }
     function start() {
-      stop();revealed=false;status.textContent='';actions.replaceChildren();
+      replayParts=null;stop();revealed=false;status.textContent='';actions.replaceChildren();
       face.dataset.action='waiting';
       stage.replaceChildren(face,bubble,actions);
       dialog.scrollTop=0;
@@ -165,10 +234,11 @@ const Humor = (() => {
       if(mode!=='Favorites') {d.cycle.add(id);d.last=id;}
       persist();
       const setup=topic==='Knock-knock'?'Knock, knock! Who’s there? '+question+'. '+question+' who?':question;
+      replayParts=[setup,answer];
       line(setup,setup+' '+answer);
       bubble.append(el('div',{},answer));
       reactions();
-      if(!speak(answer,laugh)) laugh();
+      if(!speak(answer,laugh,false,'answer')) laugh();
     }
     function tell(joke) {
       start();current=joke;
@@ -185,7 +255,8 @@ const Humor = (() => {
       } else {
         line(question);
         actions.append(button('Punchline!',punchline,'primary'));
-        speak(question,()=>{timer=setTimeout(punchline,pause);});
+        const intro=Math.random()<.22 ? pick(['Oh, I’ve got one! ','Ready? ','Listen to this! ']) : '';
+        speak(intro+question,()=>{timer=setTimeout(punchline,beat());},false,'ask');
       }
     }
     function riddle() {
@@ -194,9 +265,10 @@ const Humor = (() => {
       const remaining=pool.filter(r=>!d.solved.has(r.id));
       current=pick(remaining.length?remaining:pool);
       const {question,hint,answer,id,others}=current;
-      line(question);speak(question);
+      line(question);
+      speak((Math.random()<.4?'Hmm… ':'')+question,null,false,'ask');
       const hintBtn=button('💡 Hint',()=>{
-        bubble.append(el('small',{},hint));hintBtn.disabled=true;speak(hint);
+        bubble.append(el('small',{},hint));hintBtn.disabled=true;speak('Here’s a clue. '+hint,null,false,'think');
       });
       function finish(correct) {
         if(revealed) return;
@@ -208,14 +280,16 @@ const Humor = (() => {
         const result=(correct?'You got it! ':'Answer: ')+answer;
         bubble.append(el('div',{},result));
         actions.replaceChildren(button('Next riddle',next,'primary'));
-        if(!speak(result,correct?laugh:null) && correct) laugh();
+        const spoken=correct?pick(['Ta-da! ','You got it! ','Nice thinking! '])+answer:result;
+        if(!speak(spoken,correct?laugh:null,false,correct?'cheer':'answer') && correct) laugh();
       }
       for(const option of shuffle([answer,...others])) {
         actions.append(button(option,event=>{
           if(option===answer) finish(true);
           else {
             stop();event.currentTarget.disabled=true;
-            status.textContent='Try again, or ask for a hint.';
+            status.textContent=hintBtn.disabled?'Try again!':'Try again, or ask for a hint.';
+            if(!speak(pick(['Oops! Try again.','Hmm… Have another go.']),null,false,'think')) SND.bad();
           }
         },'choice'));
       }
@@ -264,11 +338,14 @@ const Humor = (() => {
       next();
     }
     dialog.append(el('div',{class:'comic-head'},el('h2',{id:'comic-title'},(Pet.state?.name||'Ollie')+' · '+personality),button('Close',close)),
-      tabs,controls,count,stage,status,el('div',{class:'comic-audio'},voiceBtn,replay,mute));
+      tabs,controls,count,stage,status,el('div',{class:'comic-audio'},voiceBtn,replay,mute),settings);
     document.body.append(dialog);
     dialog.addEventListener('cancel',stop);
     dialog.addEventListener('close',()=>{
       stop();dialog.remove();
+      synth?.removeEventListener?.('voiceschanged',refreshVoices);
+      window.removeEventListener('online',refreshVoices);
+      window.removeEventListener('offline',refreshVoices);
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('hashchange',close);
       window.removeEventListener('pagehide',close);

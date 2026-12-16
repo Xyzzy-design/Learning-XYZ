@@ -1,6 +1,6 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v36';
-const FILES = ['./', './index.html', './styles.css?v=36', './humor-library.js?v=36', './humor.js?v=36', './app.js?v=36', './rewards.js?v=33', './backup.js', './subjects/math.js?v=36', './subjects/english.js',
+const CACHE_NAME = 'ollies-learning-shell-v37';
+const FILES = ['./', './index.html', './styles.css?v=37', './humor-library.js?v=36', './humor.js?v=37', './app.js?v=37', './rewards.js?v=33', './backup.js', './subjects/math.js?v=36', './subjects/english.js',
   './subjects/science.js', './subjects/coding.js?v=35', './subjects/puzzles.js', './pet.js?v=36', './money.js', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
   './home-math.svg', './coach.js?v=35', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
