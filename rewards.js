@@ -13,8 +13,27 @@ const Rewards = (() => {
     monday.setDate(monday.getDate() - (monday.getDay()+6)%7);
     return {day:key(now),week:key(monday)};
   }
-  function badges() {
-    return {math:mathChallenges(),coding:CodingSubject.challenges(),jig:PuzzleJig.challenges()};
+  // Older subject bundles may not yet export their badge lists. Defer just
+  // that group's new awards until its provider returns. Never clear paid IDs.
+  const providers = {
+    math: () => typeof mathChallenges === 'function' ? mathChallenges() : null,
+    coding: () => CodingSubject.challenges?.(),
+    jig: () => PuzzleJig.challenges?.()
+  };
+  const unavailable = new Set();
+  function completedBadges(group) {
+    try {
+      const goals = providers[group]();
+      if (!Array.isArray(goals)) throw Error('Missing badge list');
+      const complete = goals.filter(g => typeof g?.name === 'string' && natural(g.goal) &&
+        g.goal > 0 && g.count === g.goal).map(g => g.name);
+      unavailable.delete(group);
+      return complete;
+    } catch (error) {
+      if (!unavailable.has(group)) console.warn('Postponing badge rewards for ' + group, error);
+      unavailable.add(group);
+      return [];
+    }
   }
   function fresh() {
     return {version:1, totals:sources.map(()=>0), spent:0, bonus:0, awards:[], wishes:[],
@@ -41,12 +60,18 @@ const Rewards = (() => {
     localStorage.setItem(KEY,JSON.stringify(next));
     state = next;
   }
-  function blocked() {
-    issue = 'Star records could not be verified. Purchases are paused. Reload this page or restore a saved backup.';
+  function blocked(error) {
+    if (error.name === 'QuotaExceededError') issue = 'This browser is out of storage. Free some space, then open My stars again.';
+    else if (error.name === 'SecurityError') issue = 'Allow this site to save progress, then reopen My stars.';
+    else if (error instanceof SyntaxError || ['Invalid rewards','Unbalanced star records'].includes(error.message))
+      issue = 'The saved star history is incomplete or inconsistent. Purchases are paused. Keep your current data and check your progress backup.';
+    else issue = 'Could not update your stars. Open My stars to retry or reload this page.';
+    console.warn('Star update failed', error.name, error.message);
     $('#storageNote').textContent = issue;
   }
   function sync(purchase, now = new Date()) {
-    if (!ready || issue) return;
+    if (!ready) return;
+    let paid = 0, opening = false;
     try {
       const totals = practiceTotals();
       if (!totals || !Pet.readable) return;
@@ -59,7 +84,8 @@ const Rewards = (() => {
         $('#storageNote').textContent = issue;
         return;
       }
-      let dirty = !stored, paid = 0;
+      opening = !stored;
+      let dirty = opening;
       const add = (kind,label,amount,opening=false) => {
         if (!amount) return;
         dirty = true;
@@ -93,12 +119,12 @@ const Rewards = (() => {
         pay('Daily challenge',3);
         if (++next.days === 4) pay('Weekly challenge',15);
       }
-      for (const [group,goals] of Object.entries(badges())) {
-        for (const goal of goals) {
-          const id = group + '/' + goal.name;
-          if (goal.count === goal.goal && !next.awards.includes(id)) {
+      for (const group of Object.keys(providers)) {
+        for (const name of completedBadges(group)) {
+          const id = group + '/' + name;
+          if (!next.awards.includes(id)) {
             next.awards.push(id);
-            pay(goal.name,10);
+            pay(name,10);
           }
         }
       }
@@ -107,8 +133,16 @@ const Rewards = (() => {
       if (keep.length !== next.wishes.length) { next.wishes = keep; dirty = true; }
       if (dirty) write(next);
       else state = next;
-      if (paid && stored) { toast('🎁 Bonus! +' + paid + ' stars'); SND.badge(); }
-    } catch { blocked(); }
+      if (issue) {
+        if ($('#storageNote').textContent === issue) $('#storageNote').textContent = '';
+        issue = '';
+      }
+    } catch (error) { blocked(error); return; }
+    // A notification failure must never invalidate a successful save.
+    if (paid && !opening) {
+      try { toast('🎁 Bonus! +' + paid + ' stars'); SND.badge(); }
+      catch (error) { console.warn('Bonus notification unavailable',error); }
+    }
   }
   function toggle(id, pin = false) {
     if (issue || !state) return;
@@ -119,7 +153,7 @@ const Rewards = (() => {
       if (pin) next.wishes.unshift(id);
       else if (!saved) next.wishes.push(id);
       write(next);
-    } catch { blocked(); }
+    } catch (error) { blocked(error); }
   }
   function animate(delta) {
     if (!delta || !document.body.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -154,7 +188,7 @@ const Rewards = (() => {
       ...earlier,el('small',{},'The latest 500 entries stay here. Older amounts count toward your totals.'));
   }
   function open() {
-    sync();
+    updateHeader();
     const dialog = el('dialog',{class:'star-wallet','aria-labelledby':'wallet-title'});
     const close = () => dialog.close();
     dialog.addEventListener('close',()=>{
@@ -204,6 +238,7 @@ const Rewards = (() => {
         el('div',{class:'star-goals'},goal('☀️ Today','Earn 10 practice stars.',state.today,10,3),
           goal('📅 This week','Meet the daily goal on 4 days.',state.days,4,15)),
         el('small',{},'Bonuses arrive automatically. Days reset at local midnight and weeks start on Monday.'),
+        unavailable.size ? el('small',{role:'status'},'Some badge rewards are waiting for updated activities. Your stars are still available.') : null,
         el('h3',{},'Badge rewards · '+state.awards.length+' / 12'),
         el('p',{},'Each advanced badge earns 10 bonus stars once. Your first badge in each group unlocks a free pet accessory.'),
         el('div',{class:'star-prizes'},...Pet.prizes().map(item=>el('button',{onclick:()=>go(item.group==='coding'?'coding/trophies':'math/trophies')},
