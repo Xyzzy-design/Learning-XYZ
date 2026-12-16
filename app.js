@@ -18,6 +18,9 @@ function load() {
   s.stars = Number(s.stars) || 0;
   if (!saved || !Object.hasOwn(saved,'petEarned')) s.petEarned = Number.isSafeInteger(s.stars) && s.stars >= 0 ? s.stars : 0;
   else if (!Number.isSafeInteger(s.petEarned) || s.petEarned < 0) {s.petEarned = 0; mathStorageAvailable = false;}
+  for (const key of ['perfectRounds','expertRounds','mixedRounds']) {
+    if (!Number.isSafeInteger(s[key]) || s[key] < 0) s[key] = 0;
+  }
   return s;
 }
 let S = load();
@@ -68,28 +71,106 @@ function modal(children) {
 
 // ---------- sound (generated, no files) ----------
 let actx = null;
-function tone(freqs, dur = 0.12, type = 'sine', gap = 0.1) {
+const voices = new Set();
+function wakeAudio() {
   if (!S.sound) return;
   try {
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    freqs.forEach((f, i) => {
-      const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i * gap;
-      o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended' || actx.state === 'interrupted') actx.resume().catch(() => {});
+  } catch { /* Keep the activities usable without Web Audio. */ }
+}
+document.addEventListener('pointerdown', wakeAudio, true);
+document.addEventListener('keydown', wakeAudio, true);
+function hush() {
+  for (const voice of voices) {
+    voice.gain.gain.setTargetAtTime(0, actx.currentTime, .006);
+    voice.osc.stop(actx.currentTime + .03);
+  }
+  voices.clear();
+}
+function phrase(notes, gap = .08, duration = .25, type = 'sine', volume = .09, bend = 1, delay = 0) {
+  if (!S.sound || document.hidden) return;
+  wakeAudio();
+  if (!actx) return;
+  try {
+    const start = actx.currentTime + delay;
+    notes.forEach((frequency, i) => {
+      const t = start + i * gap, osc = actx.createOscillator(), gain = actx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(frequency,t);
+      osc.frequency.exponentialRampToValueAtTime(frequency * bend,t + duration * .65);
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(volume,t + .009);
+      gain.gain.exponentialRampToValueAtTime(.0001,t + duration);
+      osc.connect(gain).connect(actx.destination);
+      const voice = {osc,gain};
+      voices.add(voice);
+      osc.onended = () => voices.delete(voice);
+      osc.start(t); osc.stop(t + duration + .01);
     });
-  } catch (e) { /* audio not supported */ }
+  } catch { /* Sound is optional. */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+let badgeTimer;
+function fanfare(notes) {
+  hush();
+  phrase(notes,.105,.44,'triangle',.085);
+  phrase([262,392,523],.21,.55,'sine',.06);
+  phrase([1319,1568],.08,.42,'sine',.045,1,.42);
 }
 const SND = {
-  ok: () => tone([660, 880]),
-  bad: () => tone([220, 180], 0.15, 'triangle'),
-  win: () => tone([523, 659, 784, 1047], 0.2, 'sine', 0.12),
-  tick: () => tone([1000], 0.05, 'square'),
-  badge: () => tone([784, 988, 1175], 0.15),
+  ok: (step = 0) => {
+    const root = [523,587,659,784,880][Math.min(4,Math.floor((Number(step) || 0)/2))] || 523;
+    phrase([root,root * 1.5],.07,.24);
+    if (step > 0 && step % 5 === 0) phrase([1047,1319,1568],.06,.22,'sine',.05,1,.15);
+  },
+  code: step => phrase([[330,440,494,587,659,784][step-1] || 440,988],.075,.21,'triangle',.09,1.03),
+  switch: on => phrase([on ? 660 : 440],0,.11,'triangle',.07,on ? 1.2 : .8),
+  place: index => phrase([[392,494,587,659,784][index % 5]],0,.13,'triangle',.065,1.06),
+  hint: () => phrase([587,784],.11,.3,'sine',.06),
+  bad: () => phrase([392,330],.105,.32,'sine',.075,.96),
+  win: () => fanfare([523,659,784,988,1047]),
+  perfect: () => fanfare([659,784,1047,1319,1568]),
+  puzzle: () => fanfare([392,587,784,880,1175]),
+  tick: () => phrase([740],0,.08,'sine',.045,.8),
+  badge: () => {
+    clearTimeout(badgeTimer);
+    badgeTimer = setTimeout(() => phrase([784,1047,1319,1568],.075,.4,'sine',.075),750);
+  },
+  mute: () => { clearTimeout(badgeTimer); hush(); },
+  feed: () => {
+    phrase([330,260,390],.15,.14,'triangle',.12,.42,.32);
+    phrase([784,988],.085,.26,'sine',.075,1.08,.8);
+  },
+  grow: () => fanfare([392,523,659,784,1047,1319]),
+  owl: () => phrase([520,440],.18,.35,'sine',.12,.83),
+  cat: () => phrase([470,710],.12,.32,'triangle',.085,.72),
+  dragon: () => phrase([175,220,330],.1,.32,'triangle',.12,1.65),
+  buy: () => phrase([988,1319,1568],.065,.32,'sine',.085),
+  equip: () => phrase([494,740],.065,.17,'triangle',.1,1.18),
 };
-
+// Derive awards from permanent totals so replaying a round cannot erase them.
+function challenge(name, icon, description, count, goal, detail = '') {
+  return {name,icon,description,detail,count:Math.min(count,goal),goal};
+}
+function advancedPanel(title, goals) {
+  const earned = goals.filter(g => g.count === g.goal).length;
+  return el('section',{class:'advanced-panel'},
+    el('h2',{},title + ' · ' + earned + ' / ' + goals.length),
+    el('div',{class:'advanced-grid'}, ...goals.map(g => {
+      const won = g.count === g.goal;
+      return el('article',{class:'advanced-card' + (won ? ' earned' : '')},
+        el('strong',{},g.icon + ' ' + g.name),el('span',{},g.description),
+        el('progress',{'aria-label':g.name,value:g.count,max:g.goal}),
+        g.detail && !won ? el('small',{},g.detail) : null,
+        el('small',{},(won ? '✓ Earned · ' : '') + g.count + ' / ' + g.goal));
+    })));
+}
+function newAwards(before, after) {
+  const names = after.filter((g,i) => g.count === g.goal && before[i].count < g.goal).map(g => g.icon + ' ' + g.name);
+  if (names.length) SND.badge();
+  return names.length ? 'New badge! ' + names.join(' · ') : '';
+}
 // ---------- confetti ----------
 function confetti() {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -652,7 +733,7 @@ $('#btnTro').addEventListener('click', () => {
   if (subject === 'english' || subject === 'science' || subject === 'coding') navigate(`${subject}/trophies`);
   else openTrophies();
 });
-$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; save(); updateHeader(); SND.ok(); });
+$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; save(); updateHeader(); S.sound ? SND.ok() : SND.mute(); });
 if (typeof EnglishSubject !== 'undefined') EnglishSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,SND,confetti,updateHeader,art:activityArt,
   legacyResults:() => renderMissionResults('english'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (typeof ScienceSubject !== 'undefined') ScienceSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,toast,SND,confetti,fmt,updateHeader,art:activityArt,

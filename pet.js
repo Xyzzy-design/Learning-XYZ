@@ -132,7 +132,7 @@ const Pet = (() => {
           snack = food.icon;
           celebrating = stageIndex(result.growth) !== stageIndex(latest.value.growth);
         }
-        sound('ok');
+        sound(food ? (celebrating ? 'grow' : 'feed') : spending ? 'buy' : latest.value ? 'equip' : result.species);
       });
     } catch {
       notice = 'Safe saving is unavailable. No pet change was confirmed.';
@@ -261,7 +261,7 @@ const Pet = (() => {
       e('section', {class:'pet-home-panel'},
         e('div', {class:'pet-room room-' + index + (snack ? ' pet-eating' : '') + (celebrating ? ' pet-level-up' : '')}, decoration ? e('span', {class:'pet-room-decor', role:'img', 'aria-label':decoration.label}, decoration.icon) : null,
           e('button', {id:'pet-tap', class:`pet-tap pet-stage-${index + 1}${tapped ? ' pet-tapped' : ''}`, type:'button', 'aria-label':`Give ${current.name} a friendly tap`, onclick:() => {
-            notice = `${current.name} is happy to see you!`; tapped = true; sound('ok'); render(); tapped = false; const tap = api.$('#pet-tap'); if (tap) tap.focus();
+            notice = `${current.name} is happy to see you!`; tapped = true; sound(current.species); render(); tapped = false; const tap = api.$('#pet-tap'); if (tap) tap.focus();
           }}, e('span', {class:'pet-portrait'},
             art(image, 'pet-home-art'),
             outfit ? e('span', {class:'pet-room-outfit wear-' + current.equipped.outfit, role:'img','aria-label':outfit.label}, outfit.icon) : null,
