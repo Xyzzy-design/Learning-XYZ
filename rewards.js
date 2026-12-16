@@ -197,7 +197,6 @@ const Rewards = (() => {
       if ($('#pet').classList.contains('active')) Pet.refreshWishes();
     });
     const go = path => {
-      if (activePractice() && !confirm('Leave this activity? Unfinished answers will not be restored.')) return;
       close(); navigate(path);
     };
     dialog.append(el('div',{class:'wallet-title'},el('h2',{id:'wallet-title'},'⭐ My stars'),
@@ -252,6 +251,7 @@ const Rewards = (() => {
     init(){ready=true;sync();},
     sync,open,toggle,unlocked,animate,
     wished:id=>!!state?.wishes.includes(id),
+    get progress(){return state && !issue ? {today:state.today,days:state.days} : null;},
     get target(){return state?.wishes[0];},
     get bonus(){return issue ? null : state?.bonus || 0;},
     get issue(){return issue;}

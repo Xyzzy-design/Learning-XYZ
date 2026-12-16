@@ -333,6 +333,13 @@ const Pet = (() => {
     if (!current || problem) return null;
     return art(portraitId(stageIndex(current.growth)), className);
   }
+  function homeSummary() {
+    if (!current || problem) return '';
+    const index = stageIndex(current.growth), next = stages[index+1];
+    return stages[index].names[current.species] + ' · ' + (next
+      ? (next.growth - current.growth) + ' growth to next stage'
+      : (current.hearts || 0) + ' happiness hearts ♥');
+  }
   function refreshWishes() {
     if (!active || tab !== 'shop') return;
     for (const id of Object.keys({...outfits,...decor})) {
@@ -343,5 +350,5 @@ const Pet = (() => {
       }
     }
   }
-  return {init, handleRoute, cheer, portrait, refreshWishes, shopItem, prizes, get readable(){return !problem;}, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
+  return {init, handleRoute, cheer, portrait, get homeSummary(){return homeSummary();}, refreshWishes, shopItem, prizes, get readable(){return !problem;}, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
 })();

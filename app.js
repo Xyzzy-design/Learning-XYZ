@@ -201,11 +201,10 @@ function navigate(path) {
   if (location.hash === '#' + path) route();
   else location.hash = path;
 }
-function goHome() { navigate('math'); }
+function goHome() { navigate('subjects'); }
 function openTables() { navigate('math/tables'); }
 function openTrophies() { navigate('math/trophies'); }
 function route() {
-  leaveGame();
   document.querySelectorAll('.overlay,.toast').forEach(overlay => overlay.remove());
   let path = location.hash.slice(1) || 'subjects';
   if (path === 'sources') { history.replaceState(null, '', '#references'); path = 'references'; }
@@ -214,6 +213,7 @@ function route() {
     history.replaceState(null, '', '#subjects'); path = 'subjects';
   }
   if (path === 'math/mission') {history.replaceState(null, '', '#math/frac');path = 'math/frac';}
+  if (switchPractice(path)) return;
   updateHeader();
   if (path !== 'pet' && path !== 'pet/shop' && typeof Pet !== 'undefined') Pet.handleRoute(path);
   if (path === 'pet' || path === 'pet/shop') {
@@ -287,68 +287,146 @@ function renderReferences() {
     typeof ScienceSubject !== 'undefined' ? ScienceSubject.landingReferences() : null,
     el('small', {class: 'references-note'}, 'References reviewed October 27, 2026. Progress stays in this browser; it does not sync across devices or transfer automatically to a published site. Starter missions are original enrichment activities, not a complete curriculum or independently validated assessment.'));
 }
-function renderSubjects() {
-  const root = $('#subjectPicker');
-  root.replaceChildren(el('div', {class: 'subject-intro'}, el('div', {},
-    el('div', {class: 'eyebrow'}, 'Grades 3–5 · Explore / Practice / Discover'),
-    el('h1', {}, S.name ? `Where to next, ${S.name}?` : 'Choose your next adventure'),
-    el('p', {}, 'A new question. A little persistence. A discovery that is yours.'))));
-  root.append(renderGreeting());
-  const grid = el('div', {class: 'subject-grid available-subjects'});
-  const comingSoon = el('section', {class: 'coming-soon-section', 'aria-labelledby': 'comingSoonTitle'},
-    el('h2', {id: 'comingSoonTitle'}, 'Coming Soon...'));
-  const previews = el('ul', {class: 'coming-soon-list'});
-  Object.entries(SUBJECTS).forEach(([id, subject]) => {
-    const latest = P.results[id];
-    if (!AVAILABLE_SUBJECTS.includes(id)) {
-      previews.append(el('li', {}, `${subject.icon} ${subject.title}`));
-      return;
+const RECENT_KEY = 'learningPlayground.recent.v1';
+let paused = null;
+function activityName(path) {
+  const [subject,id] = path.split('/');
+  if (subject === 'math' && path === 'math/' + id) {
+    if (id === 'jig') return 'Number Jig';
+    if (id === 'tables') return 'Times Table Explorer';
+    if (Object.hasOwn(GAMES,id)) return GAMES[id].title;
+  }
+  if (subject === 'coding' && Object.hasOwn(CodingSubject.activities,id) &&
+      (path === 'coding/' + id || path === 'coding/' + id + '/play')) return CodingSubject.activities[id].title;
+  return '';
+}
+function rememberPractice(path) {
+  if (!activityName(path)) return;
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(path)); } catch { /* Optional shortcut. */ }
+}
+function recentPractice() {
+  if (paused) return paused.path;
+  try {
+    const path = JSON.parse(localStorage.getItem(RECENT_KEY));
+    return typeof path === 'string' && activityName(path) ? path : '';
+  } catch { return ''; }
+}
+// Keep the current inputs, robot program and question order in the original
+// screen while Home is visible. No round or reward is recreated on return.
+function switchPractice(path) {
+  const round = CodingSubject.round;
+  const unfinished = G && !G.over ? 'math/' + G.key :
+    round && !round.finalized ? 'coding/' + round.family + '/play' : '';
+  if (path === 'subjects') {
+    if (paused) return false;
+    if (unfinished) {
+      stopTimer();
+      const done = G ? G.problems.filter(p=>p.solved).length : round.records.length;
+      const total = G ? G.problems.length : round.tasks.length;
+      paused = {path:unfinished,at:performance.now(),done,total};
+      return false;
     }
-    grid.append(el('button', {class: `subject-tile tile-${id}`, onclick: () => navigate(id)},
-      el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, subject.icon), el('b', {}, subject.title)),
-      el('span', {class: 'subject-copy'}, el('small', {}, subject.tagline), el('span', {class: 'tile-action'}, latest ? 'Keep going →' : 'Start →'))));
-  });
-  grid.append(el('button', {class: 'subject-tile tile-money', onclick: () => navigate('money')},
-    el('span', {class: 'tile-hero'}, el('span', {class: 'tile-emoji', 'aria-hidden': 'true'}, '💰'), el('b', {}, 'Money Management')),
-    el('span', {class: 'subject-copy'}, el('small', {}, 'Track earnings, gifts, and spending. Save toward a goal.'), el('span', {class: 'tile-action'}, 'Start →'))));
-  comingSoon.append(previews);
-  const summary = rewardSummary();
-  root.append(grid, el('button',{type:'button',class:'star-launch',onclick:Rewards.open},
-    '⭐ My stars & rewards',el('span',{id:'star-summary'},summary)), comingSoon, Backup.panel(), el('div', {class: 'row', style: 'justify-content:flex-start;margin-top:24px'},
-    el('a', {href: '#references'}, 'Sources & Learning References')));
+  }
+  if (paused && path === paused.path) {
+    const elapsed = performance.now() - paused.at;
+    paused = null;
+    show(G ? 'game' : 'mission');
+    if (G?.started && G.mode !== 'off') {
+      G.start += elapsed;
+      G.tid = setInterval(tick,200);
+    }
+    updateHeader();
+    focusHeading();
+    return true;
+  }
+  if (unfinished && !confirm('Leave this round? Unfinished answers will be lost.')) {
+    history.replaceState(null,'','#'+(paused?'subjects':unfinished));
+    return true;
+  }
+  paused = null;
+  leaveGame();
+  rememberPractice(path);
+  return false;
+}
+
+function renderGreeting() {
+  const pet = Pet.state;
+  const scene = el('button',{class:'home-scene',type:'button',onclick:()=>navigate('pet')},
+    el('span',{class:'home-sun','aria-hidden':'true'}),
+    el('span',{class:'home-cloud','aria-hidden':'true'}),
+    Pet.portrait('home-buddy') || el('img',{class:'home-buddy',alt:'',src:'pet-owl.svg'}),
+    el('span',{class:'buddy-name'},pet ? 'Visit ' + pet.name + ' →' : 'Choose a pet →'));
+  const copy = el('div',{class:'welcome-copy'},el('h1',{},S.name ? 'Hi, ' + S.name + '!' : 'Welcome!'));
+  if (!S.name) {
+    const input = el('input',{class:'name',maxlength:'20',placeholder:'Your name','aria-label':'Your name',autocomplete:'off'});
+    const status = el('span',{role:'status'});
+    copy.append(el('p',{},"I'm " + (pet?.name || 'Ollie the Owl') + '. What’s your name?'),
+      el('form',{class:'welcome-form',onsubmit:event=>{
+        event.preventDefault();
+        if (!input.value.trim()) { status.textContent='Enter a name to say hello.';input.focus();return; }
+        S.name=input.value.trim();save();SND.ok();renderSubjects();focusHeading();
+      }},input,el('button',{type:'submit'},'Let’s go'),status));
+  } else {
+    const joke = el('p',{role:'status'},pet ? pet.name + ' is ready to practice with you.' : 'What would you like to learn today?');
+    copy.append(joke,...(Pet.homeSummary ? [el('span',{class:'buddy-growth'},Pet.homeSummary)] : []),el('div',{class:'welcome-tools'},
+      el('button',{onclick:()=>{joke.textContent=pickJoke();}},'Tell me a joke'),
+      el('button',{onclick:()=>{S.name='';save();renderSubjects();$('#learnerGreeting input').focus();}},'Change name')));
+  }
+  return el('section',{id:'learnerGreeting',class:'welcome-land'},copy,scene);
 }
 function rewardSummary() {
   const wish = Pet.shopItem(Rewards.target), balance = Pet.availableStars;
-  return wish && balance !== null ? wish.icon+' '+wish.label+' · '+(balance >= wish.price ? 'Ready to buy!' : (wish.price-balance)+' stars to go') : 'Challenges, wishes and history →';
+  return wish && balance !== null ? wish.icon+' '+wish.label+' · '+(balance >= wish.price ? 'Ready to buy!' : (wish.price-balance)+' stars to go') : 'Pick a wish in the pet shop →';
 }
-function renderGreeting() {
-  let bubble;
-  if (!S.name) {
-    const input = el('input', {class:'name',maxlength:'20',placeholder:'Your name','aria-label':'Your name'});
-    const submit = () => {
-      const name = input.value.trim().slice(0,20);
-      if (!name) {toast('Type your name first 🙂');input.focus();return;}
-      S.name = name;save();SND.ok();renderSubjects();focusHeading();
-    };
-    input.addEventListener('keydown', event => {if (event.key === 'Enter') {event.preventDefault();submit();}});
-    const petName = typeof Pet !== 'undefined' && Pet.state ? Pet.state.name : '';
-    bubble = el('div', {class:'bubble'}, petName ? `Hi! I'm ${petName}. What's your name?` : "Hi! I'm Ollie the Owl. What's your name?",
-      el('div', {class:'row'},input,el('button', {class:'btn',style:'background:#43a047',onclick:submit}, "Let's play! 🚀")));
-  } else {
-    const joke = el('div', {style:'margin-top:8px;font-size:17px;color:#6a1b9a',role:'status'});
-    bubble = el('div', {class:'bubble'}, `Hi ${nm()}! Ready to earn some stars today? ⭐`,joke,
-      el('div', {class:'row'},
-        el('button', {class:'btn small',style:'background:#7e57c2',onclick:() => {joke.textContent = pickJoke();}}, '😂 Tell me a joke'),
-        el('button', {class:'btn small',style:'background:#90a4ae',onclick:() => {S.name = '';save();renderSubjects();$('#subjectPicker input.name').focus();}}, '✏️ Change name')));
+function homeGoals() {
+  const goals = Rewards.progress;
+  const item = (title,value,max,bonus) => el('span',{class:'goal-item'},
+    el('span',{},el('strong',{},title),el('span',{},Math.min(value,max)+' / '+max)),
+    el('progress',{value:Math.min(value,max),max,'aria-label':title}),
+    el('small',{},value>=max ? '✓ Earned '+bonus+' bonus stars' : 'Earn '+bonus+' bonus stars'));
+  return el('button',{type:'button',class:'home-goals',onclick:Rewards.open},
+    el('span',{class:'goal-title'},'My stars & rewards',el('span',{'aria-hidden':'true'},'↗')),
+    goals && Pet.availableStars !== null ? [
+      item('Practice stars today',goals.today,10,3), item('Goal days this week',goals.days,4,15)
+    ] : el('span',{},'Check your star balance →'),
+    el('span',{id:'star-summary'},rewardSummary()));
+}
+function renderSubjects() {
+  const root = $('#subjectPicker');
+  const last = recentPractice();
+  const grid = el('div',{class:'home-grid'});
+  const coding = CodingSubject.state;
+  const rounds = totals => Object.values(totals).reduce((n,v)=>n+(Number.isSafeInteger(v)?v:0),0);
+  const progress = (level,done) => 'Level '+level+' · '+rounds(done)+(rounds(done)===1?' round':' rounds')+' finished';
+  const tiles = [
+    ['math','Math','Practice numbers, fractions and puzzles.',progress(S.level,S.done)],
+    ['coding','Computer Science','Build robots, crack codes and spot patterns.',progress(coding.level,coding.done)],
+    ['money','Money Management','Track spending and save for a goal.','Open my money journal']
+  ];
+  for (const [id,title,description,detail] of tiles) {
+    grid.append(el('button',{class:'home-tile subject-tile home-'+id,onclick:()=>navigate(id)},
+      el('span',{class:'home-tile-top'},el('img',{src:'home-'+id+'.svg',width:86,height:76,alt:''}),
+        el('span',{class:'home-arrow','aria-hidden':'true'},'→')),
+      el('strong',{},title),el('span',{},description),el('small',{},detail)));
   }
-  const mascot = Pet.portrait('mascot pet-mascot') || el('div', {class:'mascot','aria-hidden':'true'}, '🦉');
-  return el('section', {id:'learnerGreeting',class:'card hello','aria-label':'Your playground profile'}, mascot, bubble);
+  const recent = last ? el('button',{id:'continuePractice',onclick:()=>navigate(last)},
+    el('span',{},el('small',{},paused?'Paused in this tab · '+paused.done+' / '+paused.total+' complete':'Last activity'),el('strong',{},activityName(last))),
+    el('b',{},paused?'Resume →':last==='math/jig'?'Open puzzle →':last==='math/tables'?'Explore →':'New round →')) : null;
+  root.replaceChildren(el('div',{class:'home-overview'},renderGreeting(),homeGoals()),...(recent ? [recent] : []),
+    el('h2',{},'Choose an activity'),grid,
+    el('div',{class:'home-foot'},
+      el('span',{},'Coming soon · '+Object.keys(SUBJECTS).filter(id=>!AVAILABLE_SUBJECTS.includes(id)).map(id=>SUBJECTS[id].title).join(' · ')),
+      el('a',{href:'#references'},'Learning references')),
+    Backup.panel());
 }
 let lastBalance = null;
 function updateHeader(purchase) {
   Rewards.sync(typeof purchase === 'string' ? purchase : undefined);
   const path = location.hash.slice(1);
   const money = path === 'money';
+  $('#logo').setAttribute('aria-current',String(!path || path==='subjects'));
+  $('#btnPet').setAttribute('aria-current',String(path==='pet' || path==='pet/shop'));
+  $('#btnTro').setAttribute('aria-current',String(path.endsWith('/trophies')));
   const science = path === 'science' || path.startsWith('science/');
   const english = path === 'english' || path.startsWith('english/');
   const coding = path === 'coding' || path.startsWith('coding/');
@@ -364,7 +442,7 @@ function updateHeader(purchase) {
   $('#btnTro').setAttribute('aria-label', coding ? 'Computer Science records' : english ? 'English trophies' : science ? 'Science trophies' : 'Math trophies');
 }
 function backBar(title, color) {
-  return el('div', {class: 'bar'}, el('button', {class: 'btn small', onclick: goHome}, '🏠 Home'), el('h1', {style: `color:${color}`}, title));
+  return el('div', {class: 'bar'}, el('button', {class: 'btn small', onclick: () => navigate('math')}, '← Math'), el('h1', {style: `color:${color}`}, title));
 }
 
 const SUBJECTS = {
@@ -424,7 +502,7 @@ function petCheer(message) {
   return typeof Pet !== 'undefined' ? Pet.cheer(message) : null;
 }
 function subjectBackBar(title) {
-  return el('div', {class: 'bar'}, el('button', {class: 'btn small', onclick: () => navigate('subjects')}, '← Subjects'), el('h1', {}, title));
+  return el('div', {class: 'bar'}, el('button', {class: 'btn small', onclick: () => navigate('subjects')}, '← Home'), el('h1', {}, title));
 }
 function activityArt() {
   return el('img', {class:'activity-art',src:'activity-adventure.svg',alt:'',width:'720',height:'200'});
@@ -739,14 +817,7 @@ function renderMissionResults(id) {
 
 // ---------- boot ----------
 $('#logo').addEventListener('click', () => navigate('subjects'));
-function activePractice() {
-  return (G && !G.over) || M || (typeof EnglishSubject !== 'undefined' && EnglishSubject.round) ||
-    (typeof ScienceSubject !== 'undefined' && ScienceSubject.round) || (typeof CodingSubject !== 'undefined' && CodingSubject.round);
-}
-$('#btnPet').addEventListener('click', () => {
-  if (activePractice() && !confirm('Leave this activity for your pet? Unfinished answers will not be restored.')) return;
-  navigate('pet');
-});
+$('#btnPet').addEventListener('click', () => navigate('pet'));
 $('#btnTro').addEventListener('click', () => {
   const subject = location.hash.slice(1).split('/')[0];
   if (subject === 'english' || subject === 'science' || subject === 'coding') navigate(`${subject}/trophies`);
@@ -768,6 +839,22 @@ $('#hdrStars').addEventListener('click', Rewards.open);
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);
+function refreshHomeGoals() {
+  const panel = $('#subjectPicker.active .home-goals');
+  if (!panel) return;
+  updateHeader();
+  const focused = document.activeElement === panel;
+  const replacement = homeGoals();
+  panel.replaceWith(replacement);
+  if (focused) replacement.focus({preventScroll:true});
+}
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refreshHomeGoals(); });
+function scheduleGoalReset() {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  setTimeout(()=>{ refreshHomeGoals(); scheduleGoalReset(); },midnight-now+250);
+}
+scheduleGoalReset();
 route();
 function showUpdateBanner(worker) {
   if (document.getElementById('updateBanner')) return;

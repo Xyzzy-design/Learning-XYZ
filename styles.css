@@ -514,3 +514,123 @@ button{touch-action:manipulation}
 .star-wishes article{flex-wrap:wrap}
 .star-wishes article div{min-width:min(165px,100%)}
 .star-wishes article:first-of-type{background:#fff6db}
+
+/* Shared navigation and learning dashboard */
+body{font-family:ui-rounded,"Avenir Next","Trebuchet MS",system-ui,sans-serif;background:#f6f8f3;color:#203f40}
+header{padding-inline:max(16px,calc((100vw - 1060px)/2));box-shadow:none;border-bottom:1px solid #dbe6df;gap:10px;flex-wrap:wrap}
+header button.logo,header .iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:46px;font:inherit;font-size:16px;font-weight:750;color:#224947;border-radius:15px;background:#edf4f1;border:0;width:auto;padding:0 13px;flex:0 0 auto}
+header .iconbtn{font-size:21px}
+header .iconbtn span{font-size:15px}
+header button[aria-current=true]{background:#136356;color:white}
+.home-brand{font-size:21px;color:#135d51;letter-spacing:-.6px;margin-left:6px}
+header #hdrStars{min-height:46px;font-size:16px}
+header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{outline:3px solid #2468b8;outline-offset:3px}
+#subjectPicker{padding:4px 0 20px}
+.home-overview{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(282px,1fr);gap:18px}
+#learnerGreeting.welcome-land{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:1.25fr 1fr;align-items:center;margin:0;border-radius:26px;background:linear-gradient(117deg,#e1f6ec 15%,#c3eaf1);padding:28px 22px 30px 30px;min-height:275px}
+.welcome-land:before,.welcome-land:after{content:"";position:absolute;z-index:-1;bottom:-88px;right:-30%;width:100%;height:185px;border-radius:50%;background:#90cfaa;transform:rotate(-9deg)}
+.welcome-land:after{bottom:-128px;right:22%;width:120%;background:#b9e3ae;transform:rotate(5deg)}
+.welcome-copy{z-index:1;min-width:0;overflow-wrap:anywhere}
+.welcome-copy h1{font-size:clamp(30px,4.2vw,48px);letter-spacing:-1.4px;line-height:1.08;color:#143f39;margin:0}
+.welcome-copy p{font-size:18px;line-height:1.42;max-width:30ch;margin:13px 0 20px}
+.welcome-tools,.welcome-form{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.welcome-tools button,.welcome-form button{min-height:44px;border:0;background:#125e53;border-radius:14px;color:white;font:inherit;font-size:15px;padding:10px 14px;font-weight:bold;cursor:pointer}
+.welcome-tools button+button{background:#ffffffcc;color:#16584e}
+.welcome-form input.name{width:130px;flex:1;min-width:110px;font-size:16px;border:2px solid #69aa99;border-radius:12px;padding:10px}
+.welcome-form span:empty{display:none}
+.home-scene{display:grid;justify-items:center;align-items:end;align-self:stretch;align-content:end;position:relative;min-width:0;border:0;cursor:pointer;border-radius:20px;background:none;color:#16483d;font:inherit}
+.home-buddy{position:relative;width:min(94%,170px);height:auto;filter:drop-shadow(0 6px 3px #1f5d451e);transition:transform .25s}
+.home-scene:hover .home-buddy{transform:translateY(-5px) rotate(4deg)}
+.buddy-name{position:relative;background:#fff;border-radius:24px;padding:9px 15px;font-size:15px;font-weight:bold;max-width:100%;overflow-wrap:anywhere;box-shadow:0 3px 0 #15594126}
+.home-sun,.home-cloud{position:absolute;right:4%;top:0;width:53px;height:53px;border-radius:50%;background:#ffcf68;box-shadow:0 0 0 9px #fff6c278}
+.home-cloud{left:2%;top:16%;background:white;width:70px;height:17px;border-radius:30px;box-shadow:none}
+.home-cloud:before,.home-cloud:after{content:"";position:absolute;width:33px;height:33px;bottom:0;left:12px;border-radius:50%;background:white}
+.home-cloud:after{left:35px;width:24px;height:24px}
+.home-goals,#continuePractice,.home-grid .home-tile{cursor:pointer;text-align:left;font:inherit;color:#193e3f;border:1px solid #d9e3dd;background:#fff;border-radius:23px;box-shadow:0 3px 0 #194b3910}
+.home-goals{display:grid;gap:12px;min-width:0;padding:19px 22px}
+.goal-title,.goal-item>span,#continuePractice,.home-tile-top,.home-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.goal-title{font-size:20px;font-weight:800}
+.goal-item{display:grid;gap:5px;font-size:15px}
+.goal-item progress{width:100%;height:10px;border:0;border-radius:20px;overflow:hidden;appearance:none;accent-color:#1d937d;background:#e3eee9}
+.goal-item progress::-webkit-progress-bar{background:#e3eee9}
+.goal-item progress::-webkit-progress-value{background:#1d937d;border-radius:15px}
+.goal-item:nth-child(3) progress::-webkit-progress-value{background:#7960bd}
+.goal-item small,.home-foot{color:#536967;font-size:14px}
+#star-summary{font-size:14px;font-weight:700;padding:10px;background:#fff4d7;color:#734d13;border-radius:12px}
+#continuePractice{margin-top:17px;width:100%;padding:14px 22px;border-color:#c7dbd4}
+#continuePractice strong,#continuePractice small{display:block}
+#continuePractice strong{font-size:19px}
+#continuePractice small{color:#47645e}
+#continuePractice b{padding:12px 17px;border-radius:15px;background:#145e53;color:white;white-space:nowrap}
+#subjectPicker h2{font-size:25px;letter-spacing:-.6px;margin:24px 0 14px}
+.home-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.home-grid .home-tile{--paper:#def3e9;--tone:#12634d;display:flex;flex-direction:column;gap:7px;padding:16px 20px 20px;background:var(--paper);color:var(--tone);border-color:transparent}
+.home-grid .home-coding{--paper:#ece8fb;--tone:#49388a}
+.home-grid .home-money{--paper:#ffeed5;--tone:#814615}
+.home-tile-top{margin-bottom:2px}
+.home-arrow{align-self:flex-start;display:grid;place-items:center;width:40px;height:40px;background:#ffffffbd;border-radius:50%;font-size:23px}
+.home-tile strong{font-size:clamp(19px,2.2vw,24px);letter-spacing:-.5px;line-height:1.12}
+.home-tile>span:not(.home-tile-top){font-size:16px;line-height:1.36;margin-bottom:7px}
+.home-tile small{margin-top:auto;padding-top:11px;border-top:1px solid #18372622;font-size:14px;font-weight:bold}
+.home-foot{margin:18px 2px 0;flex-wrap:wrap;line-height:1.6}
+.home-foot a{color:#145e53;font-weight:bold;padding:10px 0}
+#subjectPicker .backup-panel{margin-top:12px;border:1px solid #dae5de;background:#fff}
+#subjectPicker .backup-panel button,.bar .btn.small{min-height:44px}
+@media(max-width:890px){
+ .home-brand{display:none}
+ #learnerGreeting.welcome-land{padding:22px 15px 22px 21px;grid-template-columns:1.3fr 1fr}
+ .home-grid .home-tile{padding:14px}
+ .home-grid,.home-overview{gap:12px}
+ .home-goals{padding:16px}
+}
+@media(max-width:730px){
+ .home-overview{grid-template-columns:1fr}
+ #learnerGreeting.welcome-land{min-height:205px;grid-template-columns:1.5fr 1fr}
+ .home-buddy{max-width:126px}
+ .home-goals{grid-template-columns:1fr 1fr;gap:12px 20px}
+ .goal-title,#star-summary{grid-column:1/-1}
+ .home-grid{grid-template-columns:1fr}
+ .home-grid .home-tile{display:grid;grid-template-columns:78px 1fr 34px;gap:6px 12px;align-items:center}
+ .home-tile-top{display:contents}
+ .home-tile-top img{grid-column:1;grid-row:1/4;width:100%}
+ .home-arrow{grid-column:3;grid-row:1/4;align-self:center;width:34px;height:34px}
+ .home-tile>strong,.home-tile>span:not(.home-tile-top),.home-tile small{grid-column:2}
+ .home-tile small{border:none;padding:0}
+ .home-tile>span:not(.home-tile-top){font-size:14px;margin:0}
+ header .iconbtn span{display:none}
+}
+@media(max-width:540px){
+ header{gap:5px;padding-inline:10px}
+ header button.logo,header .iconbtn{padding:0;min-width:44px;min-height:44px;border-radius:13px}
+ header button.logo span{display:none}
+ header #hdrStars{font-size:14px;min-height:44px;padding:4px 8px;flex:1}
+ #learnerGreeting.welcome-land{padding:18px 12px;grid-template-columns:1.4fr 1fr}
+ .welcome-copy p{font-size:15px;margin:8px 0 12px}
+ .welcome-tools button,.welcome-form button{font-size:14px;padding:8px 10px}
+ .home-scene{padding:0}
+ .buddy-name{font-size:13px;padding:7px 9px}
+ .home-sun{width:32px;height:32px}
+ .home-cloud{transform:scale(.65);left:-12%}
+ .goal-item>span{align-items:flex-start;flex-direction:column;gap:4px;font-size:14px}
+ .goal-item{align-content:start}
+ .goal-item small{font-size:12px}
+ .home-goals{padding:13px;gap:12px}
+ #continuePractice{padding:12px}
+ #continuePractice strong{font-size:16px}
+ #continuePractice b{padding:11px;font-size:14px}
+ .home-grid .home-tile{grid-template-columns:55px 1fr 28px;gap:4px 8px;padding:12px}
+ .home-arrow{width:28px;height:28px}
+}
+
+.buddy-growth{display:block;margin:-8px 0 14px;color:#145649;font-weight:700;font-size:14px}
+@media(max-width:440px){
+ .home-grid .home-tile{grid-template-columns:50px minmax(0,1fr) 27px}
+ .home-tile strong{font-size:17px}
+ .home-buddy{max-width:100%}
+ .goal-item{grid-template-rows:1fr auto auto}
+ .home-goals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .goal-item>span{justify-content:space-between}
+ .buddy-growth{font-size:13px;margin:0 0 10px}
+ .welcome-form input.name{width:100%;min-width:0;flex:1 1 100%}
+ #continuePractice{align-items:flex-start;flex-direction:column}
+}

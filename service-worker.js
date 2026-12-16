@@ -1,8 +1,8 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v32';
-const FILES = ['./', './index.html', './styles.css', './app.js', './rewards.js?v=32', './backup.js', './subjects/math.js?v=32', './subjects/english.js',
-  './subjects/science.js', './subjects/coding.js?v=32', './subjects/puzzles.js', './pet.js', './money.js', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
-  './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'ollies-learning-shell-v33';
+const FILES = ['./', './index.html', './styles.css?v=33', './app.js?v=33', './rewards.js?v=33', './backup.js', './subjects/math.js?v=32', './subjects/english.js',
+  './subjects/science.js', './subjects/coding.js?v=32', './subjects/puzzles.js', './pet.js?v=33', './money.js', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
+  './home-math.svg', './home-coding.svg', './home-money.svg', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
 
 self.addEventListener('install', event => {
