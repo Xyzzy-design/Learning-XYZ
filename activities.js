@@ -23,12 +23,12 @@ const Activities=(()=>{
     cipher:['🔐','Digital life','3445','Shift every letter the same distance. Wrap around after Z. Reverse the shift to decode. Use this for puzzles only.','With a forward shift of one, ZOO becomes APP.']
   };
   const extra={
-    add:['Sums to 20','Sums to 100','Three digits with regrouping','Four digits with carries'],
-    sub:['Within 20','Within 100','Three digits with regrouping','Four digits with trades'],
+    add:['Add to 20','Add to 100','Regroup to add three digits','Add four-digit numbers'],
+    sub:['Subtract within 20','Subtract within 100','Regroup to subtract three digits','Subtract four-digit numbers'],
     mul:['Facts through 5','Multiply by one digit','Two-digit factors','Three digits by two digits'],
     div:['Divide by 1–5','Divide by 2–10','One-digit divisors and remainders','Two-digit divisors and remainders'],
-    frac:['Count shaded parts','Equivalent fractions, sums and differences','Related denominators','Unlike denominators'],
-    mix:['Small numbers','Basic facts','Three digits and missing values','Multi-digit calculations'],
+    frac:['Count shaded parts','Equivalent fractions, sums and differences','Work with related denominators','Find a common denominator'],
+    mix:['Try all four operations','Mix basic math facts','Find missing values','Solve multi-digit problems'],
     ...CodingLab.levels,
     robot:['Plan short routes','Repeat a group of moves','Navigate with a sensor','Count gems with a variable'],
     patterns:['Follow a sequence','Find a wrong step','Predict a rule','Test different inputs'],
@@ -36,7 +36,7 @@ const Activities=(()=>{
     digital:['Protect personal information','Explore devices and information','Check claims and examples','Evaluate sources and privacy'],
     sorting:['Compare totals','Rank increases','Total three scores','Break ties alphabetically'],
     cipher:['Shift a letter','Shift a word','Use larger shifts','Wrap around the alphabet'],
-    bits:['Light up four bits','Combine four bits','Use five switches','Use six switches'],
+    bits:['Make numbers with four lights','Combine four bits','Build five-bit numbers','Build six-bit numbers'],
     ...MathLab.levels,
     jig:['5 × 5','6 × 6','7 × 7','8 × 8']
   };
@@ -49,9 +49,61 @@ const Activities=(()=>{
     try {const v=JSON.parse(AppStore.getItem(key));if(v && typeof v==='object'&&!Array.isArray(v))return v;}catch{}
     return {};
   }
-  function put(k,v){
-    try {AppStore.setItem(key,JSON.stringify({...read(),[k]:v}));}
-    catch {alert('This preference could not be saved. Check device storage.');}
+  // A missing setting in an older backup means the original visible guidance.
+  function initializePreferences(){
+    try{
+      for(let i=0;i<AppStore.length;i++){
+        if(/^(learningPlayground|mathPlayground)\./.test(AppStore.key(i)))return;
+      }
+      AppStore.setItem(key,JSON.stringify({showGrades:false}));
+    }catch{ /* Storage may be disabled. Keep the original display. */ }
+  }
+  function update(changes){
+    try{AppStore.setItem(key,JSON.stringify({...read(),...changes}));return true;}
+    catch{alert('This preference could not be saved. Check device storage.');return false;}
+  }
+  function put(k,v){return update({[k]:v});}
+  const showGrades=()=>read().showGrades!==false;
+  function labeled(node,id,l,before,after=''){
+    const refresh=()=>{node.textContent=before+(showGrades()?' · '+grade(id,l):'')+after;};
+    refresh();
+    node.dataset.guidance='';node.addEventListener('guidancechange',refresh);
+    return node;
+  }
+  function preferences(){
+    const control=btn('',()=>{
+      if(put('showGrades',!showGrades())){
+        sync();
+        document.querySelectorAll('[data-guidance]').forEach(node=>node.dispatchEvent(new Event('guidancechange')));
+      }
+    },'switch55');
+    function sync(){
+      const on=showGrades();
+      control.setAttribute('aria-checked',String(on));
+      control.replaceChildren('Show grade-level guidance',el('span',{'aria-hidden':'true'},on?'On':'Off'));
+    }
+    control.setAttribute('role','switch');control.setAttribute('aria-describedby','gradeNote55');sync();
+    return el('section',{class:'prefs55'},el('h3',{},'Learning preferences'),control,
+      el('small',{id:'gradeNote55'},'Show suggested grades and filters in Math and Computer Science. Schools may teach skills at different times. All levels stay open.'));
+  }
+  function favorite(id,changed=()=>{}){
+    const button=btn('',()=>{
+      const next=read()['fav-'+id]!==true;
+      if(!put('fav-'+id,next))return;
+      sync();changed();
+      status.textContent=next?'Added to Favorites':'Removed from Favorites';
+      clearTimeout(timer);timer=setTimeout(()=>{status.textContent='';},1800);
+    },'fav55');
+    let timer;
+    const status=el('span',{role:'status',class:'notice55'});
+    function sync(){
+      const on=read()['fav-'+id]===true;
+      button.setAttribute('aria-pressed',String(on));
+      button.setAttribute('aria-label','Favorite '+title(id));
+      button.replaceChildren(el('span',{'aria-hidden':'true'},on?'♥':'♡'),on?' Favorited':' Favorite');
+    }
+    sync();
+    return el('span',{class:'favwrap55'},button,status);
   }
   function level(id){
     const l=read()['level-'+id];
@@ -72,20 +124,24 @@ const Activities=(()=>{
     const amount=SmartStars.quote(id,l).split(' · ')[0];
     return /[0-9]/.test(amount)?amount+' est. per round':amount;
   }
-  function choose(id){
+  function choose(id,changed){
     if(!graded(id))return launch(id);
-    const d=dialog(title(id)),target=Coach.names[id]?Coach.stats(id).target:level(id);
+    const d=dialog(title(id)),stats=Coach.names[id]?Coach.stats(id):null;
     const start=l=>{remember(id,l);d.close();launch(id);};
-    d.append(el('div',{class:'head51'},el('h2',{},rows[id][0]+' '+title(id)),btn('Close',()=>d.close())),
-      el('p',{},'Grades are a guide. Choose any challenge.'),
+    d.append(el('div',{class:'head51'},el('h2',{},rows[id][0]+' '+title(id)),favorite(id,changed),btn('Close',()=>d.close())),
+      el('p',{},showGrades()?'Grades are approximate. Choose any level.':'Choose any level. You can change it as you learn.'),
       ...names.map((name,i)=>{
         const l=i+1,b=btn('',()=>start(l),'pick51');
         b.setAttribute('aria-pressed',String(l===level(id)));
-        b.append(el('strong',{},'Level '+l+' · '+name),el('small',{},grade(id,l)+(mastery(id).includes(l)?' · ✓ Mastered':'')+(target===l&&Coach.names[id]?' · Coach pick':'')),
-          el('span',{},extra[id][i]),el('small',{},estimate(id,l)));
+        const notes=[];
+        if(showGrades())notes.push(grade(id,l));
+        if(mastery(id).includes(l))notes.push('✓ Mastered');
+        if(stats?.target===l)notes.push(stats.status==='Needs practice'?'Recommended practice':stats.status==='Mastered'&&l>stats.level?'Ready for a challenge':'Recommended for you');
+        b.append(el('strong',{},'Level '+l+' · '+name),el('span',{},extra[id][i]),
+          notes.length?el('small',{class:'note55'},notes.join(' · ')):null,el('small',{},estimate(id,l)));
         return b;
       }),el('div',{class:'head51'},btn('How to play',()=>{d.close();Guide.open(id);}),btn('Continue · Level '+level(id),()=>start(level(id)),'go51')));
-    d.append(btn('🌟 Level 4 enrichment',()=>{d.close();Guide.open(id,true);}));
+    d.append(el('div',{class:'head51'},Guide.hasTutorial(id)?btn('Show me how',()=>{d.close();Guide.open(id,false,true);}):null,btn('🌟 Level 4 enrichment',()=>{d.close();Guide.open(id,true);})));
     d.showModal();
   }
   const views={};
@@ -94,50 +150,92 @@ const Activities=(()=>{
     const view=views[subject]??={tab:'For you',grade:''};
     const box=el('div',{class:'activity-hub shelf51 '+(math?'math-hub':'coding-page')});
     root.replaceChildren(box);
+    const removed=new Set();
+    let editing=false;
+    function resetEdit(){editing=false;removed.clear();}
+    box.dataset.guidance='';
+    box.addEventListener('guidancechange',()=>{view.grade='';resetEdit();paint();});
     function paint(){
       const prefs=read(),fav=id=>prefs['fav-'+id]===true;
+      const guidance=prefs.showGrades!==false;
+      if(!guidance&&view.grade!=='Enrichment')view.grade='';
       const ranked=Coach.rank(ids.filter(id=>Coach.names[id]));
       const last=ids.includes(prefs[subject])?prefs[subject]:ranked[0].id;
       const l=level(last);
       const bar=el('div',{class:'bar'},el('h1',{},math?'Math':'Computer Science'));
       bar.append(btn('My plan',()=>navigate('learn')),btn('Records',()=>navigate(subject+'/trophies')));
       const hero=el('div',{class:'hero51'},el('div',{},el('small',{},prefs[subject]?'Continue learning':'Start here'),
-        el('h2',{},rows[last][0]+' '+title(last)),el('span',{},graded(last)?'Level '+l+' · '+names[l-1]+' · '+grade(last,l):'Explore at your pace')),
+        el('h2',{},rows[last][0]+' '+title(last)),el('span',{},graded(last)?'Level '+l+' · '+names[l-1]+(guidance?' · '+grade(last,l):''):'Explore at your pace')),
         btn('Continue →',()=>launch(last),'go51'));
       const tabs=el('div',{class:'tabs51'});
       for(const t of ['For you','All','Favorites',...new Set(ids.map(i=>rows[i][1]))]){
-        const b=btn(t,()=>{view.tab=t;view.grade='';paint();});
+        const b=btn(t,()=>{resetEdit();view.tab=t;view.grade='';paint();});
         b.setAttribute('aria-pressed',String(t===view.tab));tabs.append(b);
       }
       const filter=el('select',{'aria-label':'Filter by grade',onchange:e=>{
-        view.grade=e.target.value;if(view.tab==='For you')view.tab='All';paint();
+        resetEdit();view.grade=e.target.value;if(view.tab==='For you')view.tab='All';paint();
       }},...['','3','4','5','Enrichment'].map(g=>el('option',{value:g},g==='Enrichment'?g:g?'Grade '+g:'All grades')));
-      filter.value=view.grade;tabs.append(filter);
+      filter.value=view.grade;
+      if(guidance)tabs.append(filter);
+      else{
+        const stretch=btn('🌟 Enrichment',()=>{
+          resetEdit();view.grade=view.grade?'':'Enrichment';if(view.tab==='For you')view.tab='All';paint();
+        });
+        stretch.setAttribute('aria-pressed',String(view.grade==='Enrichment'));tabs.append(stretch);
+      }
       box.replaceChildren(bar,hero,tabs);
       if(!math)box.append(el('div',{class:'tools54 create54'},el('strong',{},'Create'),
         btn('🎨 Pixel Studio',()=>Studio.open('pixel')),btn('🧱 Code Playground',()=>Studio.open('code')),btn('📁 My Projects',()=>Studio.open())));
       function section(label,list){
         const grid=el('div',{class:'cards51'});
-        box.append(el('h2',{},label),grid);
-        if(!list.length)box.append(el('p',{},view.grade?'Try another grade or choose All grades.':'Tap a heart on any activity to keep it here.'));
+        const heading=el('div',{class:'head51'},el('h2',{},label));
+        box.append(heading,grid);
+        const managing=view.tab==='Favorites';
+        if(managing&&list.length){
+          if(editing){
+            const done=btn('Done',()=>{
+              if(removed.size&&!update(Object.fromEntries([...removed].map(id=>['fav-'+id,false]))))return;
+              const count=removed.size;resetEdit();paint();
+              if(count)box.querySelector('.feedback55').textContent='Removed '+count+' from Favorites.';
+            },'go51');
+            heading.append(btn('Cancel',()=>{resetEdit();paint();}),done);
+            box.insertBefore(el('small',{},'Tap activities to remove them. Tap again to keep them.'),grid);
+          }else heading.append(btn('Edit Favorites',()=>{editing=true;paint();}));
+        }
+        const feedback=el('span',{class:'feedback55',role:'status'},editing?'0 selected for removal':'');
+        if(managing)box.insertBefore(feedback,grid);
+        if(!list.length)grid.append(el('p',{class:'empty55'},view.grade?'No matches. Clear the filter to see more activities.':
+          'Open an activity and tap ♡ Favorite to keep it here.'));
         for(const id of list){
-          const [icon,,grades]=rows[id],m=mastery(id),n=level(id);
-          const heart=btn(fav(id)?'♥':'♡',()=>{put('fav-'+id,!fav(id));paint();},'heart51');
-          heart.setAttribute('aria-label','Favorite '+title(id));heart.setAttribute('aria-pressed',String(fav(id)));
-          const play=btn('',()=>view.grade==='Enrichment'?Guide.open(id,true):choose(id),'play51');
+          const [icon,,grades]=rows[id],m=mastery(id);
+          const n=view.grade&&view.grade!=='Enrichment'?grades.indexOf(view.grade)+1:level(id);
+          const play=btn('',()=>{
+            if(editing){
+              if(removed.has(id))removed.delete(id);else removed.add(id);
+              play.setAttribute('aria-pressed',String(removed.has(id)));
+              flag.textContent=removed.has(id)?'✓ Remove':'Keep';
+              feedback.textContent=removed.size+' selected for removal';
+            }else if(view.grade==='Enrichment')Guide.open(id,true);
+            else choose(id,paint);
+          },'play51');
+          const flag=el('small',{class:'mark55'},'Keep');
+          const skill=graded(id)?extra[id][n-1]:id==='jig'?'Fill a number puzzle':'Explore multiplication facts';
           play.append(el('span',{'aria-hidden':'true'},icon),el('strong',{},title(id)),
-            el('small',{},graded(id)?'Level '+n+' · '+grade(id,n):id==='jig'?'Number puzzle':'Explore facts'));
-          if(Coach.names[id])play.append(el('span',{class:'dots51','aria-label':'Mastered levels '+(m.join(', ')||'none')},
-            ...names.map((_,i)=>el('i',{class:m.includes(i+1)?'done':''})),m.length===4?'🏆':null));
-          if(graded(id)&&view.grade!=='Enrichment')play.append(el('small',{class:'star-rate'},estimate(id,n)));
-          if(view.grade==='Enrichment')play.append(el('small',{},'🌟 Stretch question'));
-          else if(view.grade && grades[n-1]!==view.grade&&graded(id))play.append(el('small',{},'Grade '+view.grade+' at L'+(grades.indexOf(view.grade)+1)));
-          grid.append(el('article',{'data-id':id},play,heart));
+            el('small',{},view.grade==='Enrichment'?'🌟 Stretch question':skill));
+          if(editing){
+            play.classList.add('editing55');play.setAttribute('aria-pressed','false');
+            play.setAttribute('aria-label','Remove '+title(id)+' from Favorites');play.append(flag);
+          }else{
+            if(Coach.names[id])play.append(el('span',{class:'dots51','aria-label':'Mastered levels '+(m.join(', ')||'none')},
+              ...names.map((_,i)=>el('i',{class:m.includes(i+1)?'done':''})),m.length===4?'🏆':null));
+            if(view.grade&&view.grade!=='Enrichment'&&graded(id))play.append(el('small',{},'Grade '+view.grade+' · Level '+n));
+          }
+          grid.append(el('article',{'data-id':id},play));
         }
       }
       if(view.tab==='For you'){
         const pick=ranked[0];
-        box.append(el('div',{class:'coach51'},el('strong',{},'🦉 '+title(pick.id)+' · Level '+pick.target),
+        box.append(el('div',{class:'coach51'},el('strong',{},'🦉 '+(pick.pending?'Review next':pick.status==='New'?'New skill':pick.status==='Needs practice'?'Needs practice':'Recommended')+' · '+title(pick.id)+' · Level '+pick.target),
           btn('Practice 5',()=>navigate('learn/skill/'+pick.id+'/'+pick.target)),Coach.pending?Coach.reviewLink():null));
         section('Try next',ranked.filter(s=>s.id!==last).slice(0,3).map(s=>s.id));
         if(ids.some(fav))section('Your favorites',ids.filter(fav).slice(0,6));
@@ -147,5 +245,5 @@ const Activities=(()=>{
     }
     paint();
   }
-  return {rows,group,grade,title,level,remember,read,put,dialog,btn,hub};
+  return {initializePreferences,showGrades,preferences,labeled,favorite,rows,group,grade,title,level,remember,read,put,dialog,btn,hub};
 })();

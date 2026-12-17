@@ -495,7 +495,7 @@ const CodingSubject = (() => {
     root.replaceChildren(wrap);
     wrap.append(heading(activities[current.family].title),el('div', {class:'mission-status'},
       el('div', {class:'cs-stars',role:'img','aria-label':`${state.stars} Computer Science stars earned`},`⭐ ${state.stars}`),
-      el('span', {},`Challenge ${current.index + 1} of ${current.tasks.length} · Level ${current.level} · ${Activities.grade(current.family,current.level)} · Untimed`),
+      Activities.labeled(el('span'),current.family,current.level,`Challenge ${current.index + 1} of ${current.tasks.length} · Level ${current.level}`,' · Untimed'),
       el('progress', {id:'codingProgress',max:String(current.tasks.length),value:String(current.records.length),'aria-label':'Challenges completed'})),
       el('ol', {class:'cs-trail',id:'codingTrail','aria-label':'Challenge trail'},...trailNodes(current)),
       buddy('codingBuddy','Let’s debug! Read the clues, then build your answer.'));

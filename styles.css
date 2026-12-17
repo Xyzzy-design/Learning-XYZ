@@ -1100,9 +1100,6 @@ header #btnHelp{color:#126659;background:#def4ee;font-weight:900}
 .cards51 .play51{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:15px;font-size:17px;border-radius:20px;overflow-wrap:anywhere;box-shadow:0 3px 0 #173b3609}
 .play51>span:first-child{display:grid;place-items:center;font-size:27px;background:var(--wash);width:48px;height:48px;border-radius:15px}
 .play51 small{font-weight:500;color:#405a5c;font-size:14px}
-.play51 .star-rate{font-size:13px;margin-top:auto;color:#735018}
-.cards51 .heart51{position:absolute;top:6px;right:6px;font:26px sans-serif;width:44px;background:none;border:0;color:#94415d;padding:0}
-.cards51 .heart51[aria-pressed=true]{color:#c32555}
 .dots51{display:flex;gap:5px;align-items:center;min-height:18px;font-size:14px}
 .dots51 i{width:12px;height:12px;border:1.5px solid var(--accent);border-radius:50%}
 .dots51 .done{background:var(--accent)}
@@ -1121,7 +1118,7 @@ header #btnHelp{color:#126659;background:#def4ee;font-weight:900}
 .scene51{white-space:pre;text-align:center;background:var(--wash);font-size:32px;padding:16px;border-radius:18px}
 @media(hover:hover){.cards51 .play51:hover,.guide51 button:not(.go51):hover{border-color:var(--accent);background:var(--wash)}}
 @media(max-width:950px){.cards51{grid-template-columns:repeat(3,minmax(0,1fr))}header .iconbtn span{display:none}}
-@media(max-width:700px){.cards51{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cards51 .play51{padding:11px;font-size:15px}.cards51 .star-rate{font-size:12px}.tabs51 select{margin-left:0}.guide51{padding:15px}.shelf51>.bar button{font-size:14px;padding:8px}.shelf51>.bar h1{order:-1;flex-basis:100%}.hero51{padding:14px}.guide51 .links51 button{font-size:14px;padding:9px}}
+@media(max-width:700px){.cards51{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cards51 .play51{padding:11px;font-size:15px}.tabs51 select{margin-left:0}.guide51{padding:15px}.shelf51>.bar button{font-size:14px;padding:8px}.shelf51>.bar h1{order:-1;flex-basis:100%}.hero51{padding:14px}.guide51 .links51 button{font-size:14px;padding:9px}}
 @media(max-width:370px){header button.logo,header .iconbtn{min-width:38px}.cards51 .play51{hyphens:auto}}
 .bar .tutorial51{border:1px solid #a9cfc8;background:white;color:#145f55;font:inherit;font-weight:bold;border-radius:14px;padding:8px 12px;min-height:44px;cursor:pointer}
 
@@ -1240,3 +1237,22 @@ header #btnHelp{color:#126659;background:#def4ee;font-weight:900}
 @media(max-width:700px){.panel54{grid-template-columns:1fr}.pixels54{max-width:390px;margin:auto}}
 #game .model54 :is(.points54,.tiles54) button{padding:0;border-radius:6px;background:white;color:#164877}
 #game .model54 button.on54{background:#135b96;color:white}
+/* V55 · Learning preferences and favorites */
+.prefs55{background:#f0f8f5;border-radius:16px;padding:12px}
+.prefs55 h3{font-size:16px;margin:0 0 6px}
+.home-settings .switch55{display:flex;align-items:center;gap:8px;justify-content:space-between;width:100%;background:white;border:1px solid #accbc5;padding:8px 10px}
+.switch55 span{border-radius:18px;background:#566977;color:white;padding:5px 12px}
+.switch55[aria-checked=true] span{background:#106859}
+.prefs55 small{display:block;margin-top:7px;line-height:1.4}
+.favwrap55{position:relative;display:inline-flex}
+.favwrap55 .fav55{background:white;color:#9a284b;min-height:44px;border:1px solid #e1b7c5;border-radius:14px;padding:6px 12px;font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
+.fav55 span{font:22px sans-serif;vertical-align:middle}
+.favwrap55 .fav55[aria-pressed=true]{background:#ffedf3;color:#9d1c48}
+.notice55:not(:empty){position:absolute;top:100%;right:0;z-index:5;min-width:155px;padding:8px 12px;background:#183e40;color:white;font-size:14px;text-align:center;border-radius:12px;pointer-events:none}
+.guide51 .note55{font-weight:700;color:#195c53}
+.shelf51 .feedback55:empty{display:none}
+.shelf51 .feedback55{color:#165249;font-weight:700}
+.shelf51 .empty55{grid-column:1/-1}
+.cards51 .play51 .dots51,.cards51 .mark55{margin-top:auto;padding-top:4px}
+.cards51 .play51.editing55[aria-pressed=true]{background:#fff0f4;border-color:#b83159}
+.cards51 .editing55[aria-pressed=true] .mark55{color:#982145;font-weight:bold}

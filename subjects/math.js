@@ -298,7 +298,7 @@ function renderGame() {
   const g = GAMES[G.key], root = $('#game');
   root.replaceChildren();
   const lvl = el('select', {'aria-label': 'Level', onchange: e => { Activities.remember(G.key,+e.target.value); newRound(); }},
-    ...LEVELS.map((l, i) => { const o = el('option', {value: i + 1}, `${l.icon} Level ${i + 1} · ${Activities.grade(G.key,i+1)} · ${SmartStars.quote(G.key,i+1)}`); o.selected = i + 1 === G.L; return o; }));
+    ...LEVELS.map((l, i) => { const o = Activities.labeled(el('option',{value:i+1}),G.key,i+1,`${l.icon} Level ${i+1}`,' · '+SmartStars.quote(G.key,i+1)); o.selected = i + 1 === G.L; return o; }));
   const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'Timer'},
     ...[['off', '🚫 No timer'], ['stopwatch', '⏱️ Stopwatch'], ['countdown', '⏳ Beat the Clock']].map(([m, t]) =>
       el('button', {class: m === G.mode ? 'on' : '', onclick: () => { S.timer[G.key] = m; save(); newRound(); }}, t)));
@@ -535,7 +535,9 @@ let TT = 7;
 function renderTables() {
   const root = $('#tables');
   root.replaceChildren();
-  root.append(backBar('Times Table Explorer', 'var(--tone)'),
+  const bar=backBar('Times Table Explorer','var(--tone)');
+  bar.append(Activities.favorite('tables'));
+  root.append(bar,
     el('p', {style: 'font-size:18px;margin:0 0 10px'}, 'Pick a number to light up its times table. Tap any square to see the fact!'),
     el('div', {class: 'nums'}, ...Array.from({length: 12}, (_, i) =>
       el('button', {class: 'num' + (i + 1 === TT ? ' on' : ''), onclick: () => { TT = i + 1; renderTables(); }}, i + 1))));

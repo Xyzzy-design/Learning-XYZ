@@ -23,6 +23,7 @@ function load() {
   }
   return s;
 }
+Activities.initializePreferences();
 let S = load();
 function save() { try { AppStore.setItem(KEY, JSON.stringify(S)); } catch (e) { mathStorageAvailable = false; reportStorageFailure(); } }
 const nm = () => S.name || 'Math Star';
@@ -393,10 +394,11 @@ function openSettings(editName=false) {
       $('#learnerGreeting')?.replaceWith(renderGreeting());
       close();
     }},el('label',{},'Your name',name),el('button',{type:'submit'},'Save name')),
+    Activities.preferences(),
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v54'));
+  dialog.append(el('small',{},'Ollie’s Learning · v55'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
