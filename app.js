@@ -393,7 +393,7 @@ function openSettings(editName=false) {
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v45'));
+  dialog.append(el('small',{},'Ollie’s Learning · v46'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{

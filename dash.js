@@ -19,9 +19,9 @@ const DragonDash=(()=>{
     ];
   }
   const modes=[
-    {name:'Beginner',at:0,mult:1,base:270,max:398,spacing:1.82},
-    {name:'Adventure',at:500,mult:1.5,base:325,max:465,spacing:1.5},
-    {name:'Expert',at:2000,mult:2,base:385,max:540,spacing:1.26}
+    {name:'Beginner',at:0,mult:1,base:270,spacing:1.82},
+    {name:'Adventure',at:500,mult:1.5,base:325,spacing:1.5},
+    {name:'Expert',at:2000,mult:2,base:385,spacing:1.26}
   ];
   const courses=[
     ['rock','pool','log'],['mushroom','branch','log'],['tumble','gap','rock'],
@@ -29,9 +29,16 @@ const DragonDash=(()=>{
   ];
   // Higher-value pickups reward a longer run and a second jump.
   const values={1:['#37ddfa','#2987ec'],3:['#5df598','#098b67'],5:['#df9cff','#884ad7'],10:['#ffed73','#e99015'],25:['#ff8ae3','#7655ff']};
+  const bonuses={5:1,10:2,20:5,30:10};
+  function recordFor(stats,mode) {
+    const saved=stats.records?.[mode];
+    return saved && ['meters','gems','combo'].every(k=>Number.isSafeInteger(saved[k]) && saved[k]>=0)
+      ? saved : {meters:0,gems:0,combo:0};
+  }
   function fresh(stats,world,mode=0,gear={}) {
     return {meters:0,gems:0,scroll:0,height:0,velocity:0,jumps:0,world,mode,gear,
-      start:stats.meters,previous:stats.best,items:[],effects:[],next:680,pattern:0,
+      start:stats.meters,previous:{...recordFor(stats,mode)},worldCount:1,
+      pace:1,tier:0,ramp:0,combo:0,longest:0,extra:0,pop:0,items:[],effects:[],next:680,pattern:0,
       time:0,slide:0,low:0,burst:0,shield:false,magnet:0,boost:0,flight:0,safe:0,over:false};
   }
   function burst(run,kind) {
@@ -97,27 +104,63 @@ const DragonDash=(()=>{
       default:return distance<34 && r.height<37;
     }
   }
+  // Each kilometre adds eight percentage points of starting speed.
+  // Smoothstep avoids an abrupt change in jump timing at the marker.
+  function pace(r,dt,event) {
+    const tier=Math.min(7,Math.floor(r.meters/1000));
+    if(tier>r.tier) {
+      r.tier=tier;r.ramp=3;r.from=r.pace;
+      event('speed');
+    }
+    if(r.ramp>0) {
+      r.ramp=Math.max(0,r.ramp-dt);
+      const t=1-r.ramp/3;
+      r.pace=r.from+(Math.min(1.5,1+tier*.08)-r.from)*t*t*(3-2*t);
+    }
+    return modes[r.mode].base*r.pace;
+  }
+  function collect(r,stats,value) {
+    // Only the pickup is multiplied. Flat bonuses repeat every 30 gems.
+    const raw=value*modes[r.mode].mult+(stats.half===.5 ? .5 : 0);
+    stats.half=raw-Math.floor(raw);
+    r.combo++;
+    r.longest=Math.max(r.longest,r.combo);
+    r.bonus=bonuses[(r.combo-1)%30+1]||0;
+    r.extra+=r.bonus;
+    r.lastGem=Math.floor(raw)+r.bonus;
+    r.gems+=r.lastGem;stats.gems+=r.lastGem;
+  }
   function step(r,stats,dt,event) {
     if(r.over) return;
-    const mode=modes[r.mode],speed=Math.min(mode.max,mode.base+r.time*3.6);
-    const dx=speed*dt*(r.boost>0?1.42:1);
+    const speed=pace(r,dt,event);
+    // Retain the legacy all-mode best without guessing its difficulty.
+    if(!Array.isArray(stats.records)) stats.records=[];
+    if(!r.best) {
+      r.best={...r.previous};
+      stats.records[r.mode]=r.best;
+    }
+    const best=r.best;
+    const dx=Math.min(720,speed*(r.boost>0?1.42:1))*dt;
     r.time+=dt;r.scroll+=dx;
     const meters=Math.floor(r.scroll/8);
     stats.meters+=meters-r.meters;r.meters=meters;
     stats.best=Math.max(stats.best,meters);
+    best.meters=Math.max(best.meters,meters);
+    if(r.previous.meters && meters>r.previous.meters && !r.passed) {r.passed=true;event('record');}
     const zone=unlocked(stats.meters);
-    if(zone>unlocked(r.start)) {r.world=zone;r.start=stats.meters;event('world');}
-    for(const k of ['magnet','flight','boost','safe','slide','low','burst']) r[k]=Math.max(0,r[k]-dt);
+    if(zone>unlocked(r.start)) {r.world=zone;r.worldCount++;r.start=stats.meters;event('world');}
+    for(const k of ['magnet','flight','boost','safe','slide','low','burst','pop']) r[k]=Math.max(0,r[k]-dt);
     const prev=r.height;
     if(r.flight>0) {
-      r.height+=(116+Math.sin(r.time*6)*10-r.height)*Math.min(1,dt*12);
+      const landing=Math.min(1,r.flight/.75);
+      r.height+=((116+Math.sin(r.time*6)*10)*landing-r.height)*Math.min(1,dt*12);
       r.velocity=0;r.jumps=0;r.safe=.65;
     } else {
       r.velocity-=(r.low?1270:1710)*dt;r.height+=r.velocity*dt;
       if(r.height>=217){r.height=217;r.velocity=Math.min(0,r.velocity);}
       if(r.height<=0) {r.velocity=0;r.height=0;r.jumps=0;if(prev>0) burst(r,'land');}
     }
-    if(r.boost>0) r.safe=.45;
+    if(r.boost>0) r.safe=Math.max(r.safe,.45);
     while(r.next<1040) spawn(r,speed);
     r.next-=dx;
     for(const item of r.items) {
@@ -127,22 +170,25 @@ const DragonDash=(()=>{
       if(item.type!=='gem' && !powers[item.type]) {
         if(updateObstacle(item,r,gap)) {
           if(!r.safe && !r.shield) {r.over=true;r.crash=item.type;event('crash');break;}
-          if(!r.safe) {r.shield=false;r.safe=.9;event('pop');}
+          if(!r.safe) {r.shield=false;r.pop=.42;r.safe=.9;event('pop');}
           item.gone=true;
         }
       } else {
-        const rise=r.height+32-item.y;
-        if(item.type==='gem' && r.magnet>0 && Math.abs(gap)<190) {
-          item.x-=gap*dt*13;item.y+=rise*dt*13;
+        if(item.type==='gem') {
+          if(gap < -35) {item.gone=true;r.combo=0;continue;}
+          // Bring existing gems into the flight lane, without minting extras.
+          if(r.flight>0) item.y+=(r.height+32-item.y)*Math.min(1,dt*18);
+          if(r.magnet>0 && gap<225) {
+            item.x-=gap*dt*6;
+            item.y+=(r.height+32-item.y)*Math.min(1,dt*24);
+          }
         }
-        if(Math.abs(gap)<35 && Math.abs(rise)<(item.type==='gem'?43:59)) {
+        if(Math.abs(item.x-hero)<35 && Math.abs(r.height+32-item.y)<(item.type==='gem'?43:59)) {
           item.gone=true;
           if(item.type==='gem') {
-            // Carry half-gems across runs to make Adventure exactly 1.5x.
-            const raw=(item.value||1)*mode.mult+(stats.half===.5 ? .5 : 0);
-            const paid=Math.floor(raw);
-            stats.half=raw-paid;
-            r.gems+=paid;stats.gems+=paid;r.lastGem=paid;
+            collect(r,stats,item.value||1);
+            best.gems=Math.max(best.gems,r.gems);
+            best.combo=Math.max(best.combo,r.longest);
           } else if(item.type==='shield') r.shield=true;
           else r[item.type]=item.type==='magnet'?8:5;
           event(item.type);
@@ -246,6 +292,11 @@ const DragonDash=(()=>{
         c.strokeText('+'+value,x,y-19);c.fillText('+'+value,x,y-19);
       }
     }
+    const marker=hero+(r.previous.meters*8-offset);
+    if(r.previous.meters && marker>=hero && marker<900) {
+      c.save();c.setLineDash([6,7]);line(marker,94,marker,ground,3,'#ffffffcc');c.restore();
+      c.textAlign='center';c.font='bold 17px system-ui';c.fillStyle='#382d5e';c.fillText('🏁 Best',marker,84);
+    }
     for(const o of r.items) {
       const x=o.x,y=ground-o.y;
       if(o.type==='gem') gem(x,y,o.value);
@@ -307,6 +358,19 @@ const DragonDash=(()=>{
       }
       if(r.flight || r.boost) for(let i=0;i<6;i++)line(60+i*7,foot-8-i*8,110,foot-8-i*8,5,['#ff9197','#ffc57a','#fff48f','#95ffc4','#8ddfff','#d7abff'][i]);
     }
+    if(!reduced && r.boost>0) {
+      for(let i=0;i<7;i++) {
+        const x=136-(i*53+t*400)%170;
+        line(x-33,foot-8-i*9,x,foot-8-i*9,3,'#fffbd6');
+      }
+    }
+    if(!reduced && r.pop>0) {
+      const radius=48+(.42-r.pop)*115;
+      for(let i=0;i<10;i++) {
+        const a=i*Math.PI/5;
+        ellipse(hero+Math.cos(a)*radius,foot-33+Math.sin(a)*radius,r.pop*14,r.pop*14,'#e0fcff');
+      }
+    }
     const gear=r.gear||{};
     if(gear.trail) {
       const rainbow=['#ff6086','#ffb435','#ffed77','#77ffad','#60d9ff','#ad77ff'];
@@ -347,6 +411,9 @@ const DragonDash=(()=>{
     if(r.shield || r.safe>0) {
       ellipse(0,-33,49,49,'#bbfaff68');c.strokeStyle='#eaffff';c.lineWidth=3;c.stroke();
       ellipse(-26,-60,7,5,'white');
+      if(r.pop>.25) {
+        line(13,-78,28,-53,3,'white');line(28,-53,12,-43,3,'white');line(12,-43,40,-12,3,'white');
+      }
     }
     const stride=reduced?0:Math.sin(t*19);
     if(!h) {c.translate(0,-Math.abs(stride)*5);c.rotate(stride*.055);}
@@ -394,34 +461,72 @@ const DragonDash=(()=>{
     let mode=0,world=unlocked(stats.meters),run=fresh(stats,world,mode,gear),state='ready',frame,previous,carry=0,beat=0;
     let messageUntil=0;
     const distance=el('b'),loot=el('b'),power=el('b'),best=el('b');
+    const speed=el('b'),combo=el('b'),report=el('section',{class:'dash-report'}),records=el('section',{class:'dash-records'});
     const note=el('div',{class:'dash-note',role:'status'});
     const overlay=el('div',{class:'dash-overlay'});
     const pause=button('Ⅱ Pause',freeze);
     const jumpBtn=button('Jump ↑',act,'is-primary');
     const slideBtn=button('Slide ↓',duck);
-    const difficulty=el('select',{'aria-label':'Difficulty',onchange:()=>{mode=Number(difficulty.value);}});
+    const difficulty=el('select',{'aria-label':'Difficulty',onchange:()=>{mode=Number(difficulty.value);showRecords();update();}});
     const stage=el('div',{class:'dash-stage'},scene,note,overlay);
     const map=el('div',{class:'dash-map'});
     const selector=el('select',{'aria-label':'Starting world',onchange:()=>{
-      world=Number(selector.value);run=fresh(stats,world,mode,gear);paint(scene,run,sprite,reduced);
+      world=Number(selector.value);
+      paint(scene,fresh(stats,world,mode,gear),sprite,reduced);
+      label(power,worlds[world][0]);
     }});
-    const hud=el('div',{class:'dash-hud'},distance,loot,power,best);
+    const hud=el('div',{class:'dash-hud'},distance,loot,speed,combo,best,power);
+    const actions=el('div',{class:'dash-actions'},pause,slideBtn,jumpBtn);
     root.replaceChildren(el('div',{class:'bar'},button('← Arcade',()=>exit()),el('h1',{},'Dragon Dash'),clock),
-      hud,stage,el('div',{class:'dash-actions'},pause,slideBtn,jumpBtn),
+      hud,stage,actions,report,records,
       el('p',{class:'dash-help'},'Tap or press Space to jump. Repeat in midair for a double jump. Swipe down or press ↓ to slide or land quickly.'),
-      el('div',{class:'dash-tips'},'Blue 1 · Green 3 · Purple 5 · Gold 10 · Rainbow 25 💎'),
+      el('div',{class:'dash-tips'},'Blue 1 · Green 3 · Purple 5 · Gold 10 · Rainbow 25 💎 · Collect 5, 10, 20 or 30 in a row for +1, +2, +5 or +10. Repeat every 30!'),
       map,el('div',{class:'dash-tips'},'🫧 Block one hit · 🧲 Pull gems closer · 🚀 Race safely · 🪽 Fly over obstacles'));
     function label(node,value) { if(node.textContent!==value) node.textContent=value; }
+    function showRecords() {
+      records.replaceChildren(el('h2',{},'Personal bests'),el('small',{},'All-time distance · '+stats.best+' m'),
+        ...modes.map(({name},i)=>{
+          const b=recordFor(stats,i);
+          return el('div',{class:i===mode?'selected':''},el('strong',{},name),
+            el('span',{},b.meters+' m'),el('span',{},'💎 '+b.gems),el('span',{},'🔥 '+b.combo));
+        }));
+    }
+    function results() {
+      const tips={branch:'Slide under the branch.',snow:'Slide under the snow.',gap:'Jump near the edge and jump again in the air.',
+        ice:'Ice moves toward you. Jump a little earlier.',tumble:'Jump early over the rolling tumbleweed.',
+        platform:'Land on top of the moving platform.',pool:'Jump across the water.',log:'Jump over the log.',rock:'Jump just before the rock.'};
+      const metric=(title,value,won)=>el('div',{},el('small',{},title),el('strong',{},value),won?el('small',{},'🏆 New best'):null);
+      const pet=Pet.state?.name || 'Ollie';
+      report.replaceChildren(el('h2',{},modes[run.mode].name+' · Run results'),
+        el('div',{class:'dash-metrics'},
+          metric('Distance',run.meters+' m',run.meters>run.previous.meters),
+          metric('Gems','💎 '+run.gems,run.gems>run.previous.gems),
+          metric('Best combo','🔥 '+run.longest,run.longest>run.previous.combo),
+          metric('Top pace',run.pace.toFixed(2)+'×'),metric('Worlds',run.worldCount)),
+        el('p',{},pet+' says “'+(run.passed?'You beat your record! ':'Great effort! ')+(tips[run.crash]||'Try another run!')+'”'),
+        run.extra?el('small',{},run.extra+(run.extra===1?' combo gem':' combo gems')+' included in your total.'):el('small',{},'Catch five gems in a row for a bonus.'));
+    }
     function update() {
-      label(distance,run.meters+' m');label(loot,'💎 '+run.gems);label(best,'Best '+stats.best+' m');
+      label(distance,run.meters+' m');
+      label(loot,'💎 '+run.gems);
+      const left=run.previous.meters-run.meters;
+      label(best,state==='running' && left>=0 && left<=100 && run.previous.meters ? (left+1)+' m to beat best' :
+        'Best '+recordFor(stats,state==='running'?run.mode:mode).meters+' m');
+      label(speed,'⚡ '+run.pace.toFixed(2)+'×');
+      speed.style.color=run.pace>=1.5?'#b32736':run.pace>=1.32?'#ab490d':run.pace>=1.16?'#785310':'#15684a';
+      label(combo,'🔥 '+run.combo+' combo');
       const active=Object.keys(powers).filter(k=>run[k]).map(k=>powers[k][2]+(k==='shield'?'':Math.ceil(run[k])+'s'));
       if(run.low) active.push('Low gravity');
-      label(power,active.join(' ')||worlds[run.world][0]);
+      if(run.flight>0 && run.flight<=2) active.splice(0,active.length,'🪽 Landing in '+Math.ceil(run.flight)+'s');
+      label(power,state==='running'||state==='paused' ? active.join(' ')||worlds[run.world][0] : worlds[world][0]);
       if(run.time>=messageUntil) note.textContent='';
     }
     function screen(title,subtitle,action) {
       cancelAnimationFrame(frame);note.textContent='';
       pause.disabled=true;slideBtn.disabled=true;jumpBtn.disabled=true;
+      actions.hidden=true;records.hidden=false;report.hidden=state!=='over';
+      if(state==='over') results();
+      showRecords();
       overlay.hidden=false;
       overlay.replaceChildren(el('strong',{},title),el('span',{},subtitle));
       if(state!=='paused') {
@@ -432,7 +537,7 @@ const DragonDash=(()=>{
         selector.value=String(world);
         difficulty.replaceChildren(...modes.map(({name,mult,at},i)=>{
           const locked=!testModes && at>stats.meters;
-          const option=el('option',{value:i},name+' · '+mult+'×'+(locked?' · '+at+' m':''));
+          const option=el('option',{value:i},name+' · '+mult+'× 💎'+(locked?' · '+at+' m':''));
           option.disabled=locked;return option;
         }));
         difficulty.value=String(mode);
@@ -446,13 +551,14 @@ const DragonDash=(()=>{
     function freeze() {
       if(state!=='running') return;
       state='paused';
-      if(playing(false)) screen('Paused',run.meters+' m · '+run.gems+' gems','Resume');
+      if(playing(false)) screen('Paused',run.meters+' m · '+run.gems+(run.gems===1?' gem':' gems'),'Resume');
     }
     function start() {
       if(state==='disposed'||state==='running') return;
       if(state!=='paused') {run=fresh(stats,world,mode,gear);beat=0;messageUntil=0;}
       if(!playing(true,state!=='paused')) return;
-      state='running';overlay.hidden=true;pause.disabled=false;slideBtn.disabled=false;jumpBtn.disabled=false;
+      actions.hidden=false;report.hidden=true;records.hidden=true;
+      state='running';overlay.hidden=true;update();pause.disabled=false;slideBtn.disabled=false;jumpBtn.disabled=false;
       previous=performance.now();carry=0;frame=requestAnimationFrame(loop);
       jumpBtn.focus({preventScroll:true});
     }
@@ -466,10 +572,18 @@ const DragonDash=(()=>{
     function event(type) {
       if(type==='crash') return;
       if(type==='gem') {
-        note.textContent='+'+run.lastGem+' 💎';messageUntil=run.time+.65;
-        phrase([880+run.gems%5*80],0,.13,'sine',.045,1.22);
+        note.textContent=run.bonus?'🔥 '+run.combo+' combo! +'+run.bonus+' bonus 💎':'+'+run.lastGem+' 💎';
+        messageUntil=run.time+(run.bonus?1.25:.65);
+        phrase(run.bonus?[880,1100,1320]:[820+Math.min(30,run.combo)*18],.06,.13,'sine',.045,1.22);
         if(!reduced) run.effects.push({life:.5,y:ground-run.height-38});
       } else {
+        if(type==='speed'||type==='record') {
+          note.textContent=type==='record'?'🏆 New personal best!':'⚡ '+run.tier*1000+' m · Speed up!';
+          messageUntil=run.time+1.6;
+          phrase([520,660,780],.07,.18,'sine',.06);
+          if(!reduced) run.effects.push({life:.5,y:ground-run.height-38});
+          return;
+        }
         note.textContent=type==='world'?worlds[run.world][0]+' unlocked!':type==='pop'?'Bubble saved you!':powers[type][0]+'!';
         messageUntil=run.time+1.35;
         if(type==='pop') SND.switch(false);else SND.equip();
@@ -483,10 +597,10 @@ const DragonDash=(()=>{
       if(run.over) {
         state='over';world=run.world;
         if(!playing(false)) return;
-        const record=run.meters>run.previous;
+        const record=run.meters>run.previous.meters;
         if(record) SND.win();else SND.bad();
-        const tip=['branch','snow'].includes(run.crash)?' · Slide under ↓':'';
-        screen(record?'New best!':'Nice run!',run.meters+' m · '+run.gems+' gems'+tip,'Run again');return;
+        const tip=' · 🔥 '+run.longest+' best combo';
+        screen(record?'New best!':'Nice run!',run.meters+' m · '+run.gems+(run.gems===1?' gem':' gems')+tip,'Run again');return;
       }
       if(run.time>=beat*.32) {
         const tune=[392,494,587,0,659,587,494,0,440,523,659,784,659,0,523,0];
@@ -530,7 +644,7 @@ const DragonDash=(()=>{
     window.addEventListener('blur',freeze);
     sprite.onload=()=>paint(scene,run,sprite,reduced);
     paint(scene,run,sprite,reduced);
-    screen('Ready to run?',(Pet.state?.name||'Your dragon')+' · '+stats.meters+' m traveled','Start run');
+    screen('Ready to run?','Speed rises every 1,000 m · Up to 1.50×','Start run');
     return {freeze,dispose(){
       state='disposed';cancelAnimationFrame(frame);sprite.onload=null;
       window.removeEventListener('keydown',keys);window.removeEventListener('blur',freeze);
