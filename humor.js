@@ -78,7 +78,7 @@ const Humor = (() => {
     let n = Math.random()*weights.reduce((a,b)=>a+b,0);
     return pool.find((_,i)=>(n-=weights[i])<0) || pool[0];
   }
-  function open() {
+  function open(options) {
     const d = read();
     const portrait = Pet.portrait('comic-pet') || el('img',{src:'pet-owl.svg',alt:'',class:'comic-pet'});
     const kind = portrait.getAttribute('src').slice(4,-4);
@@ -367,7 +367,15 @@ const Humor = (() => {
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('hashchange',close);
     window.addEventListener('pagehide',close);
-    dialog.showModal();render();
+    if (options?.voiceOnly) {
+      dialog.querySelector('h2').textContent='Voice settings';
+      tabs.remove();controls.remove();count.remove();stage.remove();replay.remove();
+      audioLabels();
+      if (supported) settings.open=true;
+      else status.textContent='Read aloud is unavailable on this device.';
+    }
+    dialog.showModal();
+    if (!options?.voiceOnly) render();
   }
   return {open,goals};
 })();

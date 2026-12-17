@@ -244,7 +244,6 @@ const Rewards = (() => {
     const close = () => dialog.close();
     dialog.addEventListener('close',()=>{
       dialog.remove();
-      if ($('#star-summary')) $('#star-summary').textContent = rewardSummary();
       if ($('#pet').classList.contains('active')) Pet.refreshWishes();
     });
     const go = path => {

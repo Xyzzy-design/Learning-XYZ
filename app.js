@@ -371,13 +371,47 @@ function switchPractice(path) {
   return false;
 }
 
+function openSettings(editName=false) {
+  Arcade.pause();
+  const dialog=el('dialog',{class:'home-settings','aria-label':'Settings'});
+  const close=()=>dialog.close();
+  const name=el('input',{maxlength:'20',required:'',pattern:'.*\\S.*',value:S.name || '',autocomplete:'off'});
+  const sound=el('button',{onclick:()=>{ $('#btnSound').click(); soundLabel(); }});
+  function soundLabel() {
+    sound.textContent=S.sound?'Sound on':'Sound off';
+    sound.setAttribute('aria-pressed',String(S.sound));
+  }
+  soundLabel();
+  dialog.append(
+    el('div',{},el('h2',{},'Settings'),el('button',{onclick:close},'Close')),
+    el('form',{onsubmit:event=>{
+      event.preventDefault();
+      S.name=name.value.trim();save();
+      $('#learnerGreeting')?.replaceWith(renderGreeting());
+      close();
+    }},el('label',{},'Your name',name),el('button',{type:'submit'},'Save name')),
+    sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
+    el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
+  if (!AppStore.sandbox) dialog.append(Backup.panel());
+  dialog.append(el('small',{},'Ollie’s Learning · v43'));
+  document.body.append(dialog);
+  window.addEventListener('hashchange',close);
+  dialog.addEventListener('close',()=>{
+    window.removeEventListener('hashchange',close);
+    dialog.remove();
+    if(editName) $('.edit-name')?.focus({preventScroll:true});
+  },{once:true});
+  dialog.addEventListener('focusin',soundLabel);
+  dialog.showModal();
+  if(editName) name.select();
+}
+let greetingIndex=0;
 function renderGreeting() {
   const pet = Pet.state;
-  const scene = el('button',{class:'home-scene',type:'button',onclick:()=>navigate('pet')},
+  const scene = el('button',{class:'home-scene','aria-label':pet?'Visit '+pet.name:'Choose a pet',type:'button',onclick:()=>navigate('pet')},
     el('span',{class:'home-sun','aria-hidden':'true'}),
     el('span',{class:'home-cloud','aria-hidden':'true'}),
-    Pet.portrait('home-buddy') || el('img',{class:'home-buddy',alt:'',src:'pet-owl.svg'}),
-    el('span',{class:'buddy-name'},pet ? 'Visit ' + pet.name + ' →' : 'Choose a pet →'));
+    Pet.portrait('home-buddy') || el('img',{class:'home-buddy',alt:'',src:'pet-owl.svg'}));
   const copy = el('div',{class:'welcome-copy'},el('h1',{},S.name ? 'Hi, ' + S.name + '!' : 'Welcome!'));
   if (!S.name) {
     const input = el('input',{class:'name',maxlength:'20',placeholder:'Your name','aria-label':'Your name',autocomplete:'off'});
@@ -389,58 +423,37 @@ function renderGreeting() {
         S.name=input.value.trim();save();SND.ok();renderSubjects();focusHeading();
       }},input,el('button',{type:'submit'},'Let’s go'),el('button',{type:'button',onclick:Humor.open},'Tell me a joke'),status));
   } else {
-    const joke = el('p',{role:'status'},pet ? pet.name + ' is ready to practice with you.' : 'What would you like to learn today?');
-    copy.append(joke,...(Pet.homeSummary ? [el('span',{class:'buddy-growth'},Pet.homeSummary)] : []),el('div',{class:'welcome-tools'},
-      el('button',{onclick:Humor.open},'Tell me a joke'),
-      el('button',{onclick:()=>{S.name='';save();renderSubjects();$('#learnerGreeting input').focus();}},'Change name')));
+    const greetings=[(pet?.name || 'Ollie')+' is happy to see you!', 'What shall we explore?', 'Ready for an adventure?', 'What sounds fun today?'];
+    copy.prepend(el('div',{class:'hello-row'},copy.firstChild,
+      el('button',{class:'edit-name','aria-label':'Change name',title:'Change name',onclick:()=>openSettings(true)},'✎')));
+    copy.append(el('p',{},greetings[greetingIndex++ % greetings.length]),
+      el('div',{class:'welcome-tools'},el('button',{onclick:Humor.open},'Tell me a joke')));
   }
   return el('section',{id:'learnerGreeting',class:'welcome-land'},copy,scene);
 }
-function rewardSummary() {
-  const wish = Pet.shopItem(Rewards.target), balance = Pet.availableStars;
-  return wish && balance !== null ? wish.icon+' '+wish.label+' · '+(balance >= wish.price ? 'Ready to buy!' : (wish.price-balance)+' stars to go') : 'Pick a wish in the pet shop →';
-}
-function homeGoals() {
-  const goals = Rewards.progress;
-  const item = (title,value,max,bonus) => el('span',{class:'goal-item'},
-    el('span',{},el('strong',{},title),el('span',{},Math.min(value,max)+' / '+max)),
-    el('progress',{value:Math.min(value,max),max,'aria-label':title}),
-    el('small',{},value>=max ? '✓ Earned '+bonus+' bonus stars' : 'Earn '+bonus+' bonus stars'));
-  return el('button',{type:'button',class:'home-goals',onclick:Rewards.open},
-    el('span',{class:'goal-title'},'My stars & rewards',el('span',{'aria-hidden':'true'},'↗')),
-    goals && Pet.availableStars !== null ? [
-      item('Practice stars today',goals.today,10,3), item('Goal days this week',goals.days,4,15)
-    ] : el('span',{},'Check your star balance →'),
-    el('span',{id:'star-summary'},rewardSummary()));
-}
 function renderSubjects() {
   const root = $('#subjectPicker');
-  const last = recentPractice();
   const grid = el('div',{class:'home-grid'});
-  const coding = CodingSubject.state;
-  const rounds = totals => Object.values(totals).reduce((n,v)=>n+(Number.isSafeInteger(v)?v:0),0);
-  const progress = (level,done) => 'Level '+level+' · '+rounds(done)+(rounds(done)===1?' round':' rounds')+' finished';
   const tiles = [
-    ['math','Math','Practice numbers, fractions and puzzles.',progress(S.level,S.done)],
-    ['coding','Computer Science','Build robots, crack codes and spot patterns.',progress(coding.level,coding.done)],
-    ['money','Money Management','Track spending and save for a goal.','Open my money journal'],
-    ['arcade','Fun Arcade','Build a pet paradise or race through five worlds.',Rewards.arcade.owned || Rewards.arcade.dash?'Choose a game →':'Unlock a game · 150 ⭐']
+    ['math','Math','Level '+S.level],
+    ['coding','Computer Science','Level '+CodingSubject.state.level],
+    ['money','Money Management','My money journal'],
+    ['arcade','Fun Arcade','2 games']
   ];
-  for (const [id,title,description,detail] of tiles) {
+  for (const [id,title,detail] of tiles) {
     grid.append(el('button',{class:'home-tile subject-tile home-'+id,onclick:()=>navigate(id)},
       el('span',{class:'home-tile-top'},$('#art-'+id)?.content.firstElementChild.cloneNode(true) || el('img',{src:'home-'+id+'.svg',width:86,height:76,alt:''}),
         el('span',{class:'home-arrow','aria-hidden':'true'},'→')),
-      el('strong',{},title),el('span',{},description),el('small',{},detail)));
+      el('strong',{},title),el('small',{},detail)));
   }
-  const recent = last ? el('button',{id:'continuePractice',onclick:()=>navigate(last)},
-    el('span',{},el('small',{},paused?'Paused in this tab · '+paused.done+' / '+paused.total+' complete':'Last activity'),el('strong',{},activityName(last))),
-    el('b',{},paused?'Resume →':last.startsWith('learn/review')?'Review →':last==='math/jig'?'Open puzzle →':last==='math/tables'?'Explore →':'New round →')) : null;
-  root.replaceChildren(el('div',{class:'home-overview'},renderGreeting(),homeGoals()),...(recent ? [recent] : []),
-    Coach.shortcut(),el('h2',{},'Choose an activity'),grid,
-    el('div',{class:'home-foot'},
-      el('span',{},'Coming soon · '+Object.keys(SUBJECTS).filter(id=>!AVAILABLE_SUBJECTS.includes(id)).map(id=>SUBJECTS[id].title).join(' · ')),
-      el('a',{href:'#references'},'Learning references')),
-    ...(AppStore.sandbox ? [] : [Backup.panel()]));
+  root.replaceChildren(renderGreeting());
+  if (paused) {
+    const {path,done,total}=paused;
+    root.append(el('button',{id:'continuePractice',onclick:()=>navigate(path)},
+      el('span',{},el('small',{},'Paused in this tab · '+done+' / '+total+' complete'),el('strong',{},activityName(path))),
+      el('b',{},'Resume →')));
+  }
+  root.append(el('h2',{},'Choose an activity'),grid);
 }
 let lastBalance = null;
 function updateHeader(purchase) {
@@ -454,7 +467,7 @@ function updateHeader(purchase) {
   const english = path === 'english' || path.startsWith('english/');
   const coding = path === 'coding' || path.startsWith('coding/');
   const available = typeof Pet !== 'undefined' ? Pet.availableStars : null;
-  $('#hdrStars').textContent = available === null ? '⭐ Stars unavailable' : `⭐ ${available} available`;
+  $('#hdrStars').textContent = available === null ? '⭐ Stars unavailable' : `⭐ ${available}`;
   $('#hdrStars').hidden = money;
   $('#hdrStars').setAttribute('aria-label',$('#hdrStars').textContent + '. Open my stars and rewards');
   if (lastBalance !== null && available !== null && !money) Rewards.animate(available-lastBalance);
@@ -863,23 +876,17 @@ $('#hdrStars').addEventListener('click', () => { Arcade.pause(); Rewards.open();
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);
-function refreshHomeGoals() {
-  const panel = $('#subjectPicker.active .home-goals');
-  if (!panel) return;
-  updateHeader();
-  const focused = document.activeElement === panel;
-  const replacement = homeGoals();
-  panel.replaceWith(replacement);
-  $('#coachShortcut')?.replaceWith(Coach.shortcut());
-  if (focused) replacement.focus({preventScroll:true});
+$('#btnSettings').addEventListener('click',()=>openSettings());
+function refreshHomeHeader() {
+  if ($('#subjectPicker.active')) updateHeader();
 }
-document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refreshHomeGoals(); });
+document.addEventListener('visibilitychange',()=>{ if (!document.hidden) refreshHomeHeader(); });
 function scheduleGoalReset() {
   const now = new Date();
   const midnight = new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
   setTimeout(()=>{
     if (location.hash==='#arcade') { updateHeader();Arcade.open('arcade'); }
-    refreshHomeGoals();scheduleGoalReset();
+    refreshHomeHeader();scheduleGoalReset();
   },midnight-now+250);
 }
 scheduleGoalReset();

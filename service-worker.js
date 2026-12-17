@@ -1,6 +1,6 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v42';
-const FILES = ['./', './index.html', './styles.css?v=42', './humor-library.js?v=36', './humor.js?v=41', './dash.js?v=42', './gems.js?v=42', './arcade.js?v=42', './developer.js?v=42', './app.js?v=42', './rewards.js?v=40', './backup.js?v=39', './subjects/math.js?v=40', './subjects/english.js?v=39',
+const CACHE_NAME = 'ollies-learning-shell-v43';
+const FILES = ['./', './index.html', './styles.css?v=43', './humor-library.js?v=36', './humor.js?v=43', './dash.js?v=42', './gems.js?v=42', './arcade.js?v=42', './developer.js?v=42', './app.js?v=43', './rewards.js?v=43', './backup.js?v=39', './subjects/math.js?v=40', './subjects/english.js?v=39',
   './subjects/science.js?v=39', './subjects/coding.js?v=39', './subjects/puzzles.js?v=39', './pet.js?v=39', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
   './home-math.svg', './coach.js?v=39', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
