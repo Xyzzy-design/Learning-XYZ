@@ -2,7 +2,11 @@
 const Arcade = (() => {
   const key='learningPlayground.island.v1';
   const lock=AppStore.sandbox?'ollie.test.island':'learningPlayground.island.play';
-  const side=8, size=side*side;
+  const sizes=[8,10,12,14,16];
+  const expansions=[{rank:3,cost:0},{rank:5,cost:0},{rank:5,cost:100},{rank:5,cost:200}];
+  const widthOf=board=>Math.sqrt(board.length);
+  const tier=w=>sizes.indexOf(widthOf(w.board));
+  const landCost=w=>expansions.slice(0,tier(w)).reduce((total,e)=>total+e.cost,0);
   const materials={
     w:['Wood','#edba76','#c38147','#a86337',1],
     s:['Stone','#b8cbd3','#809fae','#617c93',1],
@@ -20,17 +24,32 @@ const Arcade = (() => {
   };
   const ranks=['Beginner','Apprentice','Architect','Designer','Master Builder'];
   const skins=[['Lagoon',0],['Sunset',3],['Moonlight',5]];
-  const cells=()=>Array(size).fill('');
-  const indexes=Array.from({length:size},(_,i)=>i);
-  const x=i=>i%side, y=i=>Math.floor(i/side);
-  const at=(a,b)=>a+side*b;
+  const grids=new Map();
+  function gridFor(board) {
+    const side=widthOf(board);
+    if(!grids.has(side)) {
+      const indexes=Array.from(board.keys());
+      const x=i=>i%side, y=i=>Math.floor(i/side);
+      const order=indexes.slice().sort((a,b)=>x(a)+y(a)-x(b)-y(b));
+      function rotate(i,turns) {
+        while(turns-->0) i=side-1-y(i)+side*x(i);
+        return i;
+      }
+      const neighbors=i=>[i+1,i-1,i+side,i-side].filter(j=>j>=0 && j<side*side && Math.abs(x(i)-x(j))<=1);
+      grids.set(side,{side,x,y,indexes,order,rotate,neighbors});
+    }
+    return grids.get(side);
+  }
   const top=s=>s.slice(-1);
   const level=w=>AppStore.sandbox && w.testAll ? 5 : Math.min(5,1+Math.floor(w.wins.length/2));
-  const baseGems=w=>w.wins.length+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
+  const baseGems=w=>w.wins.length-landCost(w)+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
   const gems=w=>GemShop.balance(w,baseGems(w));
   const allowance=a=>(10+a.extra*5)*60000;
-  const matches=(c,width,height,fn)=>indexes.some(i=>x(i)+width<=side && y(i)+height<=side &&
-    Array.from({length:width*height},(_,j)=>fn(c[i+j%width+side*Math.floor(j/width)],j)).every(Boolean));
+  const matches=(c,width,height,fn)=>{
+    const {indexes,x,y,side}=gridFor(c);
+    return indexes.some(i=>x(i)+width<=side && y(i)+height<=side &&
+      Array.from({length:width*height},(_,j)=>fn(c[i+j%width+side*Math.floor(j/width)],j)).every(Boolean));
+  };
   const missions=[
     ['Boardwalk','Make a straight row of 4 wood tops.',c=>[1,4].some(n=>matches(c,n,4/n,s=>top(s)==='w'))],
     ['Lookout','Stack 8 blocks on one square.',c=>c.some(s=>s.length===8)],
@@ -43,15 +62,15 @@ const Arcade = (() => {
   ];
   const unlimited=w=>!!(AppStore.sandbox && w.testTime);
   function fresh(day) {
-    return {version:1,day,used:0,board:cells(),wins:[],pet:27,skies:[0],sky:0};
+    return {version:1,day,used:0,board:Array(64).fill(''),wins:[],pet:27,skies:[0],sky:0};
   }
   function load(day) {
     const raw=AppStore.getItem(key);
     const w=raw===null?fresh(day):JSON.parse(raw);
     const subset=(a,n)=>Array.isArray(a) && new Set(a).size===a.length && a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
     if(w?.version!==1 || typeof w.day!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.day) ||
-       !Number.isInteger(w.used) || w.used<0 || w.used>1200000 || !indexes.includes(w.pet) ||
-       !Array.isArray(w.board) || w.board.length!==size ||
+       !Number.isInteger(w.used) || w.used<0 || w.used>1200000 || !Number.isInteger(w.pet) ||
+       !Array.isArray(w.board) || tier(w)<0 || w.pet<0 || w.pet>=w.board.length ||
        !w.board.every(s=>typeof s==='string'&&s.length<=8&&[...s].every(k=>Object.hasOwn(materials,k))) ||
        !subset(w.wins,missions.length) || !subset(w.skies,skins.length) ||
        !w.skies.includes(0) || !w.skies.includes(w.sky)) throw Error('Invalid island');
@@ -72,12 +91,13 @@ const Arcade = (() => {
   }
   // Breadth-first walk. A pond needs a bridge and high ledges need steps.
   function route(board,from,to) {
+    const {neighbors}=gridFor(board);
     const queue=[[from]], seen=new Set([from]);
     for(const path of queue) {
       const i=path[path.length-1];
       if(i===to) return path.slice(1);
-      for(const j of [i+1,i-1,i+side,i-side]) {
-        if(!indexes.includes(j)||seen.has(j)||Math.abs(x(i)-x(j))>1) continue;
+      for(const j of neighbors(i)) {
+        if(seen.has(j)) continue;
         if('ptlf'.includes(top(board[j])) && board[j]) continue;
         if(Math.abs(height(board[i])-height(board[j]))>1) continue;
         seen.add(j);queue.push([...path,j]);
@@ -86,11 +106,6 @@ const Arcade = (() => {
     return null;
   }
   const height=s=>s.length-(s.startsWith('p')?1:0);
-  function rotate(i,turns) {
-    while(turns-->0) i=at(side-1-y(i),x(i));
-    return i;
-  }
-  const order=indexes.slice().sort((a,b)=>x(a)+y(a)-x(b)-y(b));
   // All SVG markup comes from fixed artwork, numeric coordinates and validated block IDs.
   function cube(k) {
     const [,cap,left,right]=materials[k];
@@ -108,9 +123,9 @@ const Arcade = (() => {
     if(k==='p') return '<path d="M-33 0 0-16 33 0 0 16Z" fill="#32b7ed" stroke="#79e1ff"/><path d="M-16 0q4 4 9 0t9 0m1-5q5 4 11 0" fill="none" stroke="white" stroke-width="2"/>';
     return '<path d="M-33-21 0-5V16L-33 0Z" fill="'+left+'"/><path d="M33-21 0-5V16L33 0Z" fill="'+right+'"/><path d="M-33-21 0-37 33-21 0-5Z" fill="'+cap+'" stroke="#ffffff80"/>'+(detail[k]||'');
   }
-  function scene(w,angle,preview=false) {
+  function scene(w,angle) {
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    svg.setAttribute('viewBox',preview?'0 50 560 375':'0 0 560 460');
+    const {side,order,rotate,x,y}=gridFor(w.board);
     svg.setAttribute('class','is-scene sky'+w.sky);
     svg.setAttribute('aria-label','Pet Island');
     const pet=Pet.portrait('')?.getAttribute('src') || 'pet-owl.svg';
@@ -118,15 +133,16 @@ const Arcade = (() => {
       const stack=w.board[rotate(j,4-angle)];
       return height(stack)*21+66-16*(x(j)+y(j));
     }));
-    const offset=preview?135:base;
-    if(!preview && base>139) svg.setAttribute('viewBox','0 0 560 '+(base+321));
+    const offset=base, width=560+(side-8)*66, depth=base+321+(side-8)*32;
+    svg.setAttribute('viewBox','0 0 '+width+' '+depth);
     let art='<circle cx="469" cy="105" r="33" fill="#fff4b1"/>';
     for(const [cx,cy] of [[90,103],[364,75],[501,150]]) art+='<path transform="translate('+cx+' '+cy+')" d="M-44 0a14 14 0 0 1 17-18 23 23 0 0 1 43-3A19 19 0 0 1 42 0Z" fill="white" opacity=".78"/>';
     art+='<path d="M0 166Q90 155 180 166T360 166T560 166V600H0Z" fill="#29bad1" opacity=".42"/>';
     for(let n=0;n<39;n++) art+='<path d="M'+(n*137%550)+' '+(185+n*37%274)+'q6 4 12 0t12 0" fill="none" stroke="#fff9" stroke-width="2"/>';
+    art='<g transform="scale('+width/560+' '+depth/460+')">'+art+'</g>';
     for(const j of order) {
       const i=rotate(j,4-angle),stack=w.board[i];
-      const dx=280+33*(x(j)-y(j)),dy=offset+16*(x(j)+y(j));
+      const dx=width/2+33*(x(j)-y(j)),dy=offset+16*(x(j)+y(j));
       art+='<g data-cell="'+i+'" transform="translate('+dx+' '+dy+')"><path d="M-33 0 0 16V47L-33 31Z" fill="#bf794e"/><path d="M33 0 0 16V47L33 31Z" fill="#885340"/><path d="M-33 0 0 16 33 0v9L0 25-33 9Z" fill="#549c4b"/><path class="is-top" d="M-33 0 0-16 33 0 0 16Z" fill="'+((x(i)+y(i))%2?'#abe16f':'#99d668')+'" stroke="#daf291"/>';
       let z=0;
       for(const k of stack) {
@@ -147,7 +163,7 @@ const Arcade = (() => {
     for(const i of [17,18,19]) w.board[i]=i===18?'dr':'vr';
     for(const i of [26,29,42,43,50,47,57]) w.board[i]='f';
     w.board[31]='l';w.board[40]='l';w.pet=35;
-    return scene(w,0,true);
+    return scene(w,0);
   }
   let session=null, pending=false, ticket=0, released=Promise.resolve();
   const root=()=>$('#arcade');
@@ -295,7 +311,7 @@ const Arcade = (() => {
         return new Promise(resolve=>{
           session={w,snapshot:AppStore.getItem(key),since:performance.now(),release:resolve,
             limit:allowance(account),clock:el('b',{class:'is-clock'}),visited:new Set([w.pet]),
-            tool:'w',angle:0,undo:[],mode:'Build',walk:null,focus:w.pet};
+            tool:'w',angle:0,undo:[],redo:[],zoom:1,panX:0,panY:0,mode:'Build',walk:null,focus:w.pet};
           const s=session;
           if(dash) {
             s.resting=true;
@@ -327,7 +343,8 @@ const Arcade = (() => {
     SND.win();return true;
   }
   function plan(s) {
-    const grid=el('div',{class:'is-plan'});
+    const {indexes,rotate,side}=gridFor(s.w.board);
+    const grid=el('div',{class:'is-plan',style:'--side:'+side});
     for(const j of indexes) {
       const i=rotate(j,4-s.angle),stack=s.w.board[i],k=top(stack);
       const tile=el('span',{'data-cell':i,style:'background:'+(materials[k]?.[1]||'#c5eb96'),
@@ -339,10 +356,17 @@ const Arcade = (() => {
     return grid;
   }
   function draw(s) {
+    const {x,y}=gridFor(s.w.board);
     const svg=s.flat?plan(s):scene(s.w,s.angle);
     const target=svg.querySelector('[data-cell="'+s.focus+'"]');
     target.classList.add('is-cursor');
+    if(s.source!=null) svg.querySelector('[data-cell="'+s.source+'"]').classList.add('is-picked');
     s.canvas.replaceChildren(svg);
+    transform(s);
+    if(s.mode==='Build') {
+      s.undoButton.disabled=!s.undo.length;
+      s.redoButton.disabled=!s.redo.length;
+    }
     s.note.textContent=s.message||'';
     const stack=s.w.board[s.focus];
     s.info.textContent=(x(s.focus)+1)+', '+(y(s.focus)+1)+' · '+(materials[top(stack)]?.[0]||'Ground')+' · '+stack.length+'/8';
@@ -350,7 +374,7 @@ const Arcade = (() => {
   function edit(s,i) {
     if(!tick(s)) return;
     s.focus=i;s.message='';
-    const w=s.w,stack=w.board[i],tool=s.tool;
+    const w=s.w;
     if(s.mode==='Explore') {
       clearInterval(s.walk);
       const steps=route(w.board,w.pet,i);
@@ -363,7 +387,7 @@ const Arcade = (() => {
         if(!tick(s)) return;
         w.pet=steps.shift();s.visited.add(w.pet);
         if(!steps.length) clearInterval(s.walk);
-        const near=[w.pet-1,w.pet+1,w.pet-8,w.pet+8].map(i=>top(w.board[i]||''));
+        const near=gridFor(w.board).neighbors(w.pet).map(i=>top(w.board[i]||''));
         const reaction=near.includes('f')?'Those flowers smell lovely!':near.includes('t')?'A shady spot!':w.board[w.pet]==='pw'?'Across the bridge!':'Keep walking!';
         s.message=s.visited.size+' squares explored · '+reaction;
         const won=complete(s);
@@ -373,30 +397,183 @@ const Arcade = (() => {
       return;
     }
     if(s.mode!=='Build') { s.message='Choose Build or Explore to use the map.';draw(s);return; }
-    if(tool==='erase' && !stack) s.message='This square is already clear.';
-    else if(i===w.pet) s.message='Use Explore to move your pet first.';
-    else if(tool!=='erase' && stack.length>=8) s.message='That’s the tallest stack!';
-    else if(tool==='p' && stack) s.message='Place water on an empty square.';
-    else if(tool!=='erase' && stack && 'tflr'.includes(top(stack))) s.message='Remove the decoration or roof before building higher.';
-    else if(tool!=='erase' && top(stack)==='p' && tool!=='w') s.message='Add wood to build a bridge over water.';
-    else {
-      s.undo.push([i,stack]);if(s.undo.length>60) s.undo.shift();
-      w.board[i]=tool==='erase'?stack.slice(0,-1):stack+tool;
-      const won=complete(s);
-      if(!tick(s,true)) return;
-      if(won) render(s);else {SND.place(w.board[i].length);draw(s);}
-      return;
-    }
-    draw(s);
+    build(s,[i]);
   }
+  // Each undo entry is one complete gesture, including both ends of a move.
+  function build(s,tiles) {
+    if(!tick(s) || s.mode!=='Build' || !tiles.length) return;
+    const {w,tool}=s,changes=[];
+    const first=tiles[0],last=tiles[tiles.length-1];
+    s.focus=last;s.message='';
+    if(tool==='move') {
+      const from=first===last ? (s.source ?? first) : first;
+      if(from===w.pet || last===w.pet) s.message='Move your pet first.';
+      else if(!w.board[from]) s.message='Pick a stack to move.';
+      else if(from===last) {
+        s.source=s.source==null?from:null;
+        s.message=s.source==null?'Move canceled.':'Now tap an empty square.';
+      } else if(w.board[last]) s.message='Choose an empty square.';
+      else {
+        changes.push([from,w.board[from],''],[last,'',w.board[from]]);
+        s.source=null;
+      }
+    } else for(const i of new Set(tiles)) {
+      const stack=w.board[i];
+      if(i===w.pet) s.message='Use Explore to move your pet first.';
+      else if(tool==='erase' && !stack) s.message='This square is already clear.';
+      else if(tool!=='erase' && stack.length>=8) s.message='That’s the tallest stack!';
+      else if(tool==='p' && stack) s.message='Place water on an empty square.';
+      else if(tool!=='erase' && stack && 'tflr'.includes(top(stack))) s.message='Remove the decoration or roof before building higher.';
+      else if(tool!=='erase' && top(stack)==='p' && tool!=='w') s.message='Add wood to build a bridge over water.';
+      else changes.push([i,stack,tool==='erase'?stack.slice(0,-1):stack+tool]);
+    }
+    if(!changes.length) {draw(s);return;}
+    for(const [i,,after] of changes) w.board[i]=after;
+    s.undo.push(changes);if(s.undo.length>60) s.undo.shift();
+    s.redo.length=0;
+    s.message=tool==='move'?'Stack moved.':tiles.length>1?changes.length+' squares changed.':'';
+    const won=complete(s);
+    if(!tick(s,true)) return;
+    if(won) render(s);else {SND.place(w.board[last].length);draw(s);}
+  }
+  function replay(s,redo) {
+    if(!tick(s)) return;
+    const src=redo?s.redo:s.undo, dest=redo?s.undo:s.redo;
+    const changes=src.at(-1);
+    if(!changes) return;
+    if(changes.some(([i])=>i===s.w.pet)) {s.message='Move your pet first.';draw(s);return;}
+    s.source=null;
+    for(const change of changes) s.w.board[change[0]]=change[redo?2:1];
+    dest.push(src.pop());
+    s.message=redo?'Redone.':'Undone.';
+    if(tick(s,true)) {SND.switch(false);draw(s);}
+  }
+  function expand(s) {
+    const {w}=s,n=widthOf(w.board),offer=expansions[tier(w)];
+    if(!offer || level(w)<offer.rank || gems(w)<offer.cost || !tick(s)) return;
+    const size=n+2,title=size+' × '+size;
+    if(!confirm('Grow your island to '+title+(offer.cost?' for '+offer.cost+' 💎':' for free')+'? Your buildings stay in place. Expansion is permanent.')) return;
+    if(!tick(s)) return;
+    const center=i=>(Math.floor(i/n)+1)*size+(i%n)+1;
+    const board=Array(size*size).fill('');
+    w.board.forEach((stack,i)=>{board[center(i)]=stack;});
+    w.board=board;w.pet=center(w.pet);s.focus=center(s.focus);s.source=null;
+    s.visited=new Set([...s.visited].map(center));
+    for(const entry of [...s.undo,...s.redo]) for(const change of entry) change[0]=center(change[0]);
+    s.label='Island expansion · '+title;
+    s.pan=false;s.zoom=1;s.panX=s.panY=0;s.message='More room to build! Your island is now '+title+'.';
+    if(tick(s,true)) {SND.win();render(s);}
+  }
+  function transform(s) {
+    const clamp=(value,length)=>{
+      const edge=length*(s.zoom-1)/2;
+      return Math.max(-edge,Math.min(edge,value));
+    };
+    s.panX=clamp(s.panX,s.canvas.clientWidth);
+    s.panY=clamp(s.panY,s.canvas.clientHeight);
+    s.canvas.firstElementChild.style.transform='translate('+s.panX+'px,'+s.panY+'px) scale('+s.zoom+')';
+    if(s.zoom===1) {
+      if(s.pan) s.note.textContent='';
+      s.pan=false;
+      s.panButton.setAttribute('aria-pressed','false');
+    }
+    s.panButton.disabled=s.zoom===1;
+    s.fit.textContent='Fit · '+Math.round(s.zoom*100)+'%';
+  }
+  function zoomBy(s,ratio,x=0,y=0,dx=0,dy=0) {
+    const old=s.zoom;
+    s.zoom=Math.min(4,Math.max(1,old*ratio));
+    s.panX=x+dx-(x-s.panX)*s.zoom/old;
+    s.panY=y+dy-(y-s.panY)*s.zoom/old;
+    transform(s);
+  }
+  // Defer changes until release. A second finger cancels the paint preview
+  // and turns the entire gesture into a camera movement.
+  function gestures(s) {
+    const map=s.canvas,points=new Map(),stroke=new Set();
+    let camera=false,previous,first,last,highlight;
+    const point=e=>({x:e.clientX,y:e.clientY});
+    const pair=()=>{
+      const [a,b]=points.values();
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,length:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))};
+    };
+    function clear() {
+      map.querySelectorAll('.is-paint').forEach(tile=>tile.classList.remove('is-paint'));
+      stroke.clear();first=last=highlight=null;
+    }
+    function sample(x,y) {
+      const tile=document.elementFromPoint(x,y)?.closest('[data-cell]');
+      if(!tile || !map.contains(tile)) {
+        if(s.tool==='move') last=null;
+        return;
+      }
+      const i=Number(tile.dataset.cell);
+      first??=i;last=i;
+      if(s.mode!=='Build') return;
+      if(s.tool==='move') {
+        highlight?.classList.remove('is-paint');
+        highlight=tile;
+      } else stroke.add(i);
+      tile.classList.add('is-paint');
+    }
+    function trace(a,b) {
+      const steps=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/5));
+      for(let n=1;n<=steps;n++) sample(a.x+(b.x-a.x)*n/steps,a.y+(b.y-a.y)*n/steps);
+    }
+    map.onpointerdown=e=>{
+      if(e.button!==0 || session!==s) return;
+      e.preventDefault();
+      map.focus({preventScroll:true});
+      map.setPointerCapture(e.pointerId);
+      points.set(e.pointerId,point(e));
+      if(points.size>1 || s.pan || e.shiftKey) {
+        clear();camera=true;
+        if(points.size===2) previous=pair();
+      } else sample(e.clientX,e.clientY);
+    };
+    map.onpointermove=e=>{
+      const a=points.get(e.pointerId);
+      if(!a) return;
+      const b=point(e);
+      points.set(e.pointerId,b);
+      if(points.size===2) {
+        const next=pair(),box=map.getBoundingClientRect();
+        zoomBy(s,next.length/previous.length,previous.x-box.left-box.width/2,previous.y-box.top-box.height/2,
+          next.x-previous.x,next.y-previous.y);
+        previous=next;
+      } else if(points.size===1) {
+        if(camera) zoomBy(s,1,0,0,b.x-a.x,b.y-a.y);
+        else trace(a,b);
+      }
+    };
+    function finish(e) {
+      const a=points.get(e.pointerId);
+      if(!a) return;
+      points.delete(e.pointerId);
+      if(e.type!=='pointerup') camera=true;
+      if(points.size===2) previous=pair();
+      if(points.size) return;
+      if(!camera && session===s && map===s.canvas) {
+        trace(a,point(e));
+        if(first!=null && last!=null) {
+          if(s.mode!=='Build') edit(s,last);
+          else build(s,s.tool==='move'?[first,last]:[...stroke]);
+        }
+      }
+      clear();camera=false;
+    }
+    map.onpointerup=map.onpointercancel=map.onlostpointercapture=finish;
+    map.oncontextmenu=e=>e.preventDefault();
+  }
+  window.addEventListener('resize',()=>{
+    if(session?.canvas?.isConnected) transform(session);
+  });
   function render(s) {
     const w=s.w,lvl=level(w);
     s.canvas=el('div',{class:'is-map',tabindex:0,role:'application','aria-label':'Island grid. Use arrows to move and Enter to act.',
-      onclick:e=>{
-        const tile=e.target.closest('[data-cell]');
-        if(tile) edit(s,Number(tile.dataset.cell));
-      },onkeydown:e=>{
-        const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:8,ArrowUp:-8}[e.key];
+      onkeydown:e=>{
+        const {side,rotate,x,indexes}=gridFor(w.board);
+        const delta={ArrowLeft:-1,ArrowRight:1,ArrowDown:side,ArrowUp:-side}[e.key];
         if(delta) {
           e.preventDefault();
           const j=rotate(s.focus,s.angle),next=j+delta;
@@ -407,7 +584,7 @@ const Arcade = (() => {
     s.info=el('small',{'aria-live':'polite'});
     s.note=el('div',{class:'is-status',role:'status'});
     const switchMode=mode=>{
-      clearInterval(s.walk);s.mode=mode;s.message='';render(s);
+      clearInterval(s.walk);s.source=null;s.pan=false;s.mode=mode;s.message='';render(s);
     };
     const tabs=el('div',{class:'is-tabs'},...['Build','Explore','Goals','Skies'].map(mode=>
       el('button',{'aria-pressed':String(s.mode===mode),onclick:()=>switchMode(mode)},mode)));
@@ -419,16 +596,19 @@ const Arcade = (() => {
         tray.append(el('button',{'aria-pressed':String(s.tool===id),onclick:()=>{s.tool=id;switchMode('Build');}},
           el('i',{style:'background:'+color}),name));
       }
-      panel.append(el('p',{},'Pick a block, then tap a square to stack it. Rotate to reach hidden squares.'),tray,
-        el('div',{class:'is-row'},el('button',{'aria-pressed':String(s.tool==='erase'),onclick:()=>{s.tool='erase';switchMode('Build');}},'Erase'),
-          button('Undo',()=>{
-            if(!tick(s)) return;
-            const prev=s.undo[s.undo.length-1];
-            if(!prev) s.message='No more moves to undo.';
-            else if(prev[0]===w.pet) s.message='Move your pet first.';
-            else {w.board[prev[0]]=prev[1];s.undo.pop();s.message='Move undone.';SND.switch(false);}
-            if(tick(s,true)) draw(s);
-          })));
+      const toolButton=(id,name)=>el('button',{'aria-pressed':String(s.tool===id),onclick:()=>{s.tool=id;switchMode('Build');}},name);
+      s.undoButton=button('Undo',()=>replay(s,false));
+      s.redoButton=button('Redo',()=>replay(s,true));
+      const n=widthOf(w.board),offer=expansions[tier(w)];
+      const land=el('div',{class:'is-land'},el('strong',{},n+' × '+n+' island'));
+      if(offer) {
+        const locked=lvl<offer.rank;
+        const grow=button('Grow to '+(n+2)+' × '+(n+2)+' · '+(locked?'Level '+offer.rank:offer.cost?offer.cost+' 💎':'Free'),()=>expand(s));
+        grow.disabled=locked || gems(w)<offer.cost;
+        land.append(grow);
+      } else land.append(el('small',{},'Largest size'));
+      panel.append(land,el('p',{},s.tool==='move'?'Drag a whole stack to an empty square, or tap each in turn.':'Tap to stack or drag to paint. Use two fingers to zoom and pan.'),
+        el('div',{class:'is-row is-edit'},toolButton('move','Move'),toolButton('erase','Erase'),s.undoButton,s.redoButton),tray);
       const goal=missions.find((_,i)=>!w.wins.includes(i));
       if(goal) panel.append(el('small',{},'Next goal · '+goal[1]));
     } else if(s.mode==='Explore') {
@@ -451,12 +631,19 @@ const Arcade = (() => {
         b.disabled=!owned && gems(w)<cost;panel.append(b);
       });
     }
-    const map=el('div',{class:'is-board'},s.canvas,el('div',{class:'is-row'},s.info,
-      button(s.flat?'3D view':'Top view',e=>{s.flat=!s.flat;e.currentTarget.textContent=s.flat?'3D view':'Top view';draw(s);}),
+    s.fit=button('Fit',()=>{s.zoom=1;s.panX=s.panY=0;transform(s);});
+    const zoom=el('div',{class:'is-zoom'},button('−',()=>zoomBy(s,1/1.3)),s.fit,button('+',()=>zoomBy(s,1.3)));
+    s.panButton=el('button',{'aria-pressed':String(!!s.pan),onclick:e=>{
+      s.pan=!s.pan;e.currentTarget.setAttribute('aria-pressed',String(s.pan));
+      s.note.textContent=s.pan?'Drag to pan. Tap Pan again to stop.':'';
+    }},'Pan');
+    const map=el('div',{class:'is-board'},s.canvas,el('div',{class:'is-row'},zoom,
+      s.panButton,button('Center',()=>{s.panX=s.panY=0;transform(s);})),el('div',{class:'is-row'},s.info,
+      button(s.flat?'3D view':'Top view',e=>{s.flat=!s.flat;s.panX=s.panY=0;e.currentTarget.textContent=s.flat?'3D view':'Top view';draw(s);}),
       button('↻ Rotate',()=>{s.angle=(s.angle+1)%4;draw(s);SND.switch(true);})),s.note);
     root().replaceChildren(el('div',{class:'bar'},button('Ⅱ Pause',()=>pause()),el('h1',{},'Pet Island'),s.clock),
       el('div',{class:'is-layout'},map,panel));
-    draw(s);
+    draw(s);gestures(s);
   }
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden && session?.runner) session.runner.freeze();

@@ -838,7 +838,7 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 .is-scene{width:100%;display:block;border-radius:18px;background:linear-gradient(#88d8ff,#d8f9ff 38%,#81e7e3 39%,#51d8d6)}
 .is-scene.sky1{background:linear-gradient(#fb91b4,#ffe1a4 38%,#f1b1b0 39%,#fa8a90)}
 .is-scene.sky2{background:linear-gradient(#3b326c,#9577de 38%,#8781cc 39%,#52498b)}
-.is-scene.sky2>circle{fill:#fffae6}
+.is-scene.sky2>g:first-child>circle{fill:#fffae6}
 .is-scene.sky2 .is-spark{fill:#fffaab}
 .is-layout{grid-template-columns:minmax(0,1.8fr) minmax(318px,1fr);align-items:start;gap:14px}
 .is-board{padding:10px}
@@ -851,7 +851,7 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 .is-tray i{display:block;width:24px;height:20px;box-shadow:inset 0 -6px #0002;border-radius:6px}
 .is-won{color:#176d56}
 .is-status:not(:empty){color:#823550;padding:8px 10px;background:#fff1f4;border-radius:12px;font-weight:bold;margin-top:6px}
-.is-map{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.is-map{overflow:hidden;border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none}
 .is-map [data-cell]{cursor:pointer}
 .is-map:focus .is-cursor,.is-map [data-cell]:hover{filter:brightness(1.1) drop-shadow(0 1px 2px #315a69)}
 .is-map:focus .is-cursor .is-top{stroke:#803456;stroke-width:4}
@@ -873,11 +873,31 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
  .is-tray{grid-template-columns:repeat(auto-fit,minmax(65px,1fr))}
 }
 
-.is-plan{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;background:#39735b;border:5px solid #39735b;border-radius:14px;overflow:hidden}
+.is-plan{display:grid;grid-template-columns:repeat(var(--side),minmax(0,1fr));gap:2px;background:#39735b;border:5px solid #39735b;border-radius:14px;overflow:hidden}
 .is-plan span{display:flex;align-items:center;justify-content:center;gap:2px;aspect-ratio:1;color:#243334;font-size:clamp(10px,2.5vw,16px)}
 .is-plan .is-cursor{outline:3px solid #93234c;outline-offset:-3px}
 .is-plan img{width:90%;height:90%;object-fit:contain}
 #arcade .is-plan small{font-size:11px}
+
+/* Pet Island camera and multi-square editing */
+.is-plan span{min-width:0;min-height:0;overflow:hidden;position:relative;font-size:clamp(8px,1.6vw,14px)}
+.is-plan{grid-template-rows:repeat(var(--side),minmax(0,1fr));aspect-ratio:1}
+.is-plan small{position:absolute;right:1px;bottom:0;background:#fffd;border-radius:3px;padding:0 1px}
+.is-map img{-webkit-user-drag:none;pointer-events:none}
+.is-map .is-picked,.is-map .is-paint{filter:brightness(1.25) saturate(1.5)}
+.is-map .is-plan :is(.is-picked,.is-paint){outline:3px solid #7532a8;outline-offset:-3px}
+.is-map .is-scene :is(.is-picked,.is-paint)>:last-child{stroke:#74318e;stroke-width:3}
+.is-land,.is-zoom{display:flex;align-items:center;gap:5px}
+.is-land{justify-content:space-between;background:#fff2d5;color:#633919;border-radius:14px;padding:7px 9px;font-size:14px}
+#arcade .is-land button,#arcade .is-edit button,#arcade .is-board button{padding:7px 9px;font-size:14px}
+#arcade .is-zoom button{min-width:44px}
+#arcade .is-board .is-row{gap:4px}
+@media(max-width:480px){
+ #arcade .is-board button{font-size:13px;padding:6px}
+ #arcade .is-plan small{font-size:8px}
+ .is-plan{gap:1px;border-width:2px}
+ .is-board .is-row{margin-inline:0}
+}
 
 /* Developer controls stay out of the normal learner view. */
 header:has(.dev-bar){flex-wrap:wrap}
