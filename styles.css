@@ -1164,3 +1164,48 @@ header #btnHelp{color:#126659;background:#def4ee;font-weight:900}
 #game .prob .mark{width:24px}
 #game .probs:not(.lab52) .prob .q{font-size:21px}
 @media(max-width:600px){#game .bar .seg{display:flex;gap:2px;width:100%}#game .bar .seg button{flex:1;font-size:13px;padding:8px 2px;min-height:44px}}
+
+/* Computer Science workbenches */
+.lab53,.lines53,.report53{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.lab53{margin:14px 0;color:#323057}
+.lab53 button,.lab53 select,.lab53 input{font:inherit;font-weight:700;min-width:0;max-width:100%;padding:9px 12px;color:#433680;background:#faf9ff;border:1px solid #c3b8e8;border-radius:13px;min-height:46px;overflow-wrap:anywhere}
+.lab53 button,.lab53 select{cursor:pointer}
+.lab53 button:disabled{cursor:default;opacity:.65}
+.lab53 input{width:116px;background:#fff7df;color:#363151;font-size:21px}
+.lab53 .primary53,.lab53 button[aria-pressed=true]{background:#574596;border-color:#574596;color:#fff}
+.row53,.blocks53{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.value53,.status53{display:inline-block;padding:7px 12px;background:#e3f7ec;border-radius:12px;color:#135846;margin:3px 6px 3px 0}
+.status53:empty,.report53:empty{display:none}
+.lab53 .lines53>div,.path53,.report53:not(:empty){background:#efedf9;padding:12px;border-radius:14px;line-height:1.55;overflow-wrap:anywhere}
+.lines53 button{text-align:left}
+.lab53 .now53,.lab53 .lines53 .now53{background:#ffe6a2;border-color:#b0711a;color:#693b11}
+.blocks53{min-height:54px;padding:8px;background:#efedf9;border-radius:14px;margin:0;list-style:none}
+.blocks53 li{display:flex;align-items:center;font-weight:bold;gap:4px;background:white;border-radius:10px;padding-left:10px;font-size:14px}
+.blocks53 .delete53{width:44px;min-height:44px;padding:0;font-size:22px;background:transparent;color:#98415a;border:0}
+.lab53 .robot-grid{max-width:280px;margin:0 auto}
+.lab53 .robot-grid span{border-radius:10px;font-size:20px}
+.lab53 .robot-grid .robot{font-size:30px}
+.lab53 .robot-grid .wall{background:#4d4770;color:#a79dc9}
+.lab53 .robot-grid .goal{font-size:18px;background:#fff3bc}
+.lab53.route .row53 button{font-size:15px;padding:7px 9px}
+.lab53.pattern .row53:first-of-type button,.lab53.pattern .path53{font-size:20px}
+.chart53{display:grid;grid-template-columns:28px minmax(25px,1fr) 22px 46px 46px;align-items:center;gap:6px;font-size:19px}
+.chart53>div{border-radius:8px;overflow:hidden;background:#ebe9f2}
+.bar53{height:26px;background:#8b64ce;width:0}
+.chart53:nth-child(2) .bar53{background:#158872}
+.chart53:nth-child(3) .bar53{background:#dc8131}
+.lab53.search .row53:first-child{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}
+.lab53.search .row53:first-child button{padding:6px 0;border-radius:9px}
+.lab53.search .row53:first-child button:disabled{background:#ecebf1;color:#43425c}
+.coding-page .mission-layout:has(.lab53){grid-template-columns:minmax(220px,1fr) minmax(0,1.65fr);gap:16px}
+.coding-page .mission-layout:has(.lab53)>*{min-width:0;overflow-wrap:anywhere}
+.coding-page .workbench:has(.lab53) h2{font-size:21px;line-height:1.3}
+@media(max-width:760px){
+ .coding-page .mission-layout:has(.lab53){grid-template-columns:minmax(0,1fr);gap:8px}
+ .coding-page .mission-layout:has(.lab53) .workbench{order:0}
+ .coding-page .mission-layout:has(.lab53) .evidence{padding:12px}
+ .lab53 .robot-grid{max-width:235px}
+ .lab53 .row53 button{font-size:15px}
+}
+
+.coding-page .mission-layout:has(.lab53.route) .workbench{order:0}

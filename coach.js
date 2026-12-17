@@ -284,13 +284,15 @@ const Coach = (() => {
   }
   function steps(p) {
     if(p.method)return [p.hint,p.method,'Answer · '+MathLab.format(p)];
+    if(p.type==='route')return ['Start at the bottom left.',...p.solution.map(CodingLab.block),p.explanation];
+    if(['chart','order','counter','search','ai','bug','pattern'].includes(p.type))return [p.context,...p.hints,p.explanation];
     if (p.type==='robot') {
       const dirs={E:'east',N:'north',W:'west',S:'south'};
       return ['Start at the bottom left.',...p.solution.map(([d,n])=>'Move '+n+' '+(n===1?'square':'squares')+' '+dirs[d]+'.'),'Check that you reach the star without touching a wall.'];
     }
     if (p.type==='sorting') return [...p.items.map(item=>item.name+' · '+([2,4].includes(p.level)?
       item.measurements.slice().reverse().join(' − '):item.measurements.join(' + '))+' = '+item.score),p.explanation];
-    if (p.type==='bits') return ['Read the switches from left to right as 8, 4, 2 and 1.',
+    if (p.type==='bits') return ['Read the switches from left to right as '+(p.weights||[8,4,2,1]).join(', ')+'.',
       'Turn on '+[8,4,2,1].filter(v=>p.target&v).join(' and ')+'. Leave the others off.',p.explanation];
     if (p.type==='choice') return [p.context,p.explanation,'Choose “'+p.options[p.answer]+'”.'];
     if (p.visual) return ['Count all '+p.visual.denominator+' equal parts.','Count the '+p.visual.shaded+' shaded parts.','Write '+p.ans+' above the fraction bar.'];
@@ -329,8 +331,7 @@ const Coach = (() => {
   }
   function generate(id,level,count) {
     if (isMath(id)) return makeRound(id,level).slice(0,count).map(p=>mathItem(p,level));
-    const candidates=CodingSubject.bank.filter(t=>t.family===id && t.level===level);
-    return shuffle(candidates).slice(0,count).map(codeItem);
+    return CodingSubject.selectTasks(id,level,count).map(codeItem);
   }
   function build(path) {
     if (path.startsWith('learn/review')) {

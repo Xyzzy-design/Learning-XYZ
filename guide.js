@@ -17,6 +17,46 @@ const Guide=(()=>{
     adults:['🌱 Guide for grown-ups','The activities offer practice and enrichment for grades 3–5. Grade labels describe individual tasks and are estimates. They do not certify grade placement or full coverage of state standards.','The Coach looks at up to ten recent responses per skill and level. At least five attempts and 90% independent success demonstrate mastery. Encourage hints when needed and revisit the skill later.','Progress is stored in this browser on this device. Keep periodic backups. After a complete online load, try reopening offline before traveling. See Settings & backups for transfers.']
   };
   const demos={
+    bugs:[
+      ['Points = 2','The goal is 7. The code adds 3 and then 1. What does it produce?',['6','7'],0,'Start with 2, add 3 and then add 1.'],
+      ['2 → 5 → 6','Tap the last instruction to fix it. What should replace Add 1?',['Add 3','Add 2'],1,'From 5 you need two more.'],
+      ['2 → 5 → 7','How do you check your repair?',['Run test','Undo'],0,'Run the program again and check its final value.']],
+    variables:[
+      ['points = 4','The variable is a box named points. What is inside?',['0','4'],1,'Read the starting value.'],
+      ['Add 3 twice','What will two steps add in total?',['6','3'],0,'3 + 3 = 6.'],
+      ['4 + 6','Enter the final value in Your number.',['6','10'],1,'Include the starting value.']],
+    computer:[
+      ['🎙️ → 💻 → 🔊','You want to record a song. Pick an input.',['Microphone','Speaker'],0,'Choose the device that hears you.'],
+      ['🎙️ → 💾','Keep the song after shutdown.',['RAM','Storage drive'],1,'RAM loses its contents when power is off.'],
+      ['💾 → 🎵','Which part plays the song aloud?',['Speakers','Camera'],0,'Speakers send sound out.']],
+    internet:[
+      ['📱 → ? → 🖥️','Which device forwards a request between networks?',['Keyboard','Router'],1,'A router forwards messages.'],
+      ['3 T · 1 C · 2 A','Packets arrived out of order. Tap the first piece.',['1 C','3 T'],0,'Start at sequence number 1.'],
+      ['1 C → 2 A → 3 T','Which word arrives when you put them in order?',['CAT','TCA'],0,'Read in sequence order.']],
+    ai:[
+      ['Small < 10 g','An example weighs 7 g. Which label should you choose?',['Small','Large'],0,'Seven is below ten.'],
+      ['7 g · 12 g','You trained with 7 g Small and 12 g Large. Which example is closest to 11 g?',['7 g','12 g'],1,'11 is just one gram away from 12.'],
+      ['Train → Test → Improve','Your model gets every Small fruit right but misses Large fruit. What could help?',['Remove all Large fruit','Add correct Large examples'],1,'Include both groups and check labels.']],
+    data:[
+      ['🍎 🍐 🍎 🍊','How many times should you tap + for apples?',['2','3'],0,'Count just the red apples.'],
+      ['🍎 2 · 🍐 1 · 🍊 1','If you tap + twice for one pear, how do you correct its bar?',['Tap +','Tap −'],1,'Subtract the extra mark.'],
+      ['🍎 2 · 🍐 1 · 🍊 1','With the original four pictures charted, how many apples and oranges are there?',['3','4'],0,'Leave out the pear.']],
+    search:[
+      ['2 · 4 · 6 · 8 · 10','Find 8 by middle search. Where do you start?',['6','2'],0,'Start in the middle of the sorted list.'],
+      ['8 is bigger than 6','Which side could still contain 8?',['Left','Right'],1,'The values increase to the right.'],
+      ['8 · 10','Take the left middle of two. What did you find?',['10','8'],1,'Tap the left card.']],
+    bits:[
+      ['8 · 4 · 2 · 1','Build 10. Which is the largest value that fits?',['8','4'],0,'Start with 8.'],
+      ['10 − 8','What else should light up?',['1','2'],1,'Add two more to reach ten.']],
+    sorting:[
+      ['A 3 → 8   B 4 → 7','How much did A improve?',['5','8'],0,'Subtract the starting score.'],
+      ['A +5   B +3','Who goes first for smallest increase?',['A','B'],1,'Compare the increases.']],
+    patterns:[
+      ['🟡 🟢 🟡 🟢','Which color comes next?',['🟢','🟡'],1,'The group begins again.'],
+      ['🟡 🟢 🟡 🟢 🟡','What follows the new yellow circle?',['🟢','🟡'],0,'Repeat yellow then green.']],
+    algorithms:[
+      ['Ask → ? → Check','Which step comes before checking an answer?',['Read the answer','Show a score'],0,'The program needs input first.'],
+      ['Ask → Read → Check','What should the program do next?',['Erase the question','Show feedback'],1,'Tell the learner how it went.']],
     place:[
       ['3 4 8 2','What is the value of the 4?',['40','400'],1,'Four hundreds sit two places left of the ones.'],
       ['3,482','To round to hundreds, which digit do you check?',['8','2'],0,'Check the tens digit.'],
@@ -73,6 +113,13 @@ const Guide=(()=>{
       ['3  7\n□  2','37 and 72 are used. Complete 34 down and 42 across.',['4','3'],0,'Both runs share a 4.']]
   };
   const stretch={
+    bugs:['Score must double from 5. Then subtract 3. Which instruction must change to reach 8?',['Subtract 3','Double'],0,'Keep the doubling step and subtract 2 to reach 8.'],
+    variables:['Start at 3. Add 2 three times. If the result is odd, add 1. What is stored?',['9','10'],1,'3 + 6 = 9, which is odd, so add 1.'],
+    computer:['Which holds the working copy of a file while you edit it?',['RAM','Printer'],0,'RAM holds active data temporarily.'],
+    internet:['Packets 3, 1 and 4 arrive. Which packet is missing from a set of four?',['2','5'],0,'Sequence numbers show the gap.'],
+    ai:['A model is tested only on examples used to train it. What would make the test stronger?',['Repeat the same test','Try new labeled examples'],1,'A separate test shows how well the model handles new cases.'],
+    data:['Two groups have 8 and 12 votes. Two votes move from the larger to the smaller. What changed?',['The groups are tied','The total rose'],0,'Both have 10 and the total stays at 20.'],
+    search:['How many middle checks are needed at most for seven sorted cards if the target is present?',['3','7'],0,'One check leaves three cards, another leaves one, and the last finds it.'],
     place:['Estimate 1,451 + 2,451 by rounding each to hundreds.',['3,900','4,000'],1,'1,500 + 2,500 makes 4,000.'],
     numbers:['Which number is both a multiple of 6 and a factor of 48?',['12','18'],0,'12 = 6 × 2 and 48 = 12 × 4.'],
     lab:['How many sixths fit into 3 wholes?',['9','18'],1,'Each whole contains six sixths.'],
@@ -147,7 +194,13 @@ const Guide=(()=>{
       d.append(btn('Browse Help Center',menu));
     }
     function demo(k,enrich=false){
-      const steps=enrich?[['🌟',...stretch[k]]]:demos[k];
+      const steps=enrich?[['🌟',...stretch[k]]]:[...demos[k]];
+      if(k==='robot'&&!enrich){
+        const level=Activities.level(k);
+        if(level>=2)steps.push(['Repeat 2 times · East · End repeat','How far east does this loop move?',['2 squares','1 square'],0,'Each pass moves one square east.']);
+        if(level>=3)steps.push(['⭐ · ·\n🤖 🧱 ·','The sensor moves east if clear, otherwise north. Where does it go?',['East','North'],1,'The wall blocks east, so the robot goes north.']);
+        if(level===4)steps.push(['Gems = 1 · 🤖💎','The robot collects a new gem. What does the counter show?',['2','1'],0,'Collect adds one to the gem count.']);
+      }
       let index=0;
       function draw(){
         header(enrich?'Stretch question':'Try it here',()=>article(k));

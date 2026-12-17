@@ -15,6 +15,8 @@ const CodingSubject = (() => {
     cipher:{title:'Secret Code Studio',description:'Make and crack playful letter-shift codes.'},
     algorithms:{title:'Algorithm Adventures',description:'Put steps in order, find bugs, and test simple rules.'},
   };
+  const original=Object.keys(activities);
+  Object.assign(activities,CodingLab.activities);
   const directions = {N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
   const boards = [
     [
@@ -274,6 +276,25 @@ const CodingSubject = (() => {
         `The first player is ${sorted[0].name}; their ${metric} is ${sorted[0].score}.`],
       explanation:`The ${metric}s in order are ${sorted.map(item => `${item.name}: ${item.score}`).join(', ')}.${level === 4 ? ' Ties are ordered alphabetically.' : ''}`});
   }));
+  // Retain all original IDs, including old routes, for saved results and mistake review.
+  const variants=bank.filter(t=>t.type==='sorting').map((t,index)=>{
+    const items=t.items.map((item,j)=>{
+      const delta=1+(index+j)%5;
+      return {...item,measurements:item.measurements.map(v=>v+delta),score:item.score+([1,3].includes(t.level)?item.measurements.length*delta:0)};
+    });
+    const ranked=items.slice().sort((a,b)=>(t.level===2?a.score-b.score:b.score-a.score)||a.name.localeCompare(b.name));
+    return {...t,id:t.id.replace('v2','v53'),items,order:ranked.map(x=>x.name),
+      context:t.context+' Break ties alphabetically.',hints:[t.hints[0],'Start with '+ranked[0].name+'.'],
+      explanation:ranked.map(x=>x.name+' · '+x.score).join(', ')};
+  });
+  bank.push(...variants,...CodingLab.tasks());
+  function selectTasks(family,level,count){
+    const candidates=bank.filter(t=>t.family===family&&t.level===level&&t.type!=='robot');
+    const fresh=shuffle(candidates.filter(t=>t.id.includes('-v53-')));
+    const prior=shuffle(candidates.filter(t=>!t.id.includes('-v53-')));
+    const n=Math.min(fresh.length,Math.max(count-prior.length,Math.ceil(count/2)));
+    return shuffle([...fresh.slice(0,n),...prior.slice(0,count-n)]);
+  }
   const allTasks = [...bank,...legacySortingTasks];
   function shiftText(text, shift) {
     return text.toUpperCase().replace(/[A-Z]/g,letter => String.fromCharCode(65 + (letter.charCodeAt(0) - 65 + shift + 26) % 26));
@@ -390,7 +411,7 @@ const CodingSubject = (() => {
   }
   function start(family) {
     const level=Activities.level(family);
-    const tasks = shuffle(bank.filter(task => task.family === family && task.level === level)).map(randomize);
+    const tasks = selectTasks(family,level,6).map(randomize);
     round = {family,bonusBefore:Rewards.bonus,earned:0,plans:tasks.map(()=>SmartStars.plan(family,level)),level:level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
     loadTask();api.show('mission');api.focusHeading();
   }
@@ -443,12 +464,12 @@ const CodingSubject = (() => {
   }
   function challenges() {
     const wins = Object.entries(state.independentRounds);
-    const missing = Object.keys(activities).filter(id => (state.independentRounds[id + '-4'] || 0) < 3);
-    const high = wins.filter(([key]) => key.endsWith('-4'));
+    const missing = original.filter(id => (state.independentRounds[id + '-4'] || 0) < 3);
+    const high = wins.filter(([key]) => key.endsWith('-4') && original.includes(key.split('-')[0]));
     return [
-      challenge('Full Circuit','🔌','Finish all 7 activities at all 4 levels.',Object.values(state.done).filter(n => n > 0).length,28),
+      challenge('Full Circuit','🔌','Finish the original 7 activities at all 4 levels.',Object.entries(state.done).filter(([id,n])=>original.includes(id.split('-')[0])&&n>0).length,28),
       challenge('Solo Coder','💻','Finish 25 six-task rounds without hints or retries.',wins.reduce((sum,[,n]) => sum+n,0),25),
-      challenge('Systems Architect','🛰️','Finish 3 independent six-task rounds in each Level 4 activity.',high.reduce((sum,[,n]) => sum+Math.min(3,n),0),21,
+      challenge('Systems Architect','🛰️','Finish 3 independent six-task rounds in each original Level 4 activity.',high.reduce((sum,[,n]) => sum+Math.min(3,n),0),21,
         missing.length ? 'Try ' + activities[missing[0]].title + ' · ' + (3 - (state.independentRounds[missing[0] + '-4'] || 0)) + ' left' : ''),
     ];
   }
@@ -478,7 +499,7 @@ const CodingSubject = (() => {
       el('progress', {id:'codingProgress',max:String(current.tasks.length),value:String(current.records.length),'aria-label':'Challenges completed'})),
       el('ol', {class:'cs-trail',id:'codingTrail','aria-label':'Challenge trail'},...trailNodes(current)),
       buddy('codingBuddy','Let’s debug! Read the clues, then build your answer.'));
-    if(current.family==='robot')wrap.firstElementChild.append(Guide.tutorial('robot'));
+    if(Guide.hasTutorial(current.family))wrap.firstElementChild.append(Guide.tutorial(current.family));
     if (state.latest[current.family]) wrap.append(el('a', {href:`#coding/${current.family}/results`},'View last results (leaves this round)'));
     const feedback = el('div', {class:'feedback',id:'codingFeedback',role:'status','aria-live':'polite','aria-atomic':'true'});
     const hint = el('button', {class:'btn small',id:'codingHint',onclick:() => {
@@ -513,11 +534,24 @@ const CodingSubject = (() => {
     } else if (task.type === 'robot') renderRobot(bench,current,task,feedback);
     else if (task.type === 'bits') renderBits(bench,current,task,feedback);
     else if (task.type === 'sorting') renderSorting(bench,current,task,feedback);
+    else {
+      const index=current.index;
+      const active=()=>isCurrentTask(current)&&!current.solved&&index===current.index&&bench.isConnected;
+      CodingLab.render(task,bench,{el,shuffle,active,
+        fail:text=>{if(active()){miss(current);feedback.textContent=text;api.SND.bad();}},
+        pass:()=>{if(active())solve(current);}
+      });
+    }
     bench.append(feedback,el('div', {class:'row',style:'justify-content:flex-start'},hint,next));
-    wrap.append(el('div', {class:`mission-layout${task.type === 'robot' ? ' coding-robot' : ''}`},el('aside', {class:'evidence',style:'--accent:var(--tone)'},
+    wrap.append(el('div', {class:`mission-layout${task.type === 'robot'||task.type==='route' ? ' coding-robot' : ''}`},el('aside', {class:'evidence',style:'--accent:var(--tone)'},
       el('h2', {},task.type === 'robot' ? 'Robot field guide' : 'Look closely'),
       el('p', {},task.type === 'robot' ? 'The robot starts in the bottom-left square. North is up and east is right. Avoid the blocked squares and reach the star.' : task.context),
       task.type === 'robot' ? el('p', {},'One block can repeat a move. Step runs one move at a time; edit the program and test again when needed.') : null),bench));
+    if(task.type==='route'){
+      const heading=bench.parentElement.querySelector('.evidence h2'),grid=bench.querySelector('.robot-grid');
+      heading.textContent='Robot Routes';
+      heading.after(grid,grid.nextElementSibling);
+    }
     if (!current.lesson) {
       const help = Coach.explanation(task,()=>{
         if (isCurrentTask(current) && !current.solved) {
@@ -530,17 +564,19 @@ const CodingSubject = (() => {
       current.family === 'patterns' ? patternLab() : cipherLab()));
   }
   function renderBits(bench,current,task,feedback) {
-    const {el} = api, values = [8,4,2,1], active = [false,false,false,false];
+    const {el} = api, values = task.weights||[8,4,2,1], active = values.map(()=>false);
+    const live=el('output',{class:'value53'},'Total · 0');
     const switches = el('div', {class:'coding-bits',role:'group','aria-label':'Binary switches'});
     values.forEach((value,index) => {
       const button = el('button', {class:'coding-bit','aria-pressed':'false',onclick:() => {
         if (!isCurrentTask(current) || current.solved) return;
         active[index] = !active[index];api.SND.switch(active[index]);button.setAttribute('aria-pressed',String(active[index]));
+        live.textContent='Total · '+values.reduce((sum,v,j)=>sum+(active[j]?v:0),0);
         button.textContent = `${value}: ${active[index] ? '1 on' : '0 off'}`;
       }},`${value}: 0 off`);
       switches.append(button);
     });
-    bench.append(switches,el('button', {class:'btn small',onclick:() => {
+    bench.append(switches,live,el('button', {class:'btn small',onclick:() => {
       if (!isCurrentTask(current) || current.solved) return;
       const total = values.reduce((sum,value,index) => sum + (active[index] ? value : 0),0);
       if (total !== task.target) {miss(current);feedback.textContent = `The lit switches add to ${total}. Try making ${task.target}.`;api.SND.bad();return;}
@@ -637,7 +673,7 @@ const CodingSubject = (() => {
         el('details', {class:'science-review'},el('summary', {},'Review this round'),...result.taskIds.map(id => {
           const task = allTasks.find(item => item.id === id);
           return el('div', {},el('h3', {},task.prompt),task.context ? el('p', {},task.context) : null,
-            el('b', {},task.type === 'choice' ? task.options[task.answer] : task.type === 'robot' ? task.hints[1] : task.type === 'sorting' ? task.order.join(', ') : `Target: ${task.target}`),el('p', {},task.explanation));
+            el('b', {},task.type === 'choice' ? task.options[task.answer] : task.type === 'robot' ? task.hints[1] : task.type === 'sorting' ? task.order.join(', ') : task.type==='bits' ? `Target: ${task.target}` : task.hints[1]),el('p', {},task.explanation));
         })),el('button', {class:'btn',onclick:() => {Activities.remember(family,result.level);navigate(`coding/${family}/play`);}},'Play again'));
     }
     api.show('mission');api.focusHeading();
@@ -675,5 +711,5 @@ const CodingSubject = (() => {
     save();
     return earned;
   }
-  return {earn,save,practice,challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
+  return {selectTasks,earn,save,practice,challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
 })();
