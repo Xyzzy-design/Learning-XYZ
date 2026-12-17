@@ -13,10 +13,10 @@ function app(store=new Map()) {
     el:(tag,props,...children)=>({tag,props,children}),
     S:{level:1},ri:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),
     pick:items=>items[Math.floor(Math.random()*items.length)],shuffle:items=>items});
-  for (const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/math.js','subjects/coding-lab.js','subjects/coding.js','coach.js','backup.js']) {
+  for (const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/math.js','subjects/coding-lab.js','subjects/coding.js','coach.js','activities.js','backup.js']) {
     vm.runInContext(source(file),context,{filename:file});
   }
-  return vm.runInContext('({Coach,CodingSubject,makeRound,Backup,GEN})',context);
+  return vm.runInContext('({Coach,Activities,CodingSubject,makeRound,Backup,GEN})',context);
 }
 test('Recommendations wait for evidence, use the last ten answers and respect level limits',()=>{
   const {Coach,makeRound}=app();
@@ -87,4 +87,36 @@ test('Offline shell contains all scripts and styles referenced by the page',()=>
   const cache=new Set([...source('service-worker.js').matchAll(/'\.\/([^']+)'/g)].map(m=>m[1]));
   for (const path of cache) assert.ok(fs.existsSync(path.split('?')[0]),path);
   for(const [,file] of source('index.html').matchAll(/(?:script src|link rel="stylesheet" href)="([^"]+)"/g)) assert.ok(cache.has(file),file);
+});
+
+test('My Plan groups every tracked skill once with four learning objectives',()=>{
+  const {Coach,Activities,CodingSubject}=app();
+  const seen=new Set();
+  for(const subject of [0,1]){
+    const categories=Coach.categories(subject);
+    for(const {label,skills,count} of categories){
+      assert.equal(count,0);
+      for(const id of skills){
+        assert.equal(Activities.rows[id][1],label);
+        assert.equal(Object.hasOwn(CodingSubject.activities,id),Boolean(subject));
+        assert.ok(!seen.has(id));
+        seen.add(id);
+        for(let level=1;level<=4;level++)assert.ok(Activities.objective(id,level));
+      }
+    }
+  }
+  assert.deepEqual(seen,new Set(Object.keys(Coach.names)));
+});
+
+test('My Plan counts a skill once across mastered levels and keeps saved practice intact',()=>{
+  const store=new Map(),{Coach,Activities,makeRound}=app(store);
+  Activities.put('fav-add',true);
+  for(const level of [1,2])for(const p of makeRound('add',level,5))Coach.math(p,level,true);
+  Coach.math(makeRound('sub',1,1)[0],1,false,999);
+  const restored=app(store),before=[...store];
+  const arithmetic=restored.Coach.categories(0).find(group=>group.skills.includes('add'));
+  assert.equal(arithmetic.count,1);
+  assert.equal(restored.Coach.pending,1);
+  assert.equal(restored.Activities.read()['fav-add'],true);
+  assert.deepEqual([...store],before);
 });

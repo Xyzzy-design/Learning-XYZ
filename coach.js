@@ -218,7 +218,7 @@ const Coach = (() => {
     return el('button',{type:'button',class:cls,onclick:()=>navigate(path)},text);
   }
   function reason(s) {
-    if (!s.n) return 'Try five questions to find your level.';
+    if (!s.n) return 'New skill';
     const result=s.wins+' of '+s.n+' independently at Level '+s.level+'. ';
     if (s.n<5) return result+'Try a few more.';
     if (s.target>s.level) return result+'Try the next level.';
@@ -237,18 +237,77 @@ const Coach = (() => {
       el('small',{},reason(s)),el('small',{},SmartStars.quote(s.id,s.target,5))),button('Practice 5',lessonPath(s)),button('My plan','learn','coach-secondary'));
   }
   function reviewLink() {return button('Review mistakes ('+data.queue.length+')','learn/review');}
-  function skillCard(id) {
+  const levels=[1,2,3,4];
+  function skillDots(id){
+    const earned=mastery(id);
+    return el('span',{class:'dots51',role:'img','aria-label':'Levels mastered · '+(earned.join(', ')||'none')},
+      ...levels.map(l=>el('i',{class:earned.includes(l)?'done':''})));
+  }
+  function skillDetails(id){
+    const s=stats(id), d=Activities.dialog(names[id]+' practice');
+    const history=Object.entries(data.skills[id]?.levels||{}).filter(([,a])=>a.length);
+    const earned=mastery(id), guidance=Activities.showGrades();
+    let selected=s.target;
+    const practice=Activities.btn('',()=>{
+      d.close();navigate('learn/skill/'+id+'/'+selected);
+    },'go51');
+    function choose(level){
+      selected=level;
+      picks.forEach((b,i)=>b.setAttribute('aria-pressed',String(i+1===level)));
+      practice.textContent='Practice 5 · Level '+level+' →';
+    }
+    const picks=levels.map(l=>{
+      const option=Activities.btn('',()=>choose(l),'pick51');
+      const notes=[];
+      if(guidance)notes.push(Activities.grade(id,l));
+      if(earned.includes(l))notes.push('✓ Mastered');
+      if(s.target===l)notes.push('Recommended');
+      option.append(el('strong',{},'Level '+l+' · '+Activities.objective(id,l)),
+        el('small',{},[...notes,SmartStars.quote(id,l,5).split(' · ')[0]+' estimated'].join(' · ')));
+      return option;
+    });
+    choose(selected);
+    d.append(el('div',{class:'head51'},el('h2',{},Activities.rows[id][0]+' '+names[id]),Activities.btn('Close',()=>d.close())),
+      el('p',{},s.n?reason(s):'Choose a level to try this skill.'),...picks,
+      el('div',{class:'head51'},practice,s.pending?Activities.btn('Review mistakes',()=>{d.close();navigate('learn/review/'+id);}):null),
+      el('details',{},el('summary',{},'See progress'),
+        el('p',{},'Star level · '+SmartStars.plan(id,s.level).target),
+        history.length?el('ul',{},...history.map(([l,a])=>el('li',{},'Level '+l+' · '+a.filter(Boolean).length+' of '+a.length+' on your own'))):el('p',{},'Your first answers will appear here.')));
+    const close=()=>d.close();
+    window.addEventListener('hashchange',close);
+    d.addEventListener('close',()=>window.removeEventListener('hashchange',close),{once:true});
+    d.showModal();
+  }
+  function skillCard(id){
     const s=stats(id);
-    const history=Object.entries(data.skills[id]?.levels || {}).filter(([,a])=>a.length);
-    const select=el('select',{'aria-label':'Practice level for '+names[id]},...[1,2,3,4].map(l=>
-      el('option',{value:l},'Level '+l+' · '+SmartStars.quote(id,l,5))));
-    select.value=String(s.target);
-    return el('article',{class:'coach-skill'},el('strong',{},names[id]),el('span',{},s.status+' · Level '+s.level),
-      el('progress',{'aria-label':names[id]+' independent answers',max:s.n||1,value:s.wins}),
-      el('p',{},reason(s)),el('small',{},'Star level · '+SmartStars.plan(id,s.level).target),
-      history.length ? el('details',{},el('summary',{},'See levels'),el('ul',{},...history.map(([level,a])=>
-        el('li',{},'Level '+level+' · '+a.filter(Boolean).length+' of '+a.length+' on your own')))) : null,
-      el('div',{},select,el('button',{class:'coach-action',onclick:()=>navigate('learn/skill/'+id+'/'+select.value)},'Start')));
+    return el('button',{type:'button',class:'skill56',onclick:()=>skillDetails(id)},
+      el('strong',{},Activities.rows[id][0]+' '+names[id]),skillDots(id),
+      el('span',{},s.n?'Level '+s.target:'New'),el('b',{'aria-hidden':'true'},'›'));
+  }
+  function categories(subject){
+    const ids=groups[subject];
+    const sections=new Map();
+    for(const id of ids){
+      const label=Activities.rows[id][1];
+      if(!sections.has(label))sections.set(label,[]);
+      sections.get(label).push(id);
+    }
+    return [...sections].map(([label,skills])=>({label,skills,count:skills.filter(id=>mastery(id).length).length}));
+  }
+  function skillsPanel(start){
+    const panel=el('section',{class:'skills56'}),list=el('div',{class:'groups56'});
+    const tabs=['Math','Computer Science'].map((name,i)=>Activities.btn(name,()=>select(i),'coach-secondary'));
+    function select(index){
+      tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(index===i)));
+      list.replaceChildren(...categories(index).map(({label,skills,count})=>
+        el('details',{class:'fold56'},el('summary',{},label,el('small',{},count+' of '+skills.length)),
+          ...skills.map(skillCard))));
+    }
+    select(start);
+    panel.append(el('div',{class:'head51'},el('h2',{tabindex:-1},'My skills'),
+      el('div',{class:'tabs56',role:'group','aria-label':'Choose a subject'},...tabs)),
+      el('p',{},'Counts show skills with at least one level mastered.'),list);
+    return panel;
   }
   function notebook() {
     const skills=[...new Set(data.queue.map(q=>q.skill))];
@@ -261,27 +320,42 @@ const Coach = (() => {
           button('Review '+Math.min(5,items.length),'learn/review/'+id));
       }));
   }
-  function dashboard() {
+  function dashboard(){
     const s=focus(), n=data.queue.length, done=daily();
     const mixStars=groups.flatMap(ids=>rank(ids).slice(0,3)).reduce((sum,s)=>sum+SmartStars.preview(SmartStars.plan(s.id,SmartStars.targetFor(s.id)),1),0);
-    const step=(id,label,detail,path)=>el('article',{class:'coach-step'},
-      el('small',{},done.includes(id)?'✓ '+({practice:'Skill practice',mix:'Mixed practice',review:'Review'})[id]+' done today':id==='review'&&!n?'All caught up':'Today'),
-      el('h2',{},label),el('p',{},detail),path?button(done.includes(id)?'Try again →':'Start →',path):null);
-    const root=$('#learningPlan');
-    root.replaceChildren(subjectBackBar('My learning plan'),
-      el('p',{},'Choose a short, untimed activity. Partial stars carry over. Earn +15 for a new mastery and +30 for all four levels.'),
-      el('details',{class:'coach-notebook'},el('summary',{},'How do I earn stars?'),
-        el('p',{},'For 10 correct answers, earn 10 at your recommended star level, 15 for a challenge on your own, 5 one level below or 2 further down. Repeating mastered warm-ups earns 100%, 75%, 50%, 25%, then 10%. Short practices count too.'),
-        el('p',{},'Once per skill and level, earn +3 for 90% on your own at the recommended level or +5 for 80% on a challenge. Mixed rounds at your star levels or higher earn +5 once per level for 80% on your own.')),
-      ...(warning?[el('p',{role:'alert'},warning)]:[]),
-      el('div',{class:'coach-grid'},
-        step('review','Mistake review',n?(n>5?'Try 5 of '+n+' saved questions.':'Try '+n+' saved '+(n===1?'question.':'questions.'))+' Solve 5 different mistakes independently for a one-time +5 ⭐.  '+data.recoveries.slice(0,5).length+'/5.':'Questions with mistakes or hints will appear here.',n?'learn/review':null),
-        step('practice','Focus on '+names[s.id],'5 questions · Level '+s.target+' · '+SmartStars.quote(s.id,s.target,5)+'. '+reason(s),lessonPath(s)),
-        step('mix','Mixed challenge','6 Math and Computer Science questions · ⭐ '+mixStars+' · Solve 5 on your own for a first-time +5.','learn/mix')),
-      ...(n?[notebook()]:[]),el('h2',{},'My skills'),
-      el('p',{},'Your last 10 first attempts at each level guide your plan. With at least 5 answers, 90% independent earns mastery and below 60% suggests an easier level. You can always choose your own.'),
-      ...groups.map((ids,i)=>el('section',{},el('h3',{},i?'Computer Science':'Math'),
-        el('div',{class:'coach-grid'},...ids.map(skillCard)))),advancedPanel('Learning achievements',badges()));
+    const skills=skillsPanel(isMath(s.id)?0:1);
+    const intro=el('details',{class:'fold56 intro56'},el('summary',{},'🦉 How Ollie makes your plan'),
+      el('ol',{},el('li',{},'Choose a skill you want to learn.'),el('li',{},'Try five questions in that skill.'),
+        el('li',{},'I’ll suggest what to practice next. You can always choose another level.')));
+    if(!Activities.read().planIntroSeen){
+      intro.open=true;Activities.put('planIntroSeen',true);
+    }
+    const recommended=Activities.labeled(el('p'),s.id,s.target,'Level '+s.target,' · '+Activities.objective(s.id,s.target));
+    const hero=el('section',{class:'next56'},
+      el('div',{},el('strong',{},done.includes('practice')?'✓ Practiced today · Try another':'Your next adventure'),
+        el('h2',{},Activities.rows[s.id][0]+' '+names[s.id]),recommended,
+        el('small',{},'5 questions · Untimed · '+SmartStars.quote(s.id,s.target,5).split(' · ')[0]+' estimated')),
+      el('div',{},button('Let’s practice →',lessonPath(s)),Activities.btn('Choose another',()=>{
+        const heading=skills.querySelector('h2');
+        heading.focus({preventScroll:true});skills.scrollIntoView({block:'start'});
+      },'coach-secondary')));
+    function step(id,label,detail,path){
+      const content=[el('strong',{},label),el('span',{},detail)];
+      if(done.includes(id))content.push(el('small',{},'✓ Done today'));
+      if(path)content.push(el('b',{'aria-hidden':'true'},'→'));
+      return path?el('button',{class:'step56',onclick:()=>navigate(path)},...content):el('div',{class:'step56'},...content);
+    }
+    const goals=badges(),earned=goals.filter(g=>g.count===g.goal).length;
+    const awards=el('details',{class:'fold56 awards56'},
+      el('summary',{},'🏆 Learning achievements · '+earned+' / '+goals.length),
+      advancedPanel('My badges',goals));
+    $('#learningPlan').replaceChildren(subjectBackBar('My learning plan'),
+      ...(warning?[el('p',{role:'alert'},warning)]:[]),intro,hero,
+      el('div',{class:'steps56'},
+        step('practice','Practice a skill',names[s.id]+' · Level '+s.target,lessonPath(s)),
+        step('review','Review mistakes',n?Math.min(n,5)+' to try · '+n+' saved':'All caught up!',n?'learn/review':null),
+        step('mix','Mixed challenge','6 questions · ⭐ '+mixStars,'learn/mix')),
+      ...(n?[notebook()]:[]),skills,awards);
     show('learningPlan');focusHeading();
   }
   function steps(p) {
@@ -441,7 +515,7 @@ const Coach = (() => {
       el('div',{class:'coach-grid'},...skills.map(skillCard)));
     show('learningPlan');focusHeading();SND.win();confetti();
   }
-  return {names,rank,solvedItem,testReview,complete,badges,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
+  return {names,categories,rank,solvedItem,testReview,complete,badges,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
     stop(){session=null;},get session(){return session;},get pending(){return data.queue.length;},
     math(p,l,correct,value,reason='retry'){observe({...mathItem(p,l),reward:p.reward},correct?'solo':reason,value);},
     coding(task,reason,reward){observe({...codeItem(task),reward},reason);}

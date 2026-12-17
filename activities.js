@@ -245,5 +245,5 @@ const Activities=(()=>{
     }
     paint();
   }
-  return {initializePreferences,showGrades,preferences,labeled,favorite,rows,group,grade,title,level,remember,read,put,dialog,btn,hub};
+  return {objective:(id,l)=>extra[id][l-1],initializePreferences,showGrades,preferences,labeled,favorite,rows,group,grade,title,level,remember,read,put,dialog,btn,hub};
 })();
