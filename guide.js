@@ -17,6 +17,41 @@ const Guide=(()=>{
     adults:['🌱 Guide for grown-ups','The activities offer practice and enrichment for grades 3–5. Grade labels describe individual tasks and are estimates. They do not certify grade placement or full coverage of state standards.','The Coach looks at up to ten recent responses per skill and level. At least five attempts and 90% independent success demonstrate mastery. Encourage hints when needed and revisit the skill later.','Progress is stored in this browser on this device. Keep periodic backups. After a complete online load, try reopening offline before traveling. See Settings & backups for transfers.']
   };
   const demos={
+    place:[
+      ['3 4 8 2','What is the value of the 4?',['40','400'],1,'Four hundreds sit two places left of the ones.'],
+      ['3,482','To round to hundreds, which digit do you check?',['8','2'],0,'Check the tens digit.'],
+      ['3,482 ≈ ?','Eight tens is more than halfway. Round to the nearest hundred.',['3,400','3,500'],1,'Move up one hundred.']],
+    numbers:[
+      ['● ● ● ●\n● ● ● ●','Which pair makes eight?',['2 × 4','2 × 3'],0,'Count four dots in each row.'],
+      ['1, 2, 4, 8','Eight has four factors. Is it prime?',['Yes','No'],1,'A prime has exactly two factors.'],
+      ['8, 16, 24, ?','Find the next positive multiple of 8.',['28','32'],1,'Add 8 to 24.']],
+    lab:[
+      ['0 ├─┼─●─┼─┤ 1','How many equal jumps span this line?',['3','4'],1,'Count gaps, including the first and last.'],
+      ['0 ├─┼─●─┼─┤ 1','Which fraction names the dot?',['2/4','3/4'],0,'Start at 0 and count two jumps.'],
+      ['■■□□','Which fraction covers the same amount?',['1/4','1/2'],1,'Two out of four is half.']],
+    decimal:[
+      ['7/10','Which is seven tenths?',['0.07','0.7'],1,'Tenths are just to the right of the decimal point.'],
+      ['0.7 = ?','Write the same amount in hundredths.',['0.70','0.07'],0,'Put the extra zero at the end.'],
+      ['0.70 − 0.65','What is the difference?',['0.5','0.05'],1,'70 minus 65 is five hundredths.']],
+    cash:[
+      ['$2.45 × 2','Buy two notebooks. What do they cost together?',['$4.90','$4.45'],0,'Double the 45 cents as well.'],
+      ['$5.00 − $4.90','How much change will you get?',['$1.00','$0.10'],1,'Count up from 490 cents to 500 cents.'],
+      ['10¢','How do you enter that amount in dollars?',['0.10','10'],0,'A dime is one tenth of a dollar.']],
+    story:[
+      ['53 hikers · 8 seats','What operation tells you how many full vans you can fill?',['Add','Divide'],1,'Make equal groups of eight.'],
+      ['6 × 8 = 48','How many hikers still need seats?',['5','6'],0,'Subtract 48 from 53.'],
+      ['48 + 5 = 53','How many vans do you need in total?',['6','7'],1,'The five remaining hikers need another van.']],
+    equation:[
+      ['(? + 3) × 4 = 28','What should you undo first?',['Multiply by 4','Add 3'],0,'Undo the outer operation.'],
+      ['? + 3 = 7','Find the missing number.',['10','4'],1,'Subtract 3 from both sides.'],
+      ['(4 + 3) × 4','Check your solution. What is the result?',['28','16'],0,'Calculate inside the parentheses first.']],
+    div:[
+      ['157 ÷ 6','Six cannot fit into 1. Bring down 5. How many sixes fit in 15?',['2','3'],0,'Three sixes would be too large.'],
+      ['15 − 12 = 3','Bring down 7 beside the remainder. What do you divide next?',['10','37'],1,'Write 7 to the right of 3.'],
+      ['37 ÷ 6','Six sixes make 36. What is the complete answer to 157 ÷ 6?',['26 R 1','26 R 3'],0,'37 minus 36 leaves 1.']],
+    frac:[
+      ['1/2 + 1/4','Rename one half in fourths.',['1/4','2/4'],1,'Double the numerator and denominator.'],
+      ['2/4 + 1/4 = ?/4','Which number goes above the bar?',['3','4'],0,'Keep the denominator and add 2 + 1.']],
     island:[
       ['🌱 🌱 🌱','Choose wood for your first block.',['Wood','Water'],0,'Wood makes a solid block.'],
       ['🌱 🌱 🌱','Build on the middle square.',['Left','Middle','Right'],1,'Choose the square between the two ends.'],
@@ -38,6 +73,13 @@ const Guide=(()=>{
       ['3  7\n□  2','37 and 72 are used. Complete 34 down and 42 across.',['4','3'],0,'Both runs share a 4.']]
   };
   const stretch={
+    place:['Estimate 1,451 + 2,451 by rounding each to hundreds.',['3,900','4,000'],1,'1,500 + 2,500 makes 4,000.'],
+    numbers:['Which number is both a multiple of 6 and a factor of 48?',['12','18'],0,'12 = 6 × 2 and 48 = 12 × 4.'],
+    lab:['How many sixths fit into 3 wholes?',['9','18'],1,'Each whole contains six sixths.'],
+    decimal:['Which number times 4 equals 1.20?',['0.30','0.03'],0,'120 hundredths divided by 4 gives 30 hundredths.'],
+    cash:['Three tickets cost $2.75 each. What change do you get from $10?',['$2.25','$1.75'],1,'The total is $8.25.'],
+    story:['You need 39 muffins. Packs hold 6 and cost $4. How much do you spend?',['$28','$24'],0,'Buy seven packs because six hold only 36.'],
+    equation:['Which value makes (18 − ?) × 3 = 21?',['7','11'],1,'18 minus 11 equals 7. Then multiply by 3.'],
     add:['Find the missing digit in 4□8 + 275 = 733.',['4','5','6'],1,'733 − 275 = 458.'],
     sub:['Which number minus 298 gives 407?',['705','695','709'],0,'Add 298 back to 407.'],
     mul:['Which has the same product as 24 × 16?',['12 × 8','48 × 8'],1,'Double one factor and halve the other.'],
@@ -115,7 +157,7 @@ const Guide=(()=>{
             Activities.put('demo-'+k,true);
             document.querySelectorAll('[data-tutorial="'+k+'"]').forEach(control=>control.textContent='Replay tutorial');
           }
-          d.append(el('h3',{},'✓ Well done!'),el('p',{},enrich?stretch[k][3]:({robot:'East, East, North. Your robot reached the star!',jig:'37 and 42 across. 34 and 72 down. Every number fits!',dash:'Jump over low hazards and slide under high ones.',island:'Your stack moved. Now your pet can explore.'})[k]),btn('Done',dismiss,'go51'),btn('Replay',()=>{index=0;draw();}));return;
+          d.append(el('h3',{},'✓ Well done!'),el('p',{},enrich?stretch[k][3]:({robot:'East, East, North. Your robot reached the star!',jig:'37 and 42 across. 34 and 72 down. Every number fits!',dash:'Jump over low hazards and slide under high ones.',island:'Your stack moved. Now your pet can explore.'})[k]||'Try a question on your own. Use Hint for a clue, then ask for the next step if needed.'),btn('Done',dismiss,'go51'),btn('Replay',()=>{index=0;draw();}));return;
         }
         const [scene,q,choices,answer,hint]=steps[index],status=el('p',{role:'status'});
         d.append(el('div',{class:'scene51'},scene),el('strong',{},(index+1)+' / '+steps.length+' · '+q),
@@ -135,5 +177,5 @@ const Guide=(()=>{
     control.dataset.tutorial=id;
     return control;
   }
-  return {open,dismiss,tutorial};
+  return {open,dismiss,tutorial,hasTutorial:id=>Object.hasOwn(demos,id)};
 })();

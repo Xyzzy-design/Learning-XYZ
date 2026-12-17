@@ -6,10 +6,11 @@ const Activities=(()=>{
   const rows={
     add:['➕','Arithmetic','3344','Combine quantities. Add the ones first and carry complete tens.','38 + 25 gives 13 ones and 5 tens. Trade ten ones for a ten to get 63.'],
     sub:['➖','Arithmetic','3344','Find the difference. Regroup a ten into ten ones when needed.','42 − 18 becomes 3 tens and 12 ones minus 1 ten and 8 ones. That leaves 24.'],
-    mul:['✖️','Arithmetic','3344','Multiply equal groups or find a missing factor by dividing.','14 × 12 = 140 + 28 = 168.'],
-    div:['➗','Arithmetic','3345','Split a number into equal groups. Check by multiplying.','72 ÷ ? = 9. Divide 72 by 9 to find the missing 8.'],
+    mul:['✖️','Arithmetic','3445','Multiply equal groups or find a missing factor by dividing.','14 × 12 = 140 + 28 = 168.'],
+    div:['➗','Arithmetic','3345','Split a number into equal groups. R means remainder. Fill in only the missing value. Divide step by step lets you practice each digit with help.','72 ÷ ? = 9. Divide 72 by 9 to find the missing 8.'],
     frac:['🥧','Fractions','3455','Enter the missing numerator. For sums, first express both fractions in the same size parts.','1/2 + 1/4 = 2/4 + 1/4 = 3/4. Enter 3 when the bottom number is 4.'],
-    mix:['🎯','Challenges','3345','Check the sign each time. Solve five problems from each of the four operations to uncover a picture.','18 ÷ 3 = 6, but 18 − 3 = 15. Look at the sign before you start.'],
+    mix:['🎯','Challenges','3345','Watch for a missing starting number or remainder. Solve five problems from each of the four operations to uncover a picture.','18 ÷ 3 = 6, but 18 − 3 = 15. Look at the sign before you start.'],
+    ...MathLab.rows,
     jig:['🧩','Challenges','3345','Fill white squares with digits 1–9. Every run of two or more digits across or down uses a number from the bank exactly once. Press Check to test the board.','If a row starts with 3 and the only possible two-digit number is 37, its next digit must be 7.'],
     tables:['🔢','Arithmetic','3','Explore multiplication facts. Read along a row and down a column to their meeting point.','Row 4 meets column 6 at 24. Try swapping them.'],
     robot:['🤖','Programming','3345','Program the robot to reach the star. Add direction blocks, then step through or run your route. Remove a wrong block with ×.','East twice moves two spaces right. North moves up one square.'],
@@ -21,11 +22,11 @@ const Activities=(()=>{
     cipher:['🔐','Digital life','3445','Shift every letter the same distance. Wrap around after Z. Reverse the shift to decode. Use this for puzzles only.','With a forward shift of one, ZOO becomes APP.']
   };
   const extra={
-    add:['Sums to 20','Sums to 100','Three digits without carrying','Four digits with several carries'],
-    sub:['Within 20','Within 100','Three digits without borrowing','Four digits with several trades'],
-    mul:['Facts through 5','Facts through 10','Facts through 12 and missing factors','Two-digit factors through 25'],
-    div:['Divide by 1–5','Divide by 2–10','Find missing divisors','Two-digit divisors through 25'],
-    frac:['Count shaded parts','Equivalent fractions and sums','Related denominators','Unlike denominators'],
+    add:['Sums to 20','Sums to 100','Three digits with regrouping','Four digits with carries'],
+    sub:['Within 20','Within 100','Three digits with regrouping','Four digits with trades'],
+    mul:['Facts through 5','Multiply by one digit','Two-digit factors','Three digits by two digits'],
+    div:['Divide by 1–5','Divide by 2–10','One-digit divisors and remainders','Two-digit divisors and remainders'],
+    frac:['Count shaded parts','Equivalent fractions, sums and differences','Related denominators','Unlike denominators'],
     mix:['Small numbers','Basic facts','Three digits and missing values','Multi-digit calculations'],
     robot:['Plan short routes','Repair a starter route','Plan around walls','Debug routes with walls'],
     patterns:['Follow a sequence','Find a wrong step','Predict a rule','Test different inputs'],
@@ -34,6 +35,7 @@ const Activities=(()=>{
     sorting:['Compare totals','Rank increases','Total three scores','Break ties alphabetically'],
     cipher:['Shift a letter','Shift a word','Use larger shifts','Wrap around the alphabet'],
     bits:['Make numbers to 9','Combine small values','Build numbers to 13','Build numbers to 15'],
+    ...MathLab.levels,
     jig:['5 × 5','6 × 6','7 × 7','8 × 8']
   };
   const group=id=>!Object.hasOwn(CodingSubject.activities,id)?'math':'coding';

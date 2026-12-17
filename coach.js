@@ -3,18 +3,19 @@
 // games and short lessons submit one observation per question, never per tap.
 const Coach = (() => {
   const KEY = 'learningPlayground.coach.v1';
-  const mathSkills = {add:'Addition',sub:'Subtraction',mul:'Multiplication',div:'Division',frac:'Fractions'};
+  const mathSkills = {add:'Addition',sub:'Subtraction',mul:'Multiplication',div:'Division',frac:'Fractions',...Object.fromEntries(Object.entries(MathLab.games).map(([id,g])=>[id,g.title]))};
   const groups = [Object.keys(mathSkills),Object.keys(CodingSubject.activities)];
   const names = {...mathSkills,...Object.fromEntries(Object.entries(CodingSubject.activities).map(([id,a])=>[id,a.title]))};
   const tasks = new Map(CodingSubject.bank.map(t=>[t.id,t]));
   const levelOK = n => Number.isInteger(n) && n>=1 && n<=4;
   const isMath = id => Object.hasOwn(mathSkills,id);
-  const keyOf = q => JSON.stringify([q.skill,q.level,q.code || q.problem.text,q.problem?.visual?.shaded]);
+  const keyOf = q => JSON.stringify([q.skill,q.level,q.code || q.problem.text,q.problem?.visual?.shaded??q.problem?.line?.[0]]);
   const today = () => {
     const d = new Date();
     return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
   };
   let session = null, warning = '';
+  const validBar=b=>Array.isArray(b)&&b.length===2&&b.every(Number.isInteger)&&b[0]>0&&b[0]<b[1]&&b[1]<=12;
   function validItem(q) {
     if (!q || !levelOK(q.level)) return false;
     if (!isMath(q.skill)) {
@@ -24,6 +25,8 @@ const Coach = (() => {
     const p=q.problem;
     if (!p || p.op!==q.skill || typeof p.text!=='string' || typeof p.hint!=='string' ||
         !Number.isSafeInteger(p.ans) || p.ans<0) return false;
+    if(p.method!==undefined)return typeof p.method==='string' && (!p.hundredths||['cash','decimal'].includes(p.op)) &&
+      (!p.line||validBar(p.line)) && (!p.bars||Array.isArray(p.bars)&&p.bars.length===2&&p.bars.every(validBar));
     if (p.op!=='frac') return Array.isArray(p.operands) && p.operands.length===2 && p.operands.every(Number.isSafeInteger);
     if (p.visual) return Number.isInteger(p.visual.denominator) && p.visual.denominator>=2 && p.visual.denominator<=24;
     return Array.isArray(p.fractionTokens) && [3,5].includes(p.fractionTokens.length) &&
@@ -178,8 +181,8 @@ const Coach = (() => {
     persist();
   }
   function mathItem(p,level) {
-    const {op,text,ans,hint,visual,fractionTokens,operands,missing}=p;
-    return {skill:op,level,problem:{op,text,ans,hint,visual,fractionTokens,operands,missing}};
+    const {op,text,ans,hint,visual,fractionTokens,operands,missing,method,hundredths,line,bars}=p;
+    return {skill:op,level,problem:{op,text,ans,hint,visual,fractionTokens,operands,missing,method,hundredths,line,bars}};
   }
   function codeItem(t) {return {skill:t.family,level:t.level,code:t.id};}
   function stats(id) {
@@ -280,6 +283,7 @@ const Coach = (() => {
     show('learningPlan');focusHeading();
   }
   function steps(p) {
+    if(p.method)return [p.hint,p.method,'Answer · '+MathLab.format(p)];
     if (p.type==='robot') {
       const dirs={E:'east',N:'north',W:'west',S:'south'};
       return ['Start at the bottom left.',...p.solution.map(([d,n])=>'Move '+n+' '+(n===1?'square':'squares')+' '+dirs[d]+'.'),'Check that you reach the star without touching a wall.'];
@@ -392,14 +396,15 @@ const Coach = (() => {
       CodingSubject.practice(surface,p,feedback,hint,next,{active,record,solved});
       surface.querySelector('.workbench').append(help);
     } else {
-      const input=el('input',{id:'coachAnswer',type:'text',inputmode:'numeric',maxlength:6,autocomplete:'off',
+      const input=el('input',{id:'coachAnswer',type:'text',inputmode:p.hundredths?'decimal':'numeric',maxlength:p.hundredths?9:6,autocomplete:'off',
         'aria-label':p.fractionTokens?'Missing numerator':'Your answer'});
       const submit=el('button',{class:'coach-action',type:'submit'},'Check');
       const form=el('form',{onsubmit:event=>{
         event.preventDefault();
         if (!active()) return;
-        if (!/^\d{1,6}$/.test(input.value.trim())) {feedback.textContent='Enter a whole number.';input.focus();return;}
-        const value=Number(input.value);
+        const value=MathLab.parse(p,input.value);
+        if (value===null) {feedback.textContent=p.hundredths?'Enter a decimal with up to two places.':'Enter a whole number.';input.focus();return;}
+
         if (value!==p.ans) {
           record('retry',value);
           feedback.textContent='Try again. '+p.hint;
@@ -409,11 +414,12 @@ const Coach = (() => {
         solved();
       }},input,submit);
       surface.append(el('h2',{},p.text));
+      const model=MathLab.model(p);if(model)surface.append(model);
       if (p.visual) surface.append(el('div',{class:'fraction-strip',style:'grid-template-columns:repeat('+p.visual.denominator+',1fr)',
         role:'img','aria-label':p.visual.shaded+' of '+p.visual.denominator+' parts shaded'},
         ...Array.from({length:p.visual.denominator},(_,i)=>el('span',{class:i<p.visual.shaded?'shaded':''}))));
       surface.append(form,feedback,el('div',{class:'row'},hint,next),help);
-      if (Number.isSafeInteger(q.answer)) surface.append(el('small',{},'Your previous answer was '+q.answer+'.'));
+      if (Number.isSafeInteger(q.answer)) surface.append(el('small',{},'Your previous answer was '+MathLab.format(p,q.answer)+'.'));
     }
     show('learningPlan');focusHeading();
   }
@@ -434,7 +440,7 @@ const Coach = (() => {
   }
   return {names,rank,solvedItem,testReview,complete,badges,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
     stop(){session=null;},get session(){return session;},get pending(){return data.queue.length;},
-    math(p,l,correct,value){observe({...mathItem(p,l),reward:p.reward},correct?'solo':'retry',value);},
+    math(p,l,correct,value,reason='retry'){observe({...mathItem(p,l),reward:p.reward},correct?'solo':reason,value);},
     coding(task,reason,reward){observe({...codeItem(task),reward},reason);}
   };
 })();

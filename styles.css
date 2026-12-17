@@ -1124,3 +1124,43 @@ header #btnHelp{color:#126659;background:#def4ee;font-weight:900}
 @media(max-width:700px){.cards51{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cards51 .play51{padding:11px;font-size:15px}.cards51 .star-rate{font-size:12px}.tabs51 select{margin-left:0}.guide51{padding:15px}.shelf51>.bar button{font-size:14px;padding:8px}.shelf51>.bar h1{order:-1;flex-basis:100%}.hero51{padding:14px}.guide51 .links51 button{font-size:14px;padding:9px}}
 @media(max-width:370px){header button.logo,header .iconbtn{min-width:38px}.cards51 .play51{hyphens:auto}}
 .bar .tutorial51{border:1px solid #a9cfc8;background:white;color:#145f55;font:inherit;font-weight:bold;border-radius:14px;padding:8px 12px;min-height:44px;cursor:pointer}
+
+/* V52 guided math practice */
+.probs.lab52{grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));align-items:start}
+#game .prob{min-width:0;align-content:start;scroll-margin-top:96px}
+#game .prob .q{white-space:normal;overflow-wrap:anywhere;font-size:22px}
+#game .lab52 .q{flex:1 0 100%;text-align:left;font-size:18px;line-height:1.42}
+#game .prob input{min-height:46px;width:110px;font-size:22px}
+#game .prob button{border:1px solid #94c9b9;border-radius:12px;min-height:44px;padding:8px 12px;font:inherit;font-weight:bold;color:#105e51;background:#e5f7ef;cursor:pointer}
+#game .hint52{margin-left:auto}
+#game .prob.ok :is(.work52,.hint52,.hint),#game .missed :is(.work52,.hint52){display:none}
+.work52,.bars52,.line52{width:100%}
+.work52,.bars52{display:grid;gap:6px}
+.work52:has(form){background:#eef7fd;padding:10px;border-radius:12px}
+.work52 form{display:flex;flex-wrap:wrap;gap:8px}
+.work52 small{font-size:15px}
+.line52{display:flex;justify-content:space-between;align-items:start;border-top:3px solid #18564e;margin:18px auto 0;max-width:390px;font-size:16px;color:#18564e}
+.line52 span{position:relative;width:0;text-indent:-5px;padding-top:11px}
+.line52 span:before{content:'';position:absolute;width:2px;height:16px;background:#18564e;top:-10px;left:-1px}
+.line52 .dot52:before{width:18px;height:18px;border-radius:50%;background:#ad3159;left:-9px}
+.bars52 .fraction-strip{height:25px;gap:0}
+.bars52 .fraction-strip>span{border-radius:0;border-width:1px}
+.scene51{font-size:clamp(19px,5vw,30px);white-space:pre-wrap}
+#game .fraction-q{flex-wrap:wrap}
+#game .prob .hint{overflow-wrap:anywhere}
+
+#game .bar select{max-width:100%;min-width:0}
+#game .bar .seg{max-width:100%}
+#game .compare52{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#game .compare52 button{padding-inline:4px}
+#game .prob:has(.compare52)>input,#game .prob.ok .compare52{display:none}
+#game .prob:has(.compare52) .q{order:-1}
+#game .prob.missed .compare52{display:none}
+#game .prob:has(.compare52) .hint{order:2}
+
+#game .prob:not(.lab52 .prob) .q{flex:1 0 100%;text-align:left;overflow-wrap:normal;justify-content:flex-start}
+#game .probs:not(.lab52){grid-template-columns:repeat(auto-fit,minmax(min(100%,272px),1fr));align-items:start}
+#game .prob .bars52{min-width:0}
+#game .prob .mark{width:24px}
+#game .probs:not(.lab52) .prob .q{font-size:21px}
+@media(max-width:600px){#game .bar .seg{display:flex;gap:2px;width:100%}#game .bar .seg button{flex:1;font-size:13px;padding:8px 2px;min-height:44px}}

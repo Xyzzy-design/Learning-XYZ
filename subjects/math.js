@@ -15,24 +15,24 @@ const LEVELS = [
   {name:'Explorer',icon:'🧭',rules:{
     add:{operandMin:10,operandMax:99,resultMax:100,regroupingMin:0,regroupingMax:2},
     sub:{operandMin:5,operandMax:100,differenceMin:0,regroupingMin:0,regroupingMax:2},
-    mul:{factorMin:2,factorMax:10,multiplierMin:0,multiplierMax:10,missingChance:0},
+    mul:{factorMin:6,factorMax:49,multiplierMin:2,multiplierMax:10,missingChance:0},
     div:{factorMin:2,factorMax:10,multiplierMin:1,multiplierMax:10,missingChance:0},
-    frac:{types:['equivalent','add'],denominators:[2,3,4,5,6,8,10],factors:[2,3,4],relation:'same'},
+    frac:{types:['equivalent','add','sub'],denominators:[2,3,4,5,6,8,10],factors:[2,3,4],relation:'same'},
   },seconds:{add:12,sub:12,mul:10,div:12,frac:25}},
   {name:'Champion',icon:'🏅',rules:{
-    add:{operandMin:100,operandMax:899,resultMax:999,regroupingMin:0,regroupingMax:0},
-    sub:{operandMin:100,operandMax:999,differenceMin:0,regroupingMin:0,regroupingMax:0},
-    mul:{factorMin:2,factorMax:12,multiplierMin:2,multiplierMax:12,missingChance:0.4},
-    div:{factorMin:2,factorMax:12,multiplierMin:2,multiplierMax:12,missingChance:0.4},
+    add:{operandMin:100,operandMax:899,resultMax:999,regroupingMin:0,regroupingMax:2},
+    sub:{operandMin:100,operandMax:999,differenceMin:0,regroupingMin:0,regroupingMax:2},
+    mul:{factorMin:11,factorMax:99,multiplierMin:11,multiplierMax:49,missingChance:0.2},
+    div:{factorMin:2,factorMax:9,multiplierMin:12,multiplierMax:99,missingChance:0.2,remainders:true},
     frac:{types:['add','sub'],denominators:[2,3,4,5,6],factors:[2,3],relation:'related',minNumerator:0},
-  },seconds:{add:20,sub:20,mul:15,div:20,frac:40}},
+  },seconds:{add:20,sub:20,mul:35,div:45,frac:40}},
   {name:'Math Wizard',icon:'🧙',rules:{
-    add:{operandMin:1000,operandMax:8999,resultMax:9999,regroupingMin:2,regroupingMax:3},
-    sub:{operandMin:1000,operandMax:9999,differenceMin:100,regroupingMin:2,regroupingMax:3},
-    mul:{factorMin:12,factorMax:25,multiplierMin:12,multiplierMax:25,missingChance:0.5,excludeTens:true},
-    div:{factorMin:12,factorMax:25,multiplierMin:12,multiplierMax:40,missingChance:0.5,excludeTens:true},
-    frac:{types:['add','sub'],denominators:[6,7,8,9,10,12,15,16],relation:'unrelated',minDenominator:24,minNumerator:1,reducedOperands:true},
-  },seconds:{add:40,sub:40,mul:30,div:40,frac:60}},
+    add:{operandMin:1000,operandMax:8999,resultMax:9999,regroupingMin:1,regroupingMax:3},
+    sub:{operandMin:1000,operandMax:9999,differenceMin:100,regroupingMin:1,regroupingMax:3},
+    mul:{factorMin:100,factorMax:999,multiplierMin:11,multiplierMax:99,missingChance:0.1},
+    div:{factorMin:11,factorMax:49,multiplierMin:12,multiplierMax:99,missingChance:0.1,remainders:true},
+    frac:{types:['add','sub'],denominators:[3,4,5,6,8,10,12],relation:'unrelated',minDenominator:12,minNumerator:1,reducedOperands:true},
+  },seconds:{add:40,sub:40,mul:60,div:65,frac:60}},
 ].map(level => ({...level,get desc(){return describeMathLevel(this);}}));
 function mathLevel(level) {
   if (!Number.isInteger(level) || !LEVELS[level - 1]) throw new RangeError('Choose a configured Math level.');
@@ -45,16 +45,17 @@ function describeMathLevel(level) {
   return `+ ≤ ${add.resultMax}; − ≤ ${sub.operandMax}${regroup} · × ${mul.factorMin}–${mul.factorMax} by ${mul.multiplierMin}–${mul.multiplierMax} · ÷ by ${div.factorMin}–${div.factorMax} · ${fraction}`;
 }
 function describeMathRule(operation, level) {
+  if(MathLab.levels[operation])return MathLab.levels[operation][level-1]+' · '+MathLab.rows[operation][3];
   const rule = mathLevel(level).rules[operation];
   if (operation === 'add') return `Addends ${rule.operandMin}–${rule.operandMax}; total ≤ ${rule.resultMax}; ${rule.regroupingMin}–${rule.regroupingMax} carries.`;
   if (operation === 'sub') return `Numbers ${rule.operandMin}–${rule.operandMax}; difference ≥ ${rule.differenceMin}; ${rule.regroupingMin}–${rule.regroupingMax} borrows.`;
   if (operation === 'mul') return `Factors ${rule.factorMin}–${rule.factorMax} and ${rule.multiplierMin}–${rule.multiplierMax}; missing factors ${Math.round(rule.missingChance * 100)}%.${rule.excludeTens ? ' Multiples of 10 excluded.' : ''}`;
-  if (operation === 'div') return `Divisors ${rule.factorMin}–${rule.factorMax}; quotients ${rule.multiplierMin}–${rule.multiplierMax}; missing divisors ${Math.round(rule.missingChance * 100)}%.${rule.excludeTens ? ' Multiples of 10 excluded.' : ''}`;
+  if (operation === 'div') return `${rule.remainders?'R means remainder. Enter only the missing number. ':''}Divisors ${rule.factorMin}–${rule.factorMax}; quotients ${rule.multiplierMin}–${rule.multiplierMax}; missing divisors ${Math.round(rule.missingChance * 100)}%.${rule.excludeTens ? ' Multiples of 10 excluded.' : ''}`;
   const types = rule.types.map(type => ({visual:'shaded parts',equivalent:'equivalent fractions',add:'addition',sub:'subtraction'}[type])).join(', ');
   return `Fractions: ${types}; starting denominators ${rule.denominators.join(', ')}.${rule.relation ? ` ${rule.relation} denominators.` : ''}${rule.minDenominator ? ` Common denominator ≥ ${rule.minDenominator}.` : ''}${rule.reducedOperands ? ' Operands start in simplest form.' : ''}`;
 }
 function mathRoundSeconds(problems, level) {
-  const seconds = mathLevel(level).seconds;
+  const seconds = {...mathLevel(level).seconds,...Object.fromEntries(Object.keys(MathLab.games).map(id=>[id,30+level*10]))};
   return problems.reduce((total,problem) => {
     if (!Number.isFinite(seconds[problem.op]) || seconds[problem.op] <= 0) throw new RangeError('Each game needs a positive seconds-per-question budget.');
     return total + seconds[problem.op];
@@ -63,12 +64,13 @@ function mathRoundSeconds(problems, level) {
 function mathRecordKey(game, level) {
   const profile = mathLevel(level);
   const operations = game === 'mix' ? ['add','sub','mul','div'] : [game];
-  const signature = JSON.stringify({format:2,count:GAMES[game].n,rules:operations.map(operation => profile.rules[operation])});
+  const signature = JSON.stringify({format:game==='mix'||MathLab.games[game]?3:2,count:GAMES[game].n,rules:operations.map(operation => profile.rules[operation])});
   let hash = 0;
   for (const character of signature) hash = (Math.imul(hash,31) + character.charCodeAt(0)) >>> 0;
   return `${game}-${level}-r${hash.toString(36)}`;
 }
 const GAMES = {
+  ...MathLab.games,
   add: {title: 'Addition Adventure', icon: '➕', color: 'var(--add)', n: 10, sub: 'Put numbers together'},
   sub: {title: 'Subtraction Safari', icon: '➖', color: 'var(--sub)', n: 10, sub: 'Take numbers away'},
   mul: {title: 'Multiplication Mission', icon: '✖️', color: 'var(--mul)', n: 10, sub: 'Groups of numbers'},
@@ -165,16 +167,18 @@ function productOperands(operation, level) {
   if (!multipliers.length) throw new RangeError('A missing-factor or missing-divisor question needs a nonzero multiplier or quotient.');
   return {first:pick(wholeNumberPool(rules.factorMin,rules.factorMax,rules.excludeTens)),second:pick(multipliers),missing};
 }
-function genMul(level) {
-  const {first,second,missing} = productOperands('mul',level);
+function genMul(level,index=0) {
+  const {first,second,missing} = level===2&&index%3===0
+    ? {first:ri(6,10),second:ri(2,10),missing:false} : productOperands('mul',level);
   const hint = missing && second !== 0 ? `Find the factor: ${first * second} ÷ ${second}.` : first === 0 || second === 0 ? 'Anything × 0 is 0!' : first >= 10 ? `Break ${first} into ${parts(first).join(' + ')}. Multiply each part by ${second}, then add.` : `Use equal groups: ${first} groups of ${second}.`;
   if (missing && second !== 0) return {text:`? × ${second} = ${first * second}`,ans:first,hint,operands:[first,second],missing:true};
   return {text:`${first} × ${second} =`,ans:first * second,hint,operands:[first,second],missing:false};
 }
-function genDiv(level) {
+function genDiv(level,index=0) {
   const {first:divisor,second:quotient,missing} = productOperands('div',level);
+  if(mathLevel(level).rules.div.remainders && index%4<2)return MathLab.division(divisor,quotient,index);
   if (missing && quotient !== 0) return {text:`${divisor * quotient} ÷ ? = ${quotient}`,ans:divisor,hint:`Find the divisor: ${divisor * quotient} ÷ ${quotient}.`,operands:[divisor,quotient],missing:true};
-  return {text:`${divisor * quotient} ÷ ${divisor} =`,ans:quotient,hint:`Think: ${divisor} × ? = ${divisor * quotient}`,operands:[divisor,quotient],missing:false};
+  return {text:`${divisor * quotient} ÷ ${divisor} =`,ans:quotient,divide:[divisor*quotient,divisor],hint:`Think: ${divisor} × ? = ${divisor * quotient}`,operands:[divisor,quotient],missing:false};
 }
 function fractionProblem(left, operator, right, denominator, answer, hint, visual = null) {
   const tokens = [left];
@@ -233,17 +237,25 @@ function fractionGcd(first, second) {
   while (second) {const remainder = first % second;first = second;second = remainder;}
   return first;
 }
-const GEN = {add: genAdd, sub: genSub, mul: genMul, div: genDiv, frac: genFraction};
+const GEN = {...MathLab.generators,add: genAdd, sub: genSub, mul: genMul, div: genDiv, frac: genFraction};
 
 function makeRound(key, L) {
   const ops = key === 'mix'
     ? shuffle(['add', 'sub', 'mul', 'div'].flatMap(o => Array(5).fill(o)))
     : Array(GAMES[key].n).fill(key);
   const seen = new Set();
+  const counts={};
   return ops.map(o => {
+    const index=counts[o]||0;counts[o]=index+1;
     let p, signature;
     for (let i = 0; i < 50; i++) {
-      p = GEN[o](L); signature = p.visual ? `${p.text}|${p.visual.shaded}` : p.text;
+      p = GEN[o](L,index);
+      if(key==='mix' && index===0 && (o==='add'||o==='sub')){
+        const [a,b]=p.operands;
+        p.text='? '+(o==='add'?'+':'−')+' '+b+' = '+p.ans;
+        p.method='Undo the operation with '+b+'.';p.hint='Work backward from the right side.';p.ans=a;
+      }
+      signature = p.line?p.text+'|'+p.line:p.visual ? `${p.text}|${p.visual.shaded}` : p.text;
       if (!seen.has(signature)) break;
     }
     seen.add(signature);
@@ -297,10 +309,11 @@ function renderGame() {
       el('button', {class: 'btn', onclick: newRound}, '🔄 New Round')));
   root.append(el('p', {class:'quiet',id:'mathLevelRules'},G.key === 'mix' ? ['add','sub','mul','div'].map(operation => describeMathRule(operation,G.L)).join(' ') : describeMathRule(G.key,G.L)));
 
-  const probs = el('div', {class: 'probs'});
+  if(Guide.hasTutorial(G.key))root.querySelector('.bar').append(Guide.tutorial(G.key));
+  const probs = el('div', {class: 'probs'+(MathLab.games[G.key]?' lab52':'')});
   G.problems.forEach((p, i) => {
-    const inp = el('input', {type: 'text', inputmode: 'numeric', autocomplete: 'off', maxlength: '6', 'aria-label': `Question ${i + 1}: ${p.text.replace('=', '')}. ${p.fractionTokens ? 'Missing number' : 'Answer'}`});
-    inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); if (inp.value) startTimer(); });
+    const inp = el('input', {type: 'text', inputmode: p.hundredths?'decimal':'numeric', autocomplete: 'off', maxlength: p.hundredths?'9':'6', 'aria-label': `Question ${i + 1}: ${p.text.replace('=', '')}. ${p.fractionTokens ? 'Missing number' : 'Answer'}`});
+    inp.addEventListener('input', () => { if (inp.value) startTimer(); });
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); check(i); } });
     inp.addEventListener('change', () => check(i));
     const hint = el('div', {class: 'hint'}, '💡 ' + p.hint);
@@ -312,6 +325,13 @@ function renderGame() {
     if (p.visual) p.card.prepend(el('div', {class:'fraction-strip',style:`grid-template-columns:repeat(${p.visual.denominator},1fr)`,role:'img',
       'aria-label':`One whole divided into ${p.visual.denominator} equal parts; ${p.visual.shaded} are shaded.`},
       ...Array.from({length:p.visual.denominator},(_, part) => el('span', {class:part < p.visual.shaded ? 'shaded' : ''}))));
+    const model=MathLab.model(p,n=>{
+      if(G?.problems[i]!==p||G.over||p.solved)return;
+      inp.value=String(n);check(i);
+    });
+    if(p.bars)prompt.textContent='Choose the larger fraction or tap Equal.';
+    if(model)p.card.prepend(model);
+    MathLab.tools(p);
     probs.append(p.card);
   });
 
@@ -324,7 +344,7 @@ function renderGame() {
 
   const tip = G.mode === 'countdown' ? `You have ${fmt(G.limit)}. The clock starts when you type! ⏳`
     : G.mode === 'stopwatch' ? 'The stopwatch starts when you type! ⏱️' : "Let's go! 🚀";
-  say(`Hi ${nm()}! ${G.key === 'frac' ? 'Find the missing number for each ?. Enter the numerator using the denominator shown.' : 'Type each answer and press Enter.'} ${tip}`);
+  say(`Hi ${nm()}! ${G.key === 'frac' ? 'Enter the missing numerator.' : G.problems[0].bars?'Compare the shaded lengths. Tap your choice.':'Type an answer and press Enter or tap another box.'} ${tip}`);
   updateScore();
   G.problems[0].inp.focus();
 }
@@ -369,13 +389,19 @@ function check(i) {
   if (!G || G.over) return;
   const p = G.problems[i], v = p.inp.value;
   if (p.solved || v === '' || v === p.last) return;
+  const value=MathLab.parse(p,v);
+  if(value===null){
+    p.hintEl.textContent=p.hundredths?'Use a number with up to two decimal places.':'Enter a whole number.';
+    p.hintEl.hidden=false;return;
+  }
   p.last = v;
   startTimer();
-  if (!p.tries) Coach.math(p,G.L,Number(v) === p.ans,Number(v));
-  if (Number(v) === p.ans) {
+  if (!p.tries) Coach.math(p,G.L,value === p.ans,value);
+  if (value === p.ans) {
     p.solved = true;
     p.card.classList.remove('bad'); p.card.classList.add('ok');
     p.mark.textContent = '✓'; p.inp.readOnly = true;
+    if(p.bars)p.card.querySelector('.q').textContent=p.bars[0].join('/')+[' = ',' > ',' < '][p.ans]+p.bars[1].join('/');
     earnMathStar(G,p.reward,!p.tries);
     if (p.tries === 0) {
       G.streak++;
@@ -391,21 +417,21 @@ function check(i) {
     focusNext(i);
   } else {
     p.tries++; G.streak = 0;
-    if (p.tries === 1) p.card.append(Coach.explanation(p));
+    if (p.tries === 1) p.card.querySelector('.hint52').textContent='Try a hint';
     p.card.classList.remove('bad'); void p.card.offsetWidth; p.card.classList.add('bad');
     p.mark.textContent = '🔁';
     SND.bad();
     if (p.tries >= 2) { p.hintEl.hidden = false; say(`Here's a hint, ${nm()}! Look under the problem 💡`); }
     else say(pick(OOPS));
     updateScore();
-    p.inp.select();
+    if(!p.bars)p.inp.select();
   }
 }
 function focusNext(i) {
   const n = G.problems.length;
   for (let k = 1; k <= n; k++) {
     const q = G.problems[(i + k) % n];
-    if (!q.solved) { q.inp.focus(); return; }
+    if (!q.solved) { (q.card.querySelector('.compare52 button')||q.inp).focus(); return; }
   }
 }
 function reveal(i) {
@@ -428,10 +454,11 @@ function award(id) {
 
 function mathChallenges() {
   const rounds = key => Number.isSafeInteger(S.done[key]) ? S.done[key] : 0;
-  const missing = Object.keys(GAMES).filter(key => rounds(key) < 10).map(key => GAMES[key].icon + ' ' + (10 - rounds(key)));
-  const variety = Object.keys(GAMES).reduce((total,key) => total + Math.min(10,rounds(key)),0);
+  const original=['add','sub','mul','div','frac','mix'];
+  const missing = original.filter(key => rounds(key) < 10).map(key => GAMES[key].icon + ' ' + (10 - rounds(key)));
+  const variety = original.reduce((total,key) => total + Math.min(10,rounds(key)),0);
   return [
-    challenge('Trailblazer','🗺️','Finish 10 rounds in each of the six math games.',variety,60,'Rounds left · ' + missing.join(' · ')),
+    challenge('Trailblazer','🗺️','Finish 10 rounds in each of the original six math games.',variety,60,'Rounds left · ' + missing.join(' · ')),
     challenge('Precision Pro','🎯','Finish 25 rounds with every answer right on the first try.',S.perfectRounds || 0,25),
     challenge('Mosaic Maker','🧩','Finish 10 perfect Mixed Challenges at Level 3 or 4.',S.mixedRounds || 0,10),
     challenge('Grandmaster','👑','Finish 20 perfect rounds at Level 4.',S.expertRounds || 0,20),
@@ -448,7 +475,9 @@ function finish(allDone) {
   const perfect = allDone && G.problems.every(p => p.tries === 0);
   G.problems.forEach(p => {
     p.inp.readOnly = true;
-    if (!p.solved) { p.card.classList.remove('bad'); p.card.classList.add('missed'); p.inp.value = p.ans; p.mark.textContent = '👀'; }
+    if (!p.solved) { p.card.classList.remove('bad'); p.card.classList.add('missed'); p.inp.value = MathLab.format(p);
+      if(p.bars)p.card.querySelector('.q').textContent=p.bars[0].join('/')+[' = ',' > ',' < '][p.ans]+p.bars[1].join('/');
+      p.mark.textContent = '👀'; }
   });
   let bestLine = null, unlocked = '';
   const before = mathChallenges();

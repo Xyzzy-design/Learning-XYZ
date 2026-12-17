@@ -1,8 +1,8 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v51';
-const FILES = ['./', './index.html', './styles.css?v=51', './humor-library.js?v=36', './humor.js?v=45', './dash.js?v=51', './gems.js?v=50', './island-projects.js?v=50', './arcade.js?v=51', './developer.js?v=45', './activities.js?v=51', './guide.js?v=51', './app.js?v=51', './rewards.js?v=45', './backup.js?v=39', './subjects/math.js?v=51', './subjects/english.js?v=39',
+const CACHE_NAME = 'ollies-learning-shell-v52';
+const FILES = ['./', './index.html', './styles.css?v=52', './humor-library.js?v=36', './humor.js?v=45', './dash.js?v=51', './gems.js?v=50', './island-projects.js?v=50', './arcade.js?v=52', './developer.js?v=45', './activities.js?v=52', './guide.js?v=52', './app.js?v=52', './rewards.js?v=45', './backup.js?v=39', './subjects/math-lab.js?v=52', './subjects/math.js?v=52', './subjects/english.js?v=39',
   './subjects/science.js?v=39', './subjects/coding.js?v=51', './subjects/puzzles.js?v=51', './pet.js?v=50', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
-  './home-math.svg', './smart-stars.js?v=45', './coach.js?v=51', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+  './home-math.svg', './smart-stars.js?v=45', './coach.js?v=52', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
 
 self.addEventListener('install', event => {

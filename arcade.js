@@ -311,7 +311,7 @@ const Arcade = (() => {
       challenge('Treasure Explorer','🗺️','Discover every island treasure.',IslandProjects.treasures(w).length,IslandProjects.finds.length),
       challenge('Gem Millionaire','💎','Collect a million gems in Dragon Dash.',w.dash?.gems||0,1000000),
       challenge('Master of Both Subjects','🧠','Master all four levels of one skill in each subject.',
-        Number(['add','sub','mul','div','frac'].some(mastered))+Number(Object.keys(CodingSubject.activities).some(mastered)),2)
+        Number(Object.keys(GAMES).some(id=>id!=='mix' && mastered(id)))+Number(Object.keys(CodingSubject.activities).some(mastered)),2)
     ];
   }
   function book(w) {

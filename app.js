@@ -396,7 +396,7 @@ function openSettings(editName=false) {
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v51'));
+  dialog.append(el('small',{},'Ollie’s Learning · v52'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
@@ -438,7 +438,7 @@ function renderSubjects() {
   const root = $('#subjectPicker');
   const grid = el('div',{class:'home-grid'});
   const tiles = [
-    ['math','Math','8 activities'],
+    ['math','Math',(Object.keys(GAMES).length+2)+' activities'],
     ['coding','Computer Science','7 activities'],
     ['money','Money Management','My money journal'],
     ['arcade','Fun Arcade','2 games']
