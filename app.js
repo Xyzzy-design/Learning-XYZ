@@ -393,7 +393,7 @@ function openSettings(editName=false) {
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v43'));
+  dialog.append(el('small',{},'Ollie’s Learning · v44'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
@@ -446,13 +446,17 @@ function renderSubjects() {
         el('span',{class:'home-arrow','aria-hidden':'true'},'→')),
       el('strong',{},title),el('small',{},detail)));
   }
-  root.replaceChildren(renderGreeting());
-  if (paused) {
-    const {path,done,total}=paused;
-    root.append(el('button',{id:'continuePractice',onclick:()=>navigate(path)},
-      el('span',{},el('small',{},'Paused in this tab · '+done+' / '+total+' complete'),el('strong',{},activityName(path))),
-      el('b',{},'Resume →')));
+  const path = recentPractice();
+  const overview = el('div',{class:path ? 'home-overview' : ''},renderGreeting());
+  if (path) {
+    const action = paused ? 'Resume' : path === 'math/jig' ? 'Open puzzle' :
+      path === 'math/tables' ? 'Explore' : path.startsWith('learn/review') ? 'Review' : 'New round';
+    overview.append(el('button',{id:'continuePractice',onclick:()=>navigate(path)},
+      el('span',{},el('small',{},'Last activity'),el('strong',{},activityName(path)),
+        paused ? el('small',{},paused.done+' / '+paused.total+' complete') : null),
+      el('b',{},action+' →')));
   }
+  root.replaceChildren(overview);
   root.append(el('h2',{},'Choose an activity'),grid);
 }
 let lastBalance = null;

@@ -271,10 +271,10 @@ function renderHome() {
         onclick: () => { S.level = i + 1; save(); renderHome(); $('#home .level.sel').focus(); }},
         el('span', {}, 'Level ' + (i + 1)), el('b', {}, l.name), el('small', {}, l.desc)))));
 
-  const card = (icon, title, sub, fn) => el('button', {class: 'game activity-option', onclick: fn},
-    el('span', {class:'activity-symbol','aria-hidden':'true'}, icon), el('b', {}, title), el('small', {}, sub));
+  const card = (icon, title, sub, fn, id) => el('button', {class: 'game activity-option', onclick: fn},
+    el('span', {class:'activity-symbol','aria-hidden':'true'}, icon), el('b', {}, title), el('small', {}, sub),id ? el('small',{class:'star-rate'},SmartStars.quote(id,S.level)) : null);
   hub.append(el('h2', {id:'mathGamesTitle'}, 'Choose an activity'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
-    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, () => startGame(k))),
+    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, () => startGame(k),k)),
     card('🧩', 'Number Jig', 'Fill the squares', () => startGame('jig')),
     card('🔢', 'Times Table Explorer', 'Discover patterns', openTables)));
 }
@@ -285,7 +285,8 @@ function startGame(key) { navigate('math/' + key); }
 function newRound() {
   stopTimer();
   const key = G.key, problems = makeRound(key,S.level);
-  G = {key, L: S.level, mode: S.timer[key] || 'off', problems,recordKey:mathRecordKey(key,S.level),
+  for (const p of problems) p.reward=SmartStars.plan(p.op,S.level);
+  G = {key, earned:0, L: S.level, mode: S.timer[key] || 'off', problems,recordKey:mathRecordKey(key,S.level),
     started: false, over: false, streak: 0, start: 0, tid: null, lastSec: null, limit:mathRoundSeconds(problems,S.level)};
   if (key === 'mix') {
     G.pic = ri(0, PICS.length - 1);
@@ -331,7 +332,7 @@ function renderGame() {
   const side = el('div', {class: 'side'},
     el('div', {class: 'card'}, el('div', {id: 'starsTxt', class: 'stars'}), el('div', {class: 'progress'}, el('div', {id: 'prog'})), el('div', {id: 'streak', class: 'streak'})),
     el('div', {class: 'card hello'}, mathMascot('mascot', 46), el('div', {id: 'say', class: 'bubble', role: 'status'})),
-    G.key === 'mix' ? el('div', {class: 'card'}, el('b', {id: 'picCap'}, '🖼️ Mystery picture! Every ⭐ reveals a piece.'),
+    G.key === 'mix' ? el('div', {class: 'card'}, el('b', {id: 'picCap'}, '🖼️ Mystery picture! Every answer reveals a piece.'),
       el('div', {class: 'pic', id: 'pic'}, ...Array.from({length: 100}, () => el('div')))) : null);
   root.append(el('div', {class: 'layout'}, probs, side));
 
@@ -345,7 +346,7 @@ function renderGame() {
 function say(msg) { const b = $('#say'); if (b) b.textContent = msg; }
 function updateScore() {
   const n = G.problems.length, got = G.problems.filter(p => p.solved).length;
-  $('#starsTxt').textContent = `⭐ ${got} / ${n}`;
+  $('#starsTxt').textContent = `${got} / ${n} solved · ⭐ ${G.earned}`;
   $('#prog').style.width = (got / n * 100) + '%';
   $('#streak').textContent = G.streak >= 3 ? `🔥 ${G.streak} in a row!` : '';
 }
@@ -368,13 +369,14 @@ function tick() {
   if (left <= 0) finish(false);
 }
 
-function earnMathStar(game) {
+function earnMathStar(game,plan,solo) {
   const previous = mathChallenges();
-  S.stars++;
+  const earned=SmartStars.credit(plan,1,Number(solo));
+  if(game) game.earned+=earned;
   const milestone = newAwards(previous, mathChallenges());
   if (milestone) { if (game) game.starAward = milestone; toast(milestone); }
-  S.petEarned = Math.min(Number.MAX_SAFE_INTEGER, (Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0) + 1);
   BADGES.filter(b => b.stars && S.stars >= b.stars).forEach(b => award(b.id));
+  return earned;
 }
 
 function check(i) {
@@ -387,8 +389,8 @@ function check(i) {
   if (Number(v) === p.ans) {
     p.solved = true;
     p.card.classList.remove('bad'); p.card.classList.add('ok');
-    p.mark.textContent = '⭐'; p.inp.readOnly = true;
-    earnMathStar(G);
+    p.mark.textContent = '✓'; p.inp.readOnly = true;
+    earnMathStar(G,p.reward,!p.tries);
     if (p.tries === 0) {
       G.streak++;
       S.bestStreak = Math.max(S.bestStreak || 0, G.streak);
@@ -493,7 +495,7 @@ function finish(allDone) {
   const msg = perfect ? `Wow, ${nm()}! No mistakes at all!`
     : allDone ? `Great job, ${nm()}! Every answer is correct.`
     : `Nice try, ${nm()}! The answers you missed are shown in gray.`;
-  const kids = [el('h2', {}, title), el('div', {class: 'stars'}, `⭐ ${got} / ${n}`), el('p', {}, msg)];
+  const kids = [el('h2', {}, title), el('div', {class: 'stars'}, `${got} / ${n} solved · ⭐ ${G.earned}`), el('p', {}, msg)];
   if (!perfect && Coach.pending) kids.push(Coach.reviewLink());
   if (unlocked || G.starAward) kids.push(el('p',{class:'award-news'},[G.starAward,unlocked].filter(Boolean).join(' · ')));
   if (allDone && G.mode === 'stopwatch') kids.push(el('p', {}, `⏱️ Your time: ${fmt(secs)}`), el('p', {}, bestLine));
@@ -571,7 +573,7 @@ function renderTrophies() {
 
   root.append(el('div', {class: 'row', style: 'margin-top:24px'}, el('button', {class: 'btn small', style: 'background:#b0bec5', onclick: () => {
     if (!confirm('Erase all stars, badges and best times on this device?')) return;
-    S = Object.assign(defaults(), {name: S.name, level: S.level, sound: S.sound, petEarned: Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0});
+    S = Object.assign(defaults(), {name: S.name, level: S.level, sound: S.sound, smartStars:S.smartStars, petEarned: Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0});
     save(); updateHeader(); renderTrophies();
   }}, '🗑️ Reset my progress')));
 }

@@ -521,7 +521,15 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 .home-cloud:after{left:35px;width:24px;height:24px}
 #continuePractice,.home-grid .home-tile{cursor:pointer;text-align:left;font:inherit;color:#193e3f;border:1px solid #d9e3dd;background:#fff;border-radius:23px;box-shadow:0 3px 0 #194b3910}
 #continuePractice{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#continuePractice{margin-top:17px;width:100%;padding:14px 22px;border-color:#c7dbd4}
+.home-overview{display:grid;gap:16px}
+#continuePractice{width:100%;padding:14px 22px;border-color:#c7dbd4;flex-wrap:wrap}
+#continuePractice span{display:grid;gap:4px;overflow-wrap:anywhere}
+@media(min-width:731px){
+ .home-overview{grid-template-columns:minmax(0,1.85fr) minmax(240px,1fr)}
+ #continuePractice{flex-direction:column;align-items:flex-start;justify-content:center;gap:15px;padding:18px 24px}
+ .home-overview .home-sun{width:38px;height:38px}
+ .home-overview .home-cloud{transform:scale(.7);left:-6%}
+}
 #continuePractice strong,#continuePractice small{display:block}
 #continuePractice strong{font-size:19px}
 #continuePractice small{color:#47645e}
@@ -572,7 +580,7 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
  .home-tile strong{font-size:17px}
  .home-buddy{max-width:100%}
  .welcome-form input.name{width:100%;min-width:0;flex:1 1 100%}
- #continuePractice{align-items:flex-start;flex-direction:column}
+ #continuePractice span{flex:1 1 118px}
 }
 
 .hello-row{display:flex;align-items:center;gap:8px}

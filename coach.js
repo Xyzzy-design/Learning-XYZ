@@ -29,6 +29,7 @@ const Coach = (() => {
     return Array.isArray(p.fractionTokens) && [3,5].includes(p.fractionTokens.length) &&
       p.fractionTokens.every((v,i)=>i%2 ? typeof v==='string' : Number.isInteger(v?.denominator) && v.denominator>0);
   }
+  const qualifies=a=>a.length>=5 && a.filter(Boolean).length>=.9*a.length;
   function load() {
     const data={version:1,skills:{},queue:[],day:'',finished:[]};
     try {
@@ -43,7 +44,13 @@ const Coach = (() => {
           const samples=record.levels?.[l];
           if (Array.isArray(samples)) levels[l]=samples.filter(n=>n===0||n===1).slice(-10);
         }
-        data.skills[id]={level:record.level,levels,at:Number.isFinite(record.at)?record.at:0};
+        // Honor evidence from older saves without changing the opening balance.
+        const mastered={};
+        for(let l=1;l<=4;l++) {
+          if(record.mastered?.[l]==='earned') mastered[l]='earned';
+          else if(record.mastered?.[l]==='prior' || qualifies(levels[l]||[])) mastered[l]='prior';
+        }
+        data.skills[id]={level:record.level,levels,mastered,at:Number.isFinite(record.at)?record.at:0};
       }
       if (Array.isArray(old.queue)) data.queue=old.queue.filter(validItem).slice(-60);
       if (old.day===today() && Array.isArray(old.finished)) {
@@ -70,12 +77,34 @@ const Coach = (() => {
     const samples=r.levels[q.level] ||= [];
     samples.push(solo?1:0);
     if (samples.length>10) samples.shift();
+    if (solo && qualifies(samples)) (r.mastered ||= {})[q.level] ||= 'earned';
     const key=keyOf(q);
     data.queue=data.queue.filter(item=>keyOf(item)!==key);
     if (!solo) {
-      data.queue.push({...q,reason,answer});
+      const {reward,...item}=q;
+      data.queue.push({...item,reason,answer});
       if(data.queue.length>60) data.queue.shift();
     }
+    persist();
+  }
+  function mastery(id) {
+    return Object.keys(data.skills[id]?.mastered||{}).map(Number);
+  }
+  function milestones() {
+    const list=[];
+    for (const [id,r] of Object.entries(data.skills)) {
+      const earned=mastery(id).filter(l=>r.mastered[l]==='earned');
+      for(const l of earned) list.push(['mastery/'+id+'/'+l,names[id]+' · Level '+l+' mastered',15]);
+      if (earned.length && mastery(id).length===4) list.push(['mastery/'+id+'/all',names[id]+' · All levels mastered',30]);
+    }
+    return list;
+  }
+  function testMastery(id,level) {
+    if(!AppStore.sandbox || !Object.hasOwn(names,id) || !levelOK(level)) throw Error('Invalid test');
+    const r=data.skills[id] ||= {levels:{}};
+    r.level=level;
+    (r.mastered ||= {})[level]='prior';
+    r.levels[level]=[1,1,1,1,1];
     persist();
   }
   function mathItem(p,level) {
@@ -130,14 +159,14 @@ const Coach = (() => {
   function link(group) {
     const s=focus(group);
     return el('div',{class:'coach-link'},el('div',{},el('strong',{},'Suggested · '+names[s.id]+' · Level '+s.target),
-      el('small',{},reason(s))),button('Practice 5',lessonPath(s)),button('My plan','learn','coach-secondary'));
+      el('small',{},reason(s)),el('small',{},SmartStars.quote(s.id,s.target,5))),button('Practice 5',lessonPath(s)),button('My plan','learn','coach-secondary'));
   }
   function reviewLink() {return button('Review mistakes ('+data.queue.length+')','learn/review');}
   function skillCard(id) {
     const s=stats(id);
     const history=Object.entries(data.skills[id]?.levels || {}).filter(([,a])=>a.length);
     const select=el('select',{'aria-label':'Practice level for '+names[id]},...[1,2,3,4].map(l=>
-      el('option',{value:l},'Level '+l+(s.target===l?' · Suggested':''))));
+      el('option',{value:l},'Level '+l+' · '+SmartStars.quote(id,l,5))));
     select.value=String(s.target);
     return el('article',{class:'coach-skill'},el('strong',{},names[id]),el('span',{},s.status+' · Level '+s.level),
       el('progress',{'aria-label':names[id]+' independent answers',max:s.n||1,value:s.wins}),
@@ -164,11 +193,11 @@ const Coach = (() => {
       el('h2',{},label),el('p',{},detail),path?button(done.includes(id)?'Try again →':'Start →',path):null);
     const root=$('#learningPlan');
     root.replaceChildren(subjectBackBar('My learning plan'),
-      el('p',{},'Choose a short, untimed activity. Each solved question earns one star.'),
+      el('p',{},'Choose a short, untimed activity. Stars depend on the skill and level. Partial stars carry over.'),
       ...(warning?[el('p',{role:'alert'},warning)]:[]),
       el('div',{class:'coach-grid'},
         step('review','Mistake review',n?(n>5?'Try 5 of '+n+' saved questions.':'Try '+n+' saved '+(n===1?'question.':'questions.'))+' Solve without help to clear each one.':'Questions with mistakes or hints will appear here.',n?'learn/review':null),
-        step('practice','Focus on '+names[s.id],'5 questions · Level '+s.target+'. '+reason(s),lessonPath(s)),
+        step('practice','Focus on '+names[s.id],'5 questions · Level '+s.target+' · '+SmartStars.quote(s.id,s.target,5)+'. '+reason(s),lessonPath(s)),
         step('mix','Mixed challenge','6 questions alternating Math and Computer Science.','learn/mix')),
       ...(n?[notebook()]:[]),el('h2',{},'My skills'),
       el('p',{},'Your last 10 first attempts at each level guide your plan. With at least 5 answers, 90% independent earns mastery and below 60% suggests an easier level. You can always choose your own.'),
@@ -239,9 +268,10 @@ const Coach = (() => {
   }
   function open(path) {
     if (!title(path)) { dashboard(); return; }
-    const items=build(path);
+    const items=build(path).map(q=>({...q}));
     if (!items.length) { history.replaceState(null,'','#learn'); dashboard(); return; }
-    session={path,items,index:0,done:0,solo:0};
+    for(const q of items) q.reward=SmartStars.plan(q.skill,q.level);
+    session={path,items,index:0,done:0,solo:0,stars:0};
     renderItem();
   }
   function renderItem() {
@@ -270,9 +300,14 @@ const Coach = (() => {
     const progress=el('progress',{max:total,value:index,'aria-label':'Questions solved'});
     function solved() {
       if (!active()) return;
+      const earned=run.path.startsWith('learn/review') && first!=='solo' ? 0 :
+        q.code ? CodingSubject.earn(q.reward,1,Number(first==='solo')) : earnMathStar(null,q.reward,first==='solo');
+      if (!q.code) save();
+      updateHeader();
+      run.stars+=earned;
       run.done++;progress.value=run.done;
       hint.disabled=true;next.hidden=false;
-      feedback.textContent=(first==='solo'?'Solved on your own!':'Good work! Saved for another try.')+' +1 ⭐';
+      feedback.textContent=(first==='solo'?'Solved on your own!':'Good work! Saved for another try.')+(earned?' +'+earned+' ⭐':'');
       if (first!=='solo') help.open=true;
       SND.ok(run.done);next.focus({preventScroll:true});
     }
@@ -297,7 +332,7 @@ const Coach = (() => {
           input.select();SND.bad();return;
         }
         record('solo');input.readOnly=true;submit.disabled=true;
-        earnMathStar();save();updateHeader();solved();
+        solved();
       }},input,submit);
       surface.append(el('h2',{},p.text));
       if (p.visual) surface.append(el('div',{class:'fraction-strip',style:'grid-template-columns:repeat('+p.visual.denominator+',1fr)',
@@ -315,14 +350,14 @@ const Coach = (() => {
     const skills=[...new Set(run.items.map(q=>q.skill))];
     const panel=el('section',{class:'coach-result'},
       el('h1',{},'Practice complete!'),
-      el('p',{},run.solo+' of '+run.done+' solved independently · +'+run.done+' ⭐'),
+      el('p',{},run.solo+' of '+run.done+' solved independently · +'+run.stars+' ⭐'),
       el('p',{},data.queue.length?data.queue.length+' saved for review.':'All caught up on review.'),
       el('div',{class:'row'},button('My learning plan','learn'),data.queue.length?reviewLink():null,button('Home','subjects','coach-secondary')));
     $('#learningPlan').replaceChildren(panel,el('h2',{},'What to try next'),
       el('div',{class:'coach-grid'},...skills.map(skillCard)));
     show('learningPlan');focusHeading();SND.win();confetti();
   }
-  return {open,title,shortcut,link,reviewLink,explanation,stats,
+  return {names,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
     stop(){session=null;},get session(){return session;},get pending(){return data.queue.length;},
     math(p,l,correct,value){observe(mathItem(p,l),correct?'solo':'retry',value);},
     coding(task,reason){observe(codeItem(task),reason);}

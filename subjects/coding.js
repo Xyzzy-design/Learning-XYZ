@@ -299,6 +299,8 @@ const CodingSubject = (() => {
   function restore(saved) {
     const fresh = initialState();
     if (saved?.version !== 1) return fresh;
+    if (saved.smartStars && typeof saved.smartStars==='object' && !Array.isArray(saved.smartStars)) fresh.smartStars=saved.smartStars;
+    if (typeof saved.lastPractice==='string') fresh.lastPractice=saved.lastPractice;
     if (Number.isInteger(saved.level) && saved.level >= 1 && saved.level <= 4) fresh.level = saved.level;
     if (Number.isSafeInteger(saved.stars) && saved.stars >= 0) fresh.stars = saved.stars;
     if (!Object.hasOwn(saved,'petEarned')) fresh.petEarned = fresh.stars;
@@ -366,7 +368,7 @@ const CodingSubject = (() => {
         }},el('span',{},'Level ' + (index + 1)),el('b', {},level.name),el('small', {},level.description)))),
       el('h2', {},'Choose an activity'),el('div', {class:'subject-grid'},...Object.entries(activities).map(([family,activity]) => el('button', {
         class:'subject-tile activity-option',onclick:() => navigate(`coding/${family}/play`)},
-        el('span', {class:'activity-symbol','aria-hidden':'true'},icons[family] || '🧠'),el('b', {},activity.title),el('small', {},activity.description)))),
+        el('span', {class:'activity-symbol','aria-hidden':'true'},icons[family] || '🧠'),el('b', {},activity.title),el('small', {},activity.description),el('small',{class:'star-rate'},SmartStars.quote(family,state.level))))),
       el('div', {class:'science-summary'},el('strong', {},`${state.stars} Computer Science stars earned`),
         el('span', {},`${Object.values(state.done).reduce((sum,value) => sum + value,0)} rounds completed`),
         el('button', {class:'btn small',onclick:() => navigate('coding/trophies')},'Computer Science records')),
@@ -400,7 +402,7 @@ const CodingSubject = (() => {
   }
   function start(family) {
     const tasks = shuffle(bank.filter(task => task.family === family && task.level === state.level)).map(randomize);
-    round = {family,level:state.level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
+    round = {family,reward:SmartStars.plan(family,state.level),level:state.level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
     loadTask();api.show('mission');api.focusHeading();
   }
   function loadTask() {
@@ -433,7 +435,6 @@ const CodingSubject = (() => {
     current.solved = true;
     record(current,'solo');
     if (current.lesson) {
-      state.stars++;state.petEarned++;save();api.updateHeader();
       current.lesson.solved();
       return;
     }
@@ -469,7 +470,8 @@ const CodingSubject = (() => {
     const result = {family:current.family,level:current.level,total,independent,supported:total - independent,date:Date.now(),taskIds:current.tasks.map(task => task.id)};
     const before = challenges();
     if (total === 6 && independent === total) state.independentRounds[key] = (state.independentRounds[key] || 0) + 1;
-    state.stars += total;state.petEarned = Math.min(Number.MAX_SAFE_INTEGER,state.petEarned + total);state.done[key] = (state.done[key] || 0) + 1;state.results[key] = result;state.latest[current.family] = key;
+    result.earned=SmartStars.credit(current.reward,total,independent);
+    state.done[key] = (state.done[key] || 0) + 1;state.results[key] = result;state.latest[current.family] = key;
     unlocked = newAwards(before,challenges());
     save();api.updateHeader();independent === total ? api.SND.perfect() : api.SND.win();api.confetti();celebrateFinish = true;api.navigate(`coding/${current.family}/results`);
   }
@@ -636,7 +638,7 @@ const CodingSubject = (() => {
     else {
       wrap.append(el('h2', {},'Round complete!'),...finishCheer(),Coach.pending ? Coach.reviewLink() : null,el('p', {},`${activities[family].title} · Level ${result.level}`),
         el('div', {class:'result-metrics'},...[[result.total,'Challenges completed'],[result.independent,'Independent'],[result.supported,'With hints / retries']].map(([value,label]) => el('div', {},el('strong', {},value),el('span', {},label)))),
-        el('p', {},`${result.total} participation stars earned. Supported answers count toward completion; this is not a mastery score.`),
+        el('p', {},`${result.earned ?? result.total} practice stars earned. Hints and retries count toward completion.`),
         el('details', {class:'science-review'},el('summary', {},'Review this round'),...result.taskIds.map(id => {
           const task = allTasks.find(item => item.id === id);
           return el('div', {},el('h3', {},task.prompt),task.context ? el('p', {},task.context) : null,
@@ -654,7 +656,7 @@ const CodingSubject = (() => {
         return el('tr', {},el('th', {scope:'row'},`${activity.title} / ${index + 1}`),el('td', {},state.done[key] || 0),el('td', {},result ? `${result.independent}/${result.total}` : 'Not played'));
       }))));
     root.replaceChildren(el('div', {class:'coding-page'},heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
-      el('p', {},'Stars are for completed rounds, including supported answers.'),
+      el('p', {},'Stars come from completed rounds and short lessons. Independent answers earn the challenge boost.'),
       advancedPanel('Advanced coding badges',challenges()),
       el('p',{},'Independent means no hints or retries. Earlier saves count the latest qualifying result for each activity and level.'),
       el('div', {class:'english-records',tabindex:'0',role:'region','aria-label':'Computer Science records; scroll to see all columns'},table)));
@@ -673,5 +675,10 @@ const CodingSubject = (() => {
     if (parts.length === 3 && parts[2] === 'results') {results(parts[1]);return true;}
     return false;
   }
-  return {practice,challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
+  function earn(plan,count,independent) {
+    const earned=SmartStars.credit(plan,count,independent);
+    save();
+    return earned;
+  }
+  return {earn,save,practice,challenges,levels,activities,bank,trace,shiftText,storageKey,restore,init,stop,handleRoute,get state(){return state;},get round(){return round;}};
 })();
