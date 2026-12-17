@@ -2,6 +2,9 @@
 const Guide=(()=>{
   const {btn,rows}=Activities;
   const topics={
+    pixel:['🎨 Pixel Studio','Open Computer Science and choose Pixel Studio. Select a color, then tap squares. Eraser turns a square white. The binary row shows 1 for painted and 0 for blank, regardless of color.','Try a checkerboard. Alternate 1 and 0 across a row, then reverse the pattern below it. Name your picture and tap Save.'],
+    code:['🧱 Code Playground','Tap blocks to add them in order. The cursor begins at the top left. Paint fills the current square. Moving does not paint. Next color cycles through six inks.','Choose a count, tap Repeat, add blocks, then End repeat. Use one loop at a time. Step follows one instruction. Run shows the whole result. Tap a numbered block to remove it. Save keeps the program.'],
+    projects:['📁 My Projects','Open Computer Science → My Projects. Tap a name to reopen it. Save updates the open project. Save a copy makes a new version and keeps your original.','Projects use this browser’s storage. Save a progress file in Settings before switching devices. Restoring replaces local progress, including projects. Creative play uses no stars or gems.'],
     start:['🚀 Getting started','Pick Math or Computer Science. Continue opens your last activity. Choose All to see every activity, or tap a heart to add a favorite.','Tap an activity to choose a level. To leave a round briefly, use Home and resume it there before starting another activity.'],
     learn:['🦉 Learning Coach','Try Practice 5 for a short lesson. My plan suggests what to practice based on accuracy and mistakes. Review lets you work on missed questions.','Grades are approximate guides. Any level is open. A filled dot marks a mastered level. Solve independently on the first try for mastery. Earlier mastery stays earned.'],
     stars:['⭐ Stars & rewards','Tap your star balance to see rewards and spending. Stars can pay for pet care, items and arcade access. Gems have their own shop.','The star estimate depends on difficulty and previous mastery. Repeating easier mastered work gradually earns less. Partial credits carry over. Independent mastery and certain milestones earn one-time bonuses.'],
@@ -17,6 +20,15 @@ const Guide=(()=>{
     adults:['🌱 Guide for grown-ups','The activities offer practice and enrichment for grades 3–5. Grade labels describe individual tasks and are estimates. They do not certify grade placement or full coverage of state standards.','The Coach looks at up to ten recent responses per skill and level. At least five attempts and 90% independent success demonstrate mastery. Encourage hints when needed and revisit the skill later.','Progress is stored in this browser on this device. Keep periodic backups. After a complete online load, try reopening offline before traveling. See Settings & backups for transfers.']
   };
   const demos={
+    geometry:[['◻','How many equal sides are on a square?',['3','4'],1,'Trace all the way around.'],['◻','Which fold also makes the halves match?',['Corner to opposite corner','Cut off one small corner'],0,'The two triangles should match exactly.']],
+    measure:[['2 cm ━━━ 7 cm','How long is the strip?',['5 cm','7 cm'],0,'Subtract the starting mark.'],['1 m = 100 cm','Add one meter to that strip.',['15 cm','105 cm'],1,'Combine the centimeters.']],
+    clock:[['🕤','The long hand points at 6. How many minutes past?',['6','30'],1,'Each number counts five minutes.'],['9:30 → 10:10','How many minutes pass?',['40','80'],0,'Thirty until ten, then ten more.']],
+    coords:[['(0, 0) → (3, 2)','Move along x first. Which direction?',['Right 3','Up 3'],0,'The first number measures steps right.'],['(3, 0)','Finish the trip to (3, 2).',['Right 2','Up 2'],1,'The second number measures steps up.']],
+    build:[['□□□\n□□□','How many unit squares cover the base?',['5','6'],1,'Each row has three.'],['6 cubes per layer','Stack three layers. How many cubes?',['18','9'],0,'Use three equal groups of six.']],
+    graphs:[['Fox ●●●   Owl ●●','Each dot is 2 votes. How many votes for Fox?',['6','3'],0,'Multiply three dots by two.'],['Fox 6   Owl 4','How many votes altogether?',['2','10'],1,'Combine the two counts.']],
+    pixel:[['□ □ □ □','Paint the second square. Which row matches?',['0 1 0 0','1 0 0 0'],0,'Only the second bit is on.'],['□ ■ □ □','Paint the last square too.',['0 0 0 1','0 1 0 1'],1,'Keep the second square painted.']],
+    code:[['▣ □ □ □','Which block colors the current square?',['Right','Paint'],1,'Moving leaves no ink.'],['Repeat × 3 · Paint · Right · End repeat','How many squares will be painted?',['3','4'],0,'Paint runs once per pass.'],['■ ■ ■ □','What shows one instruction at a time?',['Run','Step'],1,'Step lets you inspect each move.']],
+    projects:[['A new drawing','Keep it for later.',['Name it and Save','Close without saving'],0,'Give it a name you will remember.'],['My Projects → Open drawing','Keep both the original and a new design.',['Save','Save a copy'],1,'Make a separate version.']],
     bugs:[
       ['Points = 2','The goal is 7. The code adds 3 and then 1. What does it produce?',['6','7'],0,'Start with 2, add 3 and then add 1.'],
       ['2 → 5 → 6','Tap the last instruction to fix it. What should replace Add 1?',['Add 3','Add 2'],1,'From 5 you need two more.'],
@@ -113,6 +125,12 @@ const Guide=(()=>{
       ['3  7\n□  2','37 and 72 are used. Complete 34 down and 42 across.',['4','3'],0,'Both runs share a 4.']]
   };
   const stretch={
+    geometry:['Two angles make 180°. One is 65°. Find the other.',['115°','125°'],0,'Subtract 65 from 180.'],
+    measure:['Pour 650 mL from 2 L. What remains?',['1,350 mL','350 mL'],0,'Start with 2,000 mL.'],
+    clock:['Arrive at 11:10 after 45 minutes. When did you leave?',['10:35','10:25'],1,'Move back 10 minutes, then 35 more.'],
+    coords:['Walk from (2, 5) to (5, 1) along grid lines. Shortest distance?',['7','4'],0,'Move 3 right and 4 down.'],
+    build:['A 4 × 3 × 2 box loses 3 cubes. How many remain?',['24','21'],1,'Multiply the dimensions, then subtract three.'],
+    graphs:['Each × is a ribbon. Three at ½ inch and two at ¼ inch. Total length?',['2 inches','5 inches'],0,'Three halves and two quarters make two wholes.'],
     bugs:['Score must double from 5. Then subtract 3. Which instruction must change to reach 8?',['Subtract 3','Double'],0,'Keep the doubling step and subtract 2 to reach 8.'],
     variables:['Start at 3. Add 2 three times. If the result is odd, add 1. What is stored?',['9','10'],1,'3 + 6 = 9, which is odd, so add 1.'],
     computer:['Which holds the working copy of a file while you edit it?',['RAM','Printer'],0,'RAM holds active data temporarily.'],

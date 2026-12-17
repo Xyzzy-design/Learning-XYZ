@@ -9,7 +9,7 @@ const Coach = (() => {
   const tasks = new Map(CodingSubject.bank.map(t=>[t.id,t]));
   const levelOK = n => Number.isInteger(n) && n>=1 && n<=4;
   const isMath = id => Object.hasOwn(mathSkills,id);
-  const keyOf = q => JSON.stringify([q.skill,q.level,q.code || q.problem.text,q.problem?.visual?.shaded??q.problem?.line?.[0]]);
+  const keyOf = q => JSON.stringify([q.skill,q.level,q.code || q.problem.text,q.problem?.visual?.shaded??q.problem?.line?.[0]??q.problem?.diagram]);
   const today = () => {
     const d = new Date();
     return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-');
@@ -25,6 +25,7 @@ const Coach = (() => {
     const p=q.problem;
     if (!p || p.op!==q.skill || typeof p.text!=='string' || typeof p.hint!=='string' ||
         !Number.isSafeInteger(p.ans) || p.ans<0) return false;
+    if(p.diagram&&!InteractiveMath.valid(p.diagram))return false;
     if(p.method!==undefined)return typeof p.method==='string' && (!p.hundredths||['cash','decimal'].includes(p.op)) &&
       (!p.line||validBar(p.line)) && (!p.bars||Array.isArray(p.bars)&&p.bars.length===2&&p.bars.every(validBar));
     if (p.op!=='frac') return Array.isArray(p.operands) && p.operands.length===2 && p.operands.every(Number.isSafeInteger);
@@ -181,8 +182,8 @@ const Coach = (() => {
     persist();
   }
   function mathItem(p,level) {
-    const {op,text,ans,hint,visual,fractionTokens,operands,missing,method,hundredths,line,bars}=p;
-    return {skill:op,level,problem:{op,text,ans,hint,visual,fractionTokens,operands,missing,method,hundredths,line,bars}};
+    const {op,text,ans,hint,visual,fractionTokens,operands,missing,method,hundredths,diagram,line,bars}=p;
+    return {skill:op,level,problem:{op,text,ans,hint,visual,fractionTokens,operands,missing,method,hundredths,diagram,line,bars}};
   }
   function codeItem(t) {return {skill:t.family,level:t.level,code:t.id};}
   function stats(id) {
@@ -197,8 +198,9 @@ const Coach = (() => {
     return {id,level,target,n,wins,status,rate,pending,at:r?.at || 0};
   }
   function rank(ids) {
+    // Give small samples the weight of two extra attempts at the new-skill baseline.
     return ids.map(stats).sort((a,b)=>b.pending-a.pending ||
-      (a.n?a.rate:.65)-(b.n?b.rate:.65) || a.at-b.at);
+      (a.n?(a.wins+1.3)/(a.n+2):.65)-(b.n?(b.wins+1.3)/(b.n+2):.65) || a.at-b.at);
   }
   function focus(group) {
     return rank(group==='math'?groups[0]:group==='coding'?groups[1]:groups.flat())[0];
@@ -330,7 +332,7 @@ const Coach = (() => {
     return detail;
   }
   function generate(id,level,count) {
-    if (isMath(id)) return makeRound(id,level).slice(0,count).map(p=>mathItem(p,level));
+    if (isMath(id)) return makeRound(id,level,count).map(p=>mathItem(p,level));
     return CodingSubject.selectTasks(id,level,count).map(codeItem);
   }
   function build(path) {
@@ -415,7 +417,7 @@ const Coach = (() => {
         solved();
       }},input,submit);
       surface.append(el('h2',{},p.text));
-      const model=MathLab.model(p);if(model)surface.append(model);
+      const model=MathLab.model(p,n=>{if(active()&&!input.readOnly){input.value=n;submit.click();}});if(model)surface.append(model);
       if (p.visual) surface.append(el('div',{class:'fraction-strip',style:'grid-template-columns:repeat('+p.visual.denominator+',1fr)',
         role:'img','aria-label':p.visual.shaded+' of '+p.visual.denominator+' parts shaded'},
         ...Array.from({length:p.visual.denominator},(_,i)=>el('span',{class:i<p.visual.shaded?'shaded':''}))));

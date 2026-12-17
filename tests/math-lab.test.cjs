@@ -8,13 +8,13 @@ function lesson(store=new Map()){
   const c=vm.createContext({S:{level:1},AppStore:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
     pick:items=>items[Math.floor(random()*items.length)],ri:(a,b)=>a+Math.floor(random()*(b-a+1)),
     shuffle:items=>items.sort(()=>random()-.5),el:(tag,props,...kids)=>({tag,props,kids})});
-  for(const file of ['subjects/math-lab.js','subjects/math.js','subjects/coding-lab.js','subjects/coding.js','coach.js'])
+  for(const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/math.js','subjects/coding-lab.js','subjects/coding.js','coach.js'])
     vm.runInContext(fs.readFileSync(file,'utf8'),c,{filename:file});
   return vm.runInContext('({MathLab,GAMES,makeRound,Coach,mathRoundSeconds,mathRecordKey})',c);
 }
-test('All 13 math games generate playable rounds at four levels with explanations and timers',()=>{
+test('All 19 math games generate playable rounds at four levels with explanations and timers',()=>{
   const {MathLab:m,GAMES,makeRound,Coach,mathRoundSeconds,mathRecordKey}=lesson();
-  assert.equal(Object.keys(GAMES).length,13);
+  assert.equal(Object.keys(GAMES).length,19);
   for(const id of Object.keys(GAMES))for(let l=1;l<=4;l++){
     assert.match(mathRecordKey(id,l),/^\w+-[1-4]-r/);
     for(let i=0;i<12;i++){
@@ -121,6 +121,28 @@ test('Number theory, place value and equation solutions satisfy the displayed pr
         assert.equal(prime,p.text.includes('prime'));
       }else if(l===4)assert.equal(p.ans,d-c===c-b?2*d-c:2*d);
       else assert.equal(p.ans,p.text.includes('multiple')?a+b:b/a);
+    }
+  }
+});
+
+test('V54 short lessons build only the requested problems and keep diagram answers consistent',()=>{
+  const {makeRound}=lesson();
+  for(const id of ['geometry','measure','clock','coords','build','graphs'])for(let level=1;level<=4;level++){
+    assert.equal(makeRound(id,level,1).length,1);
+    for(let round=0;round<8;round++)for(const p of makeRound(id,level,5)){
+      const [kind,a,b,c,e,f]=p.diagram;
+      if(kind===0)assert.equal(p.ans,a);
+      if(kind===1)assert.equal(level===2?p.ans:p.ans+a,level===2?a:p.text.includes('180°')?180:90);
+      if(kind===2)assert.equal(p.ans,b-a);
+      if(kind===4&&level===1)assert.equal(p.ans,a%60);
+      if(kind===5&&level===1)assert.equal(p.ans,b*6+a);
+      if(kind===5&&level===4)assert.equal(p.ans,Math.abs(a-e)+Math.abs(b-f));
+      if(kind===6)assert.equal(p.ans,level===2?2*a+2*b:a*b*c+b*e);
+      if(kind===7){
+        const values=[b,c,e,f],labels=level===4?['¼','½','¾','1']:['Fox','Owl','Cat','Dog'];
+        const sum=values.reduce((s,n,i)=>s+(p.text.includes(labels[i])?n:0),0);
+        assert.equal(p.ans,sum*[1,2,5,1][level-1],p.text);
+      }
     }
   }
 });

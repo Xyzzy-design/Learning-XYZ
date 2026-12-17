@@ -2,6 +2,7 @@
 // The activity catalog, Coach and regular rounds share these definitions.
 const MathLab=(()=>{
   const catalog={
+    ...InteractiveMath.catalog,
     place:['🔢','Place Value Planet','Numbers','3445',['Digit values','Rounding','Larger numbers','Estimate sums'],
       'Find the value of a digit using its column. To round, look one place to the right. For estimates, round each number first.',
       'In 3,482 the 4 means 400. Rounded to the nearest hundred, 3,482 becomes 3,500.'],
@@ -121,13 +122,14 @@ const MathLab=(()=>{
     if(l===3)return problem(a+' × ? + '+c+' = '+(a*b+c),b,'Undo the addition first.','Subtract '+c+', then divide by '+a+'.');
     return problem('(? + '+a+') × '+c+' = '+(a+b)*c,b,'Undo the outside multiplication first.','Divide by '+c+', then subtract '+a+'.');
   }
-  const generators={place,numbers,lab,decimal,cash,story,equation};
+  const generators={...InteractiveMath.generators,place,numbers,lab,decimal,cash,story,equation};
   function division(divisor,quotient,i){
     const rest=ri(1,divisor-1),n=divisor*quotient+rest;
     return problem(n+' ÷ '+divisor+(i%2?' = ? R '+rest:' = '+quotient+' R ?'),i%2?quotient:rest,
       'R means remainder. It must be smaller than '+divisor+'.',n+' = '+divisor+' × '+quotient+' + '+rest+'.',{divide:[n,divisor]});
   }
   function model(p,choose){
+    if(p.diagram)return InteractiveMath.model(p.diagram,choose);
     if(p.line){
       const [n,d]=p.line;
       return el('div',{class:'line52',role:'img','aria-label':'Dot at jump '+n+' of '+d+' from zero'},

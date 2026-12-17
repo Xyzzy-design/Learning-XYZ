@@ -239,10 +239,10 @@ function fractionGcd(first, second) {
 }
 const GEN = {...MathLab.generators,add: genAdd, sub: genSub, mul: genMul, div: genDiv, frac: genFraction};
 
-function makeRound(key, L) {
+function makeRound(key, L, count=GAMES[key].n) {
   const ops = key === 'mix'
     ? shuffle(['add', 'sub', 'mul', 'div'].flatMap(o => Array(5).fill(o)))
-    : Array(GAMES[key].n).fill(key);
+    : Array(count).fill(key);
   const seen = new Set();
   const counts={};
   return ops.map(o => {
@@ -255,7 +255,7 @@ function makeRound(key, L) {
         p.text='? '+(o==='add'?'+':'−')+' '+b+' = '+p.ans;
         p.method='Undo the operation with '+b+'.';p.hint='Work backward from the right side.';p.ans=a;
       }
-      signature = p.line?p.text+'|'+p.line:p.visual ? `${p.text}|${p.visual.shaded}` : p.text;
+      signature = p.diagram?p.text+'|'+p.diagram:p.line?p.text+'|'+p.line:p.visual ? `${p.text}|${p.visual.shaded}` : p.text;
       if (!seen.has(signature)) break;
     }
     seen.add(signature);
@@ -344,9 +344,10 @@ function renderGame() {
 
   const tip = G.mode === 'countdown' ? `You have ${fmt(G.limit)}. The clock starts when you type! ⏳`
     : G.mode === 'stopwatch' ? 'The stopwatch starts when you type! ⏱️' : "Let's go! 🚀";
-  say(`Hi ${nm()}! ${G.key === 'frac' ? 'Enter the missing numerator.' : G.problems[0].bars?'Compare the shaded lengths. Tap your choice.':'Type an answer and press Enter or tap another box.'} ${tip}`);
+  say(`Hi ${nm()}! ${G.key==='coords'&&G.L===1?'Tap a grid square to answer.':G.key === 'frac' ? 'Enter the missing numerator.' : G.problems[0].bars?'Compare the shaded lengths. Tap your choice.':'Type an answer and press Enter or tap another box.'} ${tip}`);
   updateScore();
-  G.problems[0].inp.focus();
+  if(G.key==='coords'&&G.L===1)G.problems[0].card.querySelector('.points54 button').focus({preventScroll:true});
+  else G.problems[0].inp.focus();
 }
 
 function say(msg) { const b = $('#say'); if (b) b.textContent = msg; }
@@ -424,14 +425,14 @@ function check(i) {
     if (p.tries >= 2) { p.hintEl.hidden = false; say(`Here's a hint, ${nm()}! Look under the problem 💡`); }
     else say(pick(OOPS));
     updateScore();
-    if(!p.bars)p.inp.select();
+    if(!p.bars&&!(G.key==='coords'&&G.L===1))p.inp.select();
   }
 }
 function focusNext(i) {
   const n = G.problems.length;
   for (let k = 1; k <= n; k++) {
     const q = G.problems[(i + k) % n];
-    if (!q.solved) { (q.card.querySelector('.compare52 button')||q.inp).focus(); return; }
+    if (!q.solved) { (q.card.querySelector('.compare52 button, .points54 button[data-plot]')||q.inp).focus(); return; }
   }
 }
 function reveal(i) {

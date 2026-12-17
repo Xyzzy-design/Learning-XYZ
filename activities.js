@@ -114,6 +114,8 @@ const Activities=(()=>{
       }},...['','3','4','5','Enrichment'].map(g=>el('option',{value:g},g==='Enrichment'?g:g?'Grade '+g:'All grades')));
       filter.value=view.grade;tabs.append(filter);
       box.replaceChildren(bar,hero,tabs);
+      if(!math)box.append(el('div',{class:'tools54 create54'},el('strong',{},'Create'),
+        btn('🎨 Pixel Studio',()=>Studio.open('pixel')),btn('🧱 Code Playground',()=>Studio.open('code')),btn('📁 My Projects',()=>Studio.open())));
       function section(label,list){
         const grid=el('div',{class:'cards51'});
         box.append(el('h2',{},label),grid);
