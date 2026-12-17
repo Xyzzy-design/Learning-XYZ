@@ -360,19 +360,7 @@ const CodingSubject = (() => {
       api.el('div', {id,class:'cs-bubble',role:'status','aria-live':'polite'},text));
   }
   function hub() {
-    const {el,$,navigate} = api;
-    $('#subject').replaceChildren(el('div', {class:'coding-page activity-hub'},api.subjectBackBar('Computer Science'),Coach.link('coding'),
-      el('h2', {},'Choose a level'),el('div', {class:'levels'},...levels.map((level,index) => el('button', {
-        class:'level' + (state.level === index + 1 ? ' sel' : ''),'aria-pressed':String(state.level === index + 1),onclick:() => {
-          state.level = index + 1;save();hub();$('#subject .level.sel').focus();
-        }},el('span',{},'Level ' + (index + 1)),el('b', {},level.name),el('small', {},level.description)))),
-      el('h2', {},'Choose an activity'),el('div', {class:'subject-grid'},...Object.entries(activities).map(([family,activity]) => el('button', {
-        class:'subject-tile activity-option',onclick:() => navigate(`coding/${family}/play`)},
-        el('span', {class:'activity-symbol','aria-hidden':'true'},icons[family] || '🧠'),el('b', {},activity.title),el('small', {},activity.description),el('small',{class:'star-rate'},SmartStars.quote(family,state.level))))),
-      el('div', {class:'science-summary'},el('strong', {},`${state.stars} Computer Science stars earned`),
-        el('span', {},`${Object.values(state.done).reduce((sum,value) => sum + value,0)} rounds completed`),
-        el('button', {class:'btn small',onclick:() => navigate('coding/trophies')},'Computer Science records')),
-      el('p', {class:'quiet'},'Original grades 3–5 enrichment; independent educator review is pending. Levels are challenges, not grade placements.')));
+    Activities.hub('coding',api.$('#subject'));
     api.show('subject');api.focusHeading();
   }
   function patternLab() {
@@ -401,8 +389,9 @@ const CodingSubject = (() => {
       return {...task,options:choices.map(choice => choice.text),answer:choices.findIndex(choice => choice.correct)};
   }
   function start(family) {
-    const tasks = shuffle(bank.filter(task => task.family === family && task.level === state.level)).map(randomize);
-    round = {family,bonusBefore:Rewards.bonus,earned:0,plans:tasks.map(()=>SmartStars.plan(family,state.level)),level:state.level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
+    const level=Activities.level(family);
+    const tasks = shuffle(bank.filter(task => task.family === family && task.level === level)).map(randomize);
+    round = {family,bonusBefore:Rewards.bonus,earned:0,plans:tasks.map(()=>SmartStars.plan(family,level)),level:level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
     loadTask();api.show('mission');api.focusHeading();
   }
   function loadTask() {
@@ -485,10 +474,11 @@ const CodingSubject = (() => {
     root.replaceChildren(wrap);
     wrap.append(heading(activities[current.family].title),el('div', {class:'mission-status'},
       el('div', {class:'cs-stars',role:'img','aria-label':`${state.stars} Computer Science stars earned`},`⭐ ${state.stars}`),
-      el('span', {},`Challenge ${current.index + 1} of ${current.tasks.length} · Level ${current.level} · Untimed`),
+      el('span', {},`Challenge ${current.index + 1} of ${current.tasks.length} · Level ${current.level} · ${Activities.grade(current.family,current.level)} · Untimed`),
       el('progress', {id:'codingProgress',max:String(current.tasks.length),value:String(current.records.length),'aria-label':'Challenges completed'})),
       el('ol', {class:'cs-trail',id:'codingTrail','aria-label':'Challenge trail'},...trailNodes(current)),
       buddy('codingBuddy','Let’s debug! Read the clues, then build your answer.'));
+    if(current.family==='robot')wrap.firstElementChild.append(Guide.tutorial('robot'));
     if (state.latest[current.family]) wrap.append(el('a', {href:`#coding/${current.family}/results`},'View last results (leaves this round)'));
     const feedback = el('div', {class:'feedback',id:'codingFeedback',role:'status','aria-live':'polite','aria-atomic':'true'});
     const hint = el('button', {class:'btn small',id:'codingHint',onclick:() => {
@@ -648,7 +638,7 @@ const CodingSubject = (() => {
           const task = allTasks.find(item => item.id === id);
           return el('div', {},el('h3', {},task.prompt),task.context ? el('p', {},task.context) : null,
             el('b', {},task.type === 'choice' ? task.options[task.answer] : task.type === 'robot' ? task.hints[1] : task.type === 'sorting' ? task.order.join(', ') : `Target: ${task.target}`),el('p', {},task.explanation));
-        })),el('button', {class:'btn',onclick:() => {state.level = result.level;save();navigate(`coding/${family}/play`);}},'Play again'));
+        })),el('button', {class:'btn',onclick:() => {Activities.remember(family,result.level);navigate(`coding/${family}/play`);}},'Play again'));
     }
     api.show('mission');api.focusHeading();
   }

@@ -1073,3 +1073,54 @@ header:has(.dev-bar){flex-wrap:wrap}
 .is-scene .is-done .is-top{stroke:#168471;stroke-width:3}
 #arcade .is-tabs button{padding-inline:2px;font-size:13px;min-width:0}
 .is-tabs{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr 1fr;gap:3px}
+
+/* Subject shelves and in-place guides */
+header #btnHelp{color:#126659;background:#def4ee;font-weight:900}
+.shelf51,.guide51{--accent:#145f55;--wash:#e8f5ef;color:#203f40;line-height:1.42}
+#subject .shelf51{--accent:#554693;--wash:#f0edff}
+.shelf51 button,.guide51 button,.tabs51 select{background:white;color:var(--accent);border:1px solid #c9dad6;border-radius:14px;font:inherit;font-weight:700;padding:9px 14px;min-height:44px;cursor:pointer}
+.shelf51 button:focus-visible,.guide51 button:focus-visible{outline:3px solid #bb6400;outline-offset:2px}
+.shelf51 .go51,.guide51 .go51,.tabs51 button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+.shelf51>.bar,.hero51,.head51,.coach51,.tabs51{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.shelf51>.bar h1{flex:1}
+.hero51,.coach51,.head51{justify-content:space-between}
+.hero51{background:var(--wash);border-radius:22px;padding:18px 22px;color:var(--accent)}
+.hero51 h2,.shelf51 h2{margin:0;font-size:22px}
+.hero51 small{font-weight:750}
+.tabs51{gap:6px}
+.tabs51 button,.tabs51 select,.coach51 button{font-size:14px;padding:8px 11px}
+.tabs51 select{margin-left:auto}
+.coach51{border-radius:17px;background:#fff4d6;padding:10px 14px;color:#6f4517}
+.coach51 strong{margin-right:auto}
+.shelf51{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.shelf51>.bar:first-child{margin:0}
+.shelf51>.go51{justify-self:center}
+.cards51{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cards51 article{position:relative;display:grid;min-width:0}
+.cards51 .play51{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;padding:15px;font-size:17px;border-radius:20px;overflow-wrap:anywhere;box-shadow:0 3px 0 #173b3609}
+.play51>span:first-child{display:grid;place-items:center;font-size:27px;background:var(--wash);width:48px;height:48px;border-radius:15px}
+.play51 small{font-weight:500;color:#405a5c;font-size:14px}
+.play51 .star-rate{font-size:13px;margin-top:auto;color:#735018}
+.cards51 .heart51{position:absolute;top:6px;right:6px;font:26px sans-serif;width:44px;background:none;border:0;color:#94415d;padding:0}
+.cards51 .heart51[aria-pressed=true]{color:#c32555}
+.dots51{display:flex;gap:5px;align-items:center;min-height:18px;font-size:14px}
+.dots51 i{width:12px;height:12px;border:1.5px solid var(--accent);border-radius:50%}
+.dots51 .done{background:var(--accent)}
+.guide51{width:min(94vw,540px);border:none;padding:20px;border-radius:24px;max-height:86vh;max-height:86dvh;overflow:auto;overscroll-behavior:contain}
+.guide51::backdrop{background:#152a3c88}
+.guide51>*{margin:0 0 12px}
+.guide51 h2{font-size:23px;outline:none}
+.guide51 .head51 button:last-child{margin-left:auto}
+.guide51 .pick51{display:grid;width:100%;text-align:left;gap:3px;padding:10px 14px}
+.guide51 .pick51[aria-pressed=true]{background:var(--wash);border-color:var(--accent)}
+.pick51 span,.pick51 small{font-weight:500}
+.guide51 .links51{margin-top:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.links51 button{overflow-wrap:anywhere;background:var(--wash)}
+.guide51 button+button{margin-inline-start:4px}
+.guide51 .links51 button,.guide51 .pick51{margin-inline-start:0}
+.scene51{white-space:pre;text-align:center;background:var(--wash);font-size:32px;padding:16px;border-radius:18px}
+@media(hover:hover){.cards51 .play51:hover,.guide51 button:not(.go51):hover{border-color:var(--accent);background:var(--wash)}}
+@media(max-width:950px){.cards51{grid-template-columns:repeat(3,minmax(0,1fr))}header .iconbtn span{display:none}}
+@media(max-width:700px){.cards51{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.cards51 .play51{padding:11px;font-size:15px}.cards51 .star-rate{font-size:12px}.tabs51 select{margin-left:0}.guide51{padding:15px}.shelf51>.bar button{font-size:14px;padding:8px}.shelf51>.bar h1{order:-1;flex-basis:100%}.hero51{padding:14px}.guide51 .links51 button{font-size:14px;padding:9px}}
+@media(max-width:370px){header button.logo,header .iconbtn{min-width:38px}.cards51 .play51{hyphens:auto}}
+.bar .tutorial51{border:1px solid #a9cfc8;background:white;color:#145f55;font:inherit;font-weight:bold;border-radius:14px;padding:8px 12px;min-height:44px;cursor:pointer}

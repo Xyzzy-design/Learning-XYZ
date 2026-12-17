@@ -588,7 +588,7 @@ const Arcade = (() => {
   }
   function wander(s) {
     const {w}=s;
-    if(!w.roam || session!==s || s.mode!=='Build' || w.guide || s.drawing || s.source!=null ||
+    if(s.resting || !w.roam || session!==s || s.mode!=='Build' || w.guide || s.drawing || s.source!=null ||
         s.pan || s.zoom>1 || performance.now()-s.lastEdit<12000 || document.hidden) return;
     const {neighbors}=gridFor(w.board);
     const interesting=i=>GemShop.byTile[top(w.board[i])];
@@ -702,6 +702,7 @@ const Arcade = (() => {
       if(!steps) {s.message='Try a clear path. Use wood over water or steps up high walls.';draw(s);return;}
       if(!steps.length) {play(s,motion||'hello',i);return;}
       s.walk=setInterval(()=>{
+        if(s.resting) return;
         if(!tick(s)) return;
         w.pet=steps.shift();s.visited.add(w.pet);
         if(!steps.length) clearInterval(s.walk);
@@ -1034,7 +1035,7 @@ const Arcade = (() => {
       s.panButton,button('Center',()=>{s.panX=s.panY=0;transform(s);})),el('div',{class:'is-row'},s.info,
       button(s.flat?'3D view':'Top view',e=>{s.flat=!s.flat;s.panX=s.panY=0;e.currentTarget.textContent=s.flat?'3D view':'Top view';draw(s);}),
       button('↻ Rotate',()=>{s.angle=(s.angle+1)%4;draw(s);SND.switch(true);})),s.note);
-    root().replaceChildren(el('div',{class:'bar'},button('Ⅱ Pause',()=>pause()),el('h1',{},w.name==='My island'?'Pet Island':w.name),s.clock),
+    root().replaceChildren(el('div',{class:'bar'},button('Ⅱ Pause',()=>pause()),el('h1',{},w.name==='My island'?'Pet Island':w.name),Guide.tutorial('island'),s.clock),
       el('div',{class:'is-layout'},map,panel));
     draw(s);gestures(s);
   }
@@ -1062,5 +1063,17 @@ const Arcade = (() => {
     if(action) {GemShop.record(w,baseGems(w),'Developer test gems');AppStore.setItem(key,JSON.stringify(w));}
     return {gems:gems(w),modes:!!w.testModes,all:!!w.testAll,time:unlimited(w),left:time(allowance(Rewards.arcade)-w.used)};
   }
-  return {testing,open,advanced,decorPreview,leave,pause,badges,dashBadges};
+  function helpPause(){
+    const s=session;
+    if(!s) return;
+    if(s.runner){s.runner.freeze();return;}
+    if(!tick(s,true)) return;
+    s.resting=true;
+    return ()=>{
+      if(session!==s) return;
+      s.since=s.lastEdit=performance.now();
+      s.resting=false;
+    };
+  }
+  return {testing,open,helpPause,advanced,decorPreview,leave,pause,badges,dashBadges};
 })();

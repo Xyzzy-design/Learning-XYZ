@@ -183,7 +183,7 @@ const Coach = (() => {
   }
   function codeItem(t) {return {skill:t.family,level:t.level,code:t.id};}
   function stats(id) {
-    const r=data.skills[id], level=r?.level || (isMath(id)?S.level:CodingSubject.state.level);
+    const r=data.skills[id], level=r?.level || (typeof Activities!=='undefined'?Activities.level(id):isMath(id)?S.level:CodingSubject.state.level);
     const samples=r?.levels[level] || [], n=samples.length, wins=samples.reduce((a,b)=>a+b,0);
     const rate=n?wins/n:0;
     const mastered=qualifies(samples);
@@ -432,7 +432,7 @@ const Coach = (() => {
       el('div',{class:'coach-grid'},...skills.map(skillCard)));
     show('learningPlan');focusHeading();SND.win();confetti();
   }
-  return {names,solvedItem,testReview,complete,badges,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
+  return {names,rank,solvedItem,testReview,complete,badges,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
     stop(){session=null;},get session(){return session;},get pending(){return data.queue.length;},
     math(p,l,correct,value){observe({...mathItem(p,l),reward:p.reward},correct?'solo':'retry',value);},
     coding(task,reason,reward){observe({...codeItem(task),reward},reason);}

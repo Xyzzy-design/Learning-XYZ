@@ -369,11 +369,11 @@ const PuzzleJig = (() => {
     statusEl = api.el('p', {class: 'jig-status', role: 'status', 'aria-live': 'polite'});
     const levelButtons = LEVELS.map((l, i) => api.el('button', {class: 'btn small jig-level' + (state.level === i + 1 ? ' sel' : ''),
       'aria-pressed': String(state.level === i + 1), onclick: () => newPuzzle(i + 1)},
-      `Level ${i + 1}: ${l.name}`));
+      `Level ${i + 1} · ${Activities.grade('jig',i+1)}`));
 
     api.$('#game').replaceChildren(
       api.el('div', {class: 'bar'}, api.el('button', {class: 'btn small', onclick: () => api.navigate('math')}, '← Math'),
-        api.el('h1', {}, '🔢 Number Jig')),
+        api.el('h1', {}, '🔢 Number Jig'),Guide.tutorial('jig')),
       api.el('p', {class: 'quiet'}, 'Fill every white square with a digit from 1 to 9. Each run of two or more squares across or down makes a number. Together, those numbers must be exactly the numbers in the bank, and each bank number is used once.'),
       api.el('div', {class: 'row', role: 'group', 'aria-label': 'Choose a level'}, ...levelButtons),
       grid,

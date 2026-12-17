@@ -215,6 +215,7 @@ function goHome() { navigate('subjects'); }
 function openTables() { navigate('math/tables'); }
 function openTrophies() { navigate('math/trophies'); }
 function route() {
+  Guide.dismiss();
   document.querySelectorAll('.overlay,.toast').forEach(overlay => overlay.remove());
   let path = location.hash.slice(1) || 'subjects';
   if (path === 'sources') { history.replaceState(null, '', '#references'); path = 'references'; }
@@ -318,6 +319,8 @@ function activityName(path) {
 }
 function rememberPractice(path) {
   if (!activityName(path)) return;
+  const [subject,id]=path.split('/');
+  if (Object.hasOwn(Activities.rows,id)) Activities.put(subject,id);
   const skill = path.split('/')[2];
   if (path.startsWith('math/') || Object.hasOwn(GAMES,skill)) humorTopic='Math';
   else if (path.startsWith('coding/') || Object.hasOwn(CodingSubject.activities,skill)) humorTopic='Computers';
@@ -393,7 +396,7 @@ function openSettings(editName=false) {
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v50'));
+  dialog.append(el('small',{},'Ollie’s Learning · v51'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
@@ -435,8 +438,8 @@ function renderSubjects() {
   const root = $('#subjectPicker');
   const grid = el('div',{class:'home-grid'});
   const tiles = [
-    ['math','Math','Level '+S.level],
-    ['coding','Computer Science','Level '+CodingSubject.state.level],
+    ['math','Math','8 activities'],
+    ['coding','Computer Science','7 activities'],
     ['money','Money Management','My money journal'],
     ['arcade','Fun Arcade','2 games']
   ];
@@ -880,6 +883,7 @@ $('#hdrStars').addEventListener('click', () => { Arcade.pause(); Rewards.open();
 updateHeader();
 saveProgress();
 window.addEventListener('hashchange', route);
+$('#btnHelp').addEventListener('click',()=>Guide.open());
 $('#btnSettings').addEventListener('click',()=>openSettings());
 function refreshHomeHeader() {
   if ($('#subjectPicker.active')) updateHeader();

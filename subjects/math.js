@@ -261,22 +261,7 @@ function mathMascot(cls, size) {
   return el('div', {class: cls, style: size ? `font-size:${size}px` : ''}, '🦉');
 }
 function renderHome() {
-  const root = $('#home');
-  root.replaceChildren();
-  const hub = el('div', {class: 'math-hub activity-hub'});
-  root.append(hub);
-  hub.append(subjectBackBar('Math'), Coach.link('math'),
-    el('h2', {}, 'Choose a level'), el('div', {class: 'levels'}, ...LEVELS.map((l, i) =>
-      el('button', {class: 'level' + (S.level === i + 1 ? ' sel' : ''), 'aria-pressed':String(S.level === i + 1),
-        onclick: () => { S.level = i + 1; save(); renderHome(); $('#home .level.sel').focus(); }},
-        el('span', {}, 'Level ' + (i + 1)), el('b', {}, l.name), el('small', {}, l.desc)))));
-
-  const card = (icon, title, sub, fn, id) => el('button', {class: 'game activity-option', onclick: fn},
-    el('span', {class:'activity-symbol','aria-hidden':'true'}, icon), el('b', {}, title), el('small', {}, sub),id ? el('small',{class:'star-rate'},SmartStars.quote(id,S.level)) : null);
-  hub.append(el('h2', {id:'mathGamesTitle'}, 'Choose an activity'), el('div', {class: 'games',id:'mathGames','aria-labelledby':'mathGamesTitle'},
-    ...Object.entries(GAMES).map(([k, g]) => card(g.icon, g.title, g.sub, () => startGame(k),k)),
-    card('🧩', 'Number Jig', 'Fill the squares', () => startGame('jig')),
-    card('🔢', 'Times Table Explorer', 'Discover patterns', openTables)));
+  Activities.hub('math',$('#home'));
 }
 
 // ---------- game ----------
@@ -284,10 +269,11 @@ function startGame(key) { navigate('math/' + key); }
 
 function newRound() {
   stopTimer();
-  const key = G.key, problems = makeRound(key,S.level);
-  for (const p of problems) p.reward=SmartStars.plan(p.op,S.level);
-  G = {key, bonusBefore:Rewards.bonus, earned:0, L: S.level, mode: S.timer[key] || 'off', problems,recordKey:mathRecordKey(key,S.level),
-    started: false, over: false, streak: 0, start: 0, tid: null, lastSec: null, limit:mathRoundSeconds(problems,S.level)};
+  const level=Activities.level(G.key);
+  const key = G.key, problems = makeRound(key,level);
+  for (const p of problems) p.reward=SmartStars.plan(p.op,level);
+  G = {key, bonusBefore:Rewards.bonus, earned:0, L: level, mode: S.timer[key] || 'off', problems,recordKey:mathRecordKey(key,level),
+    started: false, over: false, streak: 0, start: 0, tid: null, lastSec: null, limit:mathRoundSeconds(problems,level)};
   if (key === 'mix') {
     G.pic = ri(0, PICS.length - 1);
     G.owner = [];
@@ -299,8 +285,8 @@ function newRound() {
 function renderGame() {
   const g = GAMES[G.key], root = $('#game');
   root.replaceChildren();
-  const lvl = el('select', {'aria-label': 'Level', onchange: e => { S.level = +e.target.value; save(); newRound(); }},
-    ...LEVELS.map((l, i) => { const o = el('option', {value: i + 1}, `${l.icon} Level ${i + 1} · ${SmartStars.quote(G.key,i+1)}`); o.selected = i + 1 === G.L; return o; }));
+  const lvl = el('select', {'aria-label': 'Level', onchange: e => { Activities.remember(G.key,+e.target.value); newRound(); }},
+    ...LEVELS.map((l, i) => { const o = el('option', {value: i + 1}, `${l.icon} Level ${i + 1} · ${Activities.grade(G.key,i+1)} · ${SmartStars.quote(G.key,i+1)}`); o.selected = i + 1 === G.L; return o; }));
   const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'Timer'},
     ...[['off', '🚫 No timer'], ['stopwatch', '⏱️ Stopwatch'], ['countdown', '⏳ Beat the Clock']].map(([m, t]) =>
       el('button', {class: m === G.mode ? 'on' : '', onclick: () => { S.timer[G.key] = m; save(); newRound(); }}, t)));
@@ -509,7 +495,7 @@ function finish(allDone) {
   const ov = modal([...kids, btns]);
   const close = fn => () => { ov.remove(); fn(); };
   btns.append(el('button', {class: 'btn', onclick: close(newRound)}, '🔄 Play again'));
-  if (perfect && G.L < 4) btns.append(el('button', {class: 'btn', onclick: close(() => { S.level = G.L + 1; save(); newRound(); })}, '⬆️ Level up!'));
+  if (perfect && G.L < 4) btns.append(el('button', {class: 'btn', onclick: close(() => { Activities.remember(G.key,G.L+1); newRound(); })}, '⬆️ Level up!'));
   btns.append(el('button', {class: 'btn', onclick: close(goHome)}, '🏠 Home'));
   btns.append(el('button', {class: 'btn small', onclick: () => ov.remove()}, '👀 Look at my answers'));
 }

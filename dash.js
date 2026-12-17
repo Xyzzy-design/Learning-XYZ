@@ -542,7 +542,7 @@ const DragonDash=(()=>{
     }});
     const hud=el('div',{class:'dash-hud'},distance,loot,speed,combo,best,power);
     const actions=el('div',{class:'dash-actions'},pause,slideBtn,jumpBtn);
-    root.replaceChildren(el('div',{class:'bar'},button('← Arcade',()=>exit()),el('h1',{},'Dragon Dash'),clock),
+    root.replaceChildren(el('div',{class:'bar'},button('← Arcade',()=>exit()),el('h1',{},'Dragon Dash'),Guide.tutorial('dash'),clock),
       hud,stage,actions,report,records,
       el('p',{class:'dash-help'},'Follow ↑ to jump and ↓ to slide. Tap or press Space to jump. Repeat in midair for a double jump. Swipe down or press ↓ to slide or land quickly.'),
       el('div',{class:'dash-tips'},'Blue 1 · Green 3 · Purple 5 · Gold 10 · Rainbow 25 💎 · Collect 5, 10, 20 or 30 in a row for +1, +2, +5 or +10. Repeat every 30!'),
@@ -679,6 +679,7 @@ const DragonDash=(()=>{
       update();frame=requestAnimationFrame(loop);
     }
     function keys(e) {
+      if(document.querySelector('dialog[open]')) return;
       if(e.target.tagName==='SELECT' || e.altKey || e.ctrlKey || e.metaKey) return;
       if(e.code==='Escape' || e.code==='KeyP') {
         if(!e.repeat) { if(state==='paused') start();else freeze(); }
