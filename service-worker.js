@@ -1,8 +1,8 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v44';
-const FILES = ['./', './index.html', './styles.css?v=44', './humor-library.js?v=36', './humor.js?v=43', './dash.js?v=42', './gems.js?v=42', './arcade.js?v=42', './developer.js?v=42', './app.js?v=44', './rewards.js?v=43', './backup.js?v=39', './subjects/math.js?v=40', './subjects/english.js?v=39',
-  './subjects/science.js?v=39', './subjects/coding.js?v=39', './subjects/puzzles.js?v=39', './pet.js?v=39', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
-  './home-math.svg', './coach.js?v=39', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'ollies-learning-shell-v45';
+const FILES = ['./', './index.html', './styles.css?v=45', './humor-library.js?v=36', './humor.js?v=45', './dash.js?v=42', './gems.js?v=42', './arcade.js?v=42', './developer.js?v=45', './app.js?v=45', './rewards.js?v=45', './backup.js?v=39', './subjects/math.js?v=45', './subjects/english.js?v=39',
+  './subjects/science.js?v=39', './subjects/coding.js?v=45', './subjects/puzzles.js?v=39', './pet.js?v=39', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
+  './home-math.svg', './smart-stars.js?v=45', './coach.js?v=45', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
 
 self.addEventListener('install', event => {

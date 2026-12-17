@@ -377,5 +377,22 @@ const Humor = (() => {
     dialog.showModal();
     if (!options?.voiceOnly) render();
   }
-  return {open,goals};
+  function encourage(message) {
+    const kind=Pet.portrait('comic-pet')?.getAttribute('src').slice(4,-4) || 'owl';
+    const line=({owl:'Hoot hoot! ',cat:'Purr-fect effort! ',dragon:'Roar! ',egg:'Big stretch! ',kitten:'Meow! '})[kind]+message;
+    const d=read();
+    if(S.sound && d.voice && window.speechSynthesis && !speechSynthesis.speaking) {
+      try {
+        const [,pitch,rate]=styles[kind] || styles.owl;
+        const u=new SpeechSynthesisUtterance(line);
+        Object.assign(u,delivery(pitch,rate,d.style,'cheer'));
+        const voices=englishVoices(speechSynthesis.getVoices(),navigator.language);
+        u.voice=voices.find(v=>voiceId(v)===d.speaker) || voices[0] || null;
+        u.lang=u.voice?.lang || 'en-US';
+        speechSynthesis.speak(u);
+      } catch { /* Keep the visual cheer on devices without speech. */ }
+    }
+    return petCheer(line) || el('p',{class:'award-news'},'🦉 '+line);
+  }
+  return {open,goals,encourage};
 })();

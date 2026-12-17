@@ -124,7 +124,7 @@ const Rewards = (() => {
   }
   function sync(purchase, now = new Date()) {
     if (!ready) return;
-    let paid = 0, opening = false;
+    let celebration = '', paid = 0, opening = false;
     try {
       const totals = practiceTotals();
       if (!totals || !Pet.readable) return;
@@ -159,7 +159,7 @@ const Rewards = (() => {
       const before = next.today;
       totals.forEach((n,i)=>{
         const delta = n - next.totals[i];
-        const activity = i === 0 && G && GAMES[G.key] ? GAMES[G.key].title : sources[i];
+        const activity = (i===0 && typeof S!=='undefined' && S.lastPractice) || (i===3 && CodingSubject.state?.lastPractice) || sources[i];
         add('Practice', stored ? activity : sources[i],delta,!stored);
         if (stored && day === next.day) next.today += delta;
       });
@@ -179,6 +179,18 @@ const Rewards = (() => {
           }
         }
       }
+      if(typeof Coach!=='undefined') {
+        const bonuses=Coach.milestones();
+        for(const badge of Coach.badges()) {
+          if(badge.count===badge.goal) bonuses.push(['achievement/'+badge.name,badge.name,10]);
+        }
+        for(const [id,label,amount] of bonuses) {
+          if(next.awards.includes(id)) continue;
+          next.awards.push(id);
+          pay(label,amount);
+          celebration ||= label;
+        }
+      }
       const owned = pet ? [...pet.inventory.outfits,...pet.inventory.decor] : [];
       const keep = next.wishes.filter(id=>!owned.includes(id));
       if (keep.length !== next.wishes.length) { next.wishes = keep; dirty = true; }
@@ -191,7 +203,7 @@ const Rewards = (() => {
     } catch (error) { blocked(error); return; }
     // A notification failure must never invalidate a successful save.
     if (paid && !opening) {
-      try { toast('🎁 Bonus! +' + paid + ' stars'); SND.badge(); }
+      try { toast('🎁 '+(celebration || 'Bonus!')+' +'+paid+' stars'); SND.badge(); }
       catch (error) { console.warn('Bonus notification unavailable',error); }
     }
   }
@@ -235,8 +247,8 @@ const Rewards = (() => {
       pages>1 ? el('div',{class:'star-filters'},
         page ? el('button',{onclick:()=>change(filter,page-1,'h3')},'← Newer') : null,
         el('span',{},(page+1)+' / '+pages),
-        page+1<pages ? el('button',{onclick:()=>change(filter,page+1,'h3')},'Older →') : null) : null,
-      ...earlier,el('small',{},'The latest 500 entries stay here. Older amounts count toward your totals.'));
+        page+1<pages ? el('button',{onclick:()=>change(filter,page+1,'h3')},'Older →') : null) : '',
+      ...earlier.filter(Boolean),el('small',{},'The latest 500 entries stay here. Older amounts count toward your totals.'));
   }
   function open() {
     updateHeader();
@@ -288,8 +300,8 @@ const Rewards = (() => {
           goal('📅 This week','Meet the daily goal on 4 days.',state.days,4,15)),
         el('small',{},'Bonuses arrive automatically. Days reset at local midnight and weeks start on Monday.'),
         unavailable.size ? el('small',{role:'status'},'Some badge rewards are waiting for updated activities. Your stars are still available.') : null,
-        el('h3',{},'Badge rewards · '+state.awards.length+' / 12'),
-        el('p',{},'Each advanced badge earns 10 bonus stars once. Your first badge in each group unlocks a free pet accessory.'),
+        el('h3',{},'Badge rewards · '+state.awards.filter(id=>/^(math|coding|jig|achievement)\//.test(id)).length+' / 18'),
+        el('p',{},'Each advanced badge earns 10 bonus stars once. Earn your first badge in Math, Coding or Number Jig to unlock that group’s free pet accessory.'),
         el('div',{class:'star-prizes'},...Pet.prizes().map(item=>el('button',{onclick:()=>go(item.group==='coding'?'coding/trophies':'math/trophies')},
           item.icon+' '+item.label,el('small',{},item.subject+' · '+(unlocked(item.group)?'Unlocked ✓':'See badges →'))))),
         wishes,log);

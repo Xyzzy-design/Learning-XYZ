@@ -286,7 +286,7 @@ function newRound() {
   stopTimer();
   const key = G.key, problems = makeRound(key,S.level);
   for (const p of problems) p.reward=SmartStars.plan(p.op,S.level);
-  G = {key, earned:0, L: S.level, mode: S.timer[key] || 'off', problems,recordKey:mathRecordKey(key,S.level),
+  G = {key, bonusBefore:Rewards.bonus, earned:0, L: S.level, mode: S.timer[key] || 'off', problems,recordKey:mathRecordKey(key,S.level),
     started: false, over: false, streak: 0, start: 0, tid: null, lastSec: null, limit:mathRoundSeconds(problems,S.level)};
   if (key === 'mix') {
     G.pic = ri(0, PICS.length - 1);
@@ -300,7 +300,7 @@ function renderGame() {
   const g = GAMES[G.key], root = $('#game');
   root.replaceChildren();
   const lvl = el('select', {'aria-label': 'Level', onchange: e => { S.level = +e.target.value; save(); newRound(); }},
-    ...LEVELS.map((l, i) => { const o = el('option', {value: i + 1}, `${l.icon} Level ${i + 1} · ${l.name}`); o.selected = i + 1 === G.L; return o; }));
+    ...LEVELS.map((l, i) => { const o = el('option', {value: i + 1}, `${l.icon} Level ${i + 1} · ${SmartStars.quote(G.key,i+1)}`); o.selected = i + 1 === G.L; return o; }));
   const seg = el('div', {class: 'seg', role: 'group', 'aria-label': 'Timer'},
     ...[['off', '🚫 No timer'], ['stopwatch', '⏱️ Stopwatch'], ['countdown', '⏳ Beat the Clock']].map(([m, t]) =>
       el('button', {class: m === G.mode ? 'on' : '', onclick: () => { S.timer[G.key] = m; save(); newRound(); }}, t)));
@@ -467,6 +467,7 @@ function finish(allDone) {
   let bestLine = null, unlocked = '';
   const before = mathChallenges();
   if (allDone) {
+    Coach.complete(G.problems.map(q=>q.reward),G.problems.filter(q=>!q.tries).length,G.key==='mix');
     S.done[G.key] = (S.done[G.key] || 0) + 1;
     if (perfect) {
       award('perfect');
@@ -496,11 +497,13 @@ function finish(allDone) {
     : allDone ? `Great job, ${nm()}! Every answer is correct.`
     : `Nice try, ${nm()}! The answers you missed are shown in gray.`;
   const kids = [el('h2', {}, title), el('div', {class: 'stars'}, `${got} / ${n} solved · ⭐ ${G.earned}`), el('p', {}, msg)];
+  const bonus=SmartStars.bonusLine(G.bonusBefore);
+  if(bonus) kids.push(bonus);
   if (!perfect && Coach.pending) kids.push(Coach.reviewLink());
   if (unlocked || G.starAward) kids.push(el('p',{class:'award-news'},[G.starAward,unlocked].filter(Boolean).join(' · ')));
   if (allDone && G.mode === 'stopwatch') kids.push(el('p', {}, `⏱️ Your time: ${fmt(secs)}`), el('p', {}, bestLine));
   if (allDone && G.mode === 'countdown') kids.push(el('p', {}, `⏳ Time left: ${fmt(G.limit - secs)}`));
-  const cheer = typeof petCheer === 'function' ? petCheer(allDone ? 'Hooray, you finished the round!' : 'Good try, let\'s keep practicing!') : null;
+  const cheer = typeof petCheer === 'function' ? SmartStars.cheer(G.problems.map(q=>q.reward),G.problems.filter(q=>q.solved && !q.tries).length) : null;
   if (cheer) kids.push(cheer);
   const btns = el('div', {class: 'row'});
   const ov = modal([...kids, btns]);

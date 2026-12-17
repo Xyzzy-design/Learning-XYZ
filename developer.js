@@ -146,6 +146,38 @@ const Developer = (() => {
     }
     group('Test stars',...[100,500,1000].map(n=>action('+'+n+' ⭐',()=>Rewards.testChange('stars',n))),
       btn('History',()=>{panel.close();Rewards.open();}));
+    const skill=select('Skill',Object.entries(Coach.names));
+    const level=select('Practice level',[1,2,3,4].map(n=>[n,'Level '+n]));
+    const blocks=select('Completed easy rounds',[0,1,2,3,4].map(n=>[n,'Round '+(n+1)]));
+    const calculation=el('p',{role:'status'});
+    function inspect() {
+      const p=SmartStars.plan(skill.value,+level.value);
+      calculation.textContent=SmartStars.inspect(p.id,p.level);
+      return p;
+    }
+    skill.onchange=level.onchange=inspect;
+    inspect();
+    group('Smart stars',skill,level,blocks,calculation,
+      action('Set mastery & repeat count',()=>{SmartStars.test(skill.value,+level.value,+blocks.value);inspect();}),
+      action('Award mastery',()=>{Coach.testMastery(skill.value,+level.value,true);inspect();}),
+      action('Perfect round',()=>{
+        const p=inspect(), n=Object.hasOwn(CodingSubject.activities,p.id)?6:10;
+        Coach.complete(Array(n).fill(p),n);
+        if(n===6) CodingSubject.earn(p,n,n);
+        else {SmartStars.credit(p,n);save();}
+        inspect();
+      }),
+      action('Five recoveries',()=>Coach.testReview()),
+      action('Mixed win',()=>Coach.complete(Object.keys(Coach.names).slice(0,6).map(id=>SmartStars.plan(id,4)),6,true)),
+      btn('Celebrate',()=>{
+        panel.close();confetti();SND.badge();
+        const celebration=el('div',{class:'toast'},Humor.encourage('Wow! You mastered a new level!'));
+        document.body.append(celebration);
+        setTimeout(()=>celebration.remove(),3000);
+      }),
+      btn('Reset sandbox',()=>{
+        if(confirm('Start a blank sandbox? This clears all test progress in this tab, including stars and mastery. Your normal progress and saved snapshot stay safe.')) AppStore.restart({});
+      }));
     const species=select('Pet species',[['owl','Owl'],['cat','Cat'],['dragon','Dragon']]);
     const stages=select('Growth stage',[[0,'1 · Baby'],[1,'2 · Little'],[2,'3 · Young'],[3,'4 · Adult'],[4,'5 · Star']]);
     species.value=Pet.state?.species||'owl';
@@ -177,7 +209,7 @@ const Developer = (() => {
     const badges=el('div',{class:'dev-badges'});
     function preview(earned) {
       const list=[...BADGES.map(b=>challenge(b.name,b.icon,b.desc,0,1)),...mathChallenges(),...CodingSubject.challenges(),
-        ...PuzzleJig.challenges(),...Humor.goals(),...Arcade.badges(),...Arcade.dashBadges()];
+        ...PuzzleJig.challenges(),...Coach.badges(),...Humor.goals(),...Arcade.badges(),...Arcade.dashBadges()];
       badges.replaceChildren(advancedPanel(earned?'Earned preview':'Locked preview',list.map(g=>({...g,count:earned?g.goal:0,detail:''}))));
     }
     group('Badge preview',btn('Earned',()=>preview(true)),btn('Locked',()=>preview(false)),btn('Clear preview',()=>badges.replaceChildren()),badges);

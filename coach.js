@@ -31,11 +31,17 @@ const Coach = (() => {
   }
   const qualifies=a=>a.length>=5 && a.filter(Boolean).length>=.9*a.length;
   function load() {
-    const data={version:1,skills:{},queue:[],day:'',finished:[]};
+    const data={version:1,skills:{},partial:{},wins:{},recoveries:[],solo:0,queue:[],day:'',finished:[]};
     try {
       const old = JSON.parse(AppStore.getItem(KEY));
       if (!old) return data;
       if (old.version!==1) throw Error('Unsupported practice records');
+      for(const [k,items] of Object.entries(old.partial||{})) {
+        if(Array.isArray(items) && /^[a-z]+-[1-4]$/.test(k)) data.partial[k]=items.filter(s=>typeof s==='string').slice(-40);
+      }
+      if(old.wins && typeof old.wins==='object' && !Array.isArray(old.wins)) data.wins=old.wins;
+      if(Array.isArray(old.recoveries)) data.recoveries=old.recoveries.filter(k=>typeof k==='string').slice(0,25);
+      if(Number.isSafeInteger(old.solo) && old.solo>0) data.solo=old.solo;
       for (const id of Object.keys(names)) {
         const record=old.skills?.[id];
         if (!levelOK(record?.level)) continue;
@@ -70,21 +76,48 @@ const Coach = (() => {
     if (data.day!==day) { data.day=day;data.finished=[]; }
     return data.finished;
   }
-  function observe(q,reason,answer) {
+  function observe(q,reason,answer,review=false) {
     const solo=reason==='solo';
+    const key=keyOf(q);
+    if(review) {
+      if(solo && data.queue.some(item=>keyOf(item)===key)) {
+        data.queue=data.queue.filter(item=>keyOf(item)!==key);
+        if(data.recoveries.length<25 && !data.recoveries.includes(key)) data.recoveries.push(key);
+        persist();
+      }
+      return;
+    }
+    // Keep solved opening questions across abandoned rounds and reloads.
+    if(q.reward) {
+      q.reward.signature=key;
+      if(data.partial[q.skill+'-'+q.level]?.includes(key)) {
+        q.reward.duplicate=true;
+        if(solo) return;
+      }
+    }
+    if(solo) data.solo++;
     const r=data.skills[q.skill] ||= {levels:{}};
     r.level=q.level; r.at=Date.now();
     const samples=r.levels[q.level] ||= [];
     samples.push(solo?1:0);
     if (samples.length>10) samples.shift();
-    if (solo && qualifies(samples)) (r.mastered ||= {})[q.level] ||= 'earned';
-    const key=keyOf(q);
+    if (solo && qualifies(samples) && !r.mastered?.[q.level]) {
+      (r.mastered ||= {})[q.level]='earned';
+      if(q.reward) q.reward.newLevel=true;
+    }
     data.queue=data.queue.filter(item=>keyOf(item)!==key);
     if (!solo) {
       const {reward,...item}=q;
       data.queue.push({...item,reason,answer});
       if(data.queue.length>60) data.queue.shift();
     }
+    persist();
+  }
+  function solvedItem(p) {
+    if(!p.signature) return;
+    const partial=data.partial[p.id+'-'+p.level] ||= [];
+    partial.push(p.signature);
+    if(partial.length>40) partial.shift();
     persist();
   }
   function mastery(id) {
@@ -97,13 +130,50 @@ const Coach = (() => {
       for(const l of earned) list.push(['mastery/'+id+'/'+l,names[id]+' · Level '+l+' mastered',15]);
       if (earned.length && mastery(id).length===4) list.push(['mastery/'+id+'/all',names[id]+' · All levels mastered',30]);
     }
+    if(data.recoveries.length>=5) list.push(['learning/review','Five different mistakes solved independently',5]);
+    for(const [key,label] of Object.entries(data.wins)) {
+      if(typeof label==='string') list.push(['learning/'+key,label,key.startsWith('recommended/')?3:5]);
+    }
     return list;
   }
-  function testMastery(id,level) {
+  function complete(plans,solo,mixed=false) {
+    for(const q of plans) delete data.partial[q.id+'-'+q.level];
+    persist();
+    const p=plans[0], accuracy=solo/plans.length;
+    if(plans.length<5 || plans.some(q=>q.duplicate)) return;
+    if(mixed) {
+      if(new Set(plans.map(q=>q.id)).size<2 || accuracy<.8 || plans.some(q=>q.level<q.target)) return;
+      const level=Math.min(...plans.map(q=>q.level));
+      data.wins['mix/'+level]='Mixed challenge · Level '+level+' and up';
+    } else {
+      const harder=p.level>p.target;
+      if(p.level<p.target || accuracy<(harder ? .8 : .9)) return;
+      const kind=harder?'challenge':'recommended';
+      data.wins[kind+'/'+p.id+'/'+p.level] ||= names[p.id]+' · L'+p.level+' · '+kind+' · '+Math.round(100*accuracy)+'% independent';
+    }
+    persist();
+  }
+  function badges() {
+    const skills=Object.keys(names);
+    return [
+      challenge('Skill star','🌟','Master all four levels of one skill.',Math.max(...skills.map(id=>mastery(id).length)),4),
+      challenge('High climber','🏔️','Master Level 4 in three skills.',skills.filter(id=>mastery(id).includes(4)).length,3),
+      challenge('Independent thinker','💡','Solve 100 questions on your first try.',data.solo,100),
+      challenge('Comeback hero','🌱','Correct 25 different mistakes on your own.',data.recoveries.length,25),
+      challenge('Mix master','🎨','Earn mixed bonuses at three levels.',Object.keys(data.wins).filter(k=>k.startsWith('mix/')).length,3),
+      challenge('Two worlds','🌍','Master a level in both Math and Computer Science.',groups.filter(ids=>ids.some(id=>mastery(id).length)).length,2)
+    ];
+  }
+  function testReview() {
+    if(!AppStore.sandbox) throw Error('Sandbox only');
+    for(let i=0;i<5;i++) if(!data.recoveries.includes('test'+i)) data.recoveries.push('test'+i);
+    persist();
+  }
+  function testMastery(id,level,earned=false) {
     if(!AppStore.sandbox || !Object.hasOwn(names,id) || !levelOK(level)) throw Error('Invalid test');
     const r=data.skills[id] ||= {levels:{}};
     r.level=level;
-    (r.mastered ||= {})[level]='prior';
+    (r.mastered ||= {})[level]=earned?'earned':'prior';
     r.levels[level]=[1,1,1,1,1];
     persist();
   }
@@ -116,7 +186,7 @@ const Coach = (() => {
     const r=data.skills[id], level=r?.level || (isMath(id)?S.level:CodingSubject.state.level);
     const samples=r?.levels[level] || [], n=samples.length, wins=samples.reduce((a,b)=>a+b,0);
     const rate=n?wins/n:0;
-    const mastered=n>=5 && rate>=.9;
+    const mastered=qualifies(samples);
     const needs=n>=5 && rate<.6;
     const target=mastered?Math.min(4,level+1):needs?Math.max(1,level-1):level;
     const pending=data.queue.filter(q=>q.skill===id).length;
@@ -170,7 +240,7 @@ const Coach = (() => {
     select.value=String(s.target);
     return el('article',{class:'coach-skill'},el('strong',{},names[id]),el('span',{},s.status+' · Level '+s.level),
       el('progress',{'aria-label':names[id]+' independent answers',max:s.n||1,value:s.wins}),
-      el('p',{},reason(s)),
+      el('p',{},reason(s)),el('small',{},'Star level · '+SmartStars.plan(id,s.level).target),
       history.length ? el('details',{},el('summary',{},'See levels'),el('ul',{},...history.map(([level,a])=>
         el('li',{},'Level '+level+' · '+a.filter(Boolean).length+' of '+a.length+' on your own')))) : null,
       el('div',{},select,el('button',{class:'coach-action',onclick:()=>navigate('learn/skill/'+id+'/'+select.value)},'Start')));
@@ -188,21 +258,25 @@ const Coach = (() => {
   }
   function dashboard() {
     const s=focus(), n=data.queue.length, done=daily();
+    const mixStars=groups.flatMap(ids=>rank(ids).slice(0,3)).reduce((sum,s)=>sum+SmartStars.preview(SmartStars.plan(s.id,SmartStars.targetFor(s.id)),1),0);
     const step=(id,label,detail,path)=>el('article',{class:'coach-step'},
       el('small',{},done.includes(id)?'✓ '+({practice:'Skill practice',mix:'Mixed practice',review:'Review'})[id]+' done today':id==='review'&&!n?'All caught up':'Today'),
       el('h2',{},label),el('p',{},detail),path?button(done.includes(id)?'Try again →':'Start →',path):null);
     const root=$('#learningPlan');
     root.replaceChildren(subjectBackBar('My learning plan'),
-      el('p',{},'Choose a short, untimed activity. Stars depend on the skill and level. Partial stars carry over.'),
+      el('p',{},'Choose a short, untimed activity. Partial stars carry over. Earn +15 for a new mastery and +30 for all four levels.'),
+      el('details',{class:'coach-notebook'},el('summary',{},'How do I earn stars?'),
+        el('p',{},'For 10 correct answers, earn 10 at your recommended star level, 15 for a challenge on your own, 5 one level below or 2 further down. Repeating mastered warm-ups earns 100%, 75%, 50%, 25%, then 10%. Short practices count too.'),
+        el('p',{},'Once per skill and level, earn +3 for 90% on your own at the recommended level or +5 for 80% on a challenge. Mixed rounds at your star levels or higher earn +5 once per level for 80% on your own.')),
       ...(warning?[el('p',{role:'alert'},warning)]:[]),
       el('div',{class:'coach-grid'},
-        step('review','Mistake review',n?(n>5?'Try 5 of '+n+' saved questions.':'Try '+n+' saved '+(n===1?'question.':'questions.'))+' Solve without help to clear each one.':'Questions with mistakes or hints will appear here.',n?'learn/review':null),
+        step('review','Mistake review',n?(n>5?'Try 5 of '+n+' saved questions.':'Try '+n+' saved '+(n===1?'question.':'questions.'))+' Solve 5 different mistakes independently for a one-time +5 ⭐.  '+data.recoveries.slice(0,5).length+'/5.':'Questions with mistakes or hints will appear here.',n?'learn/review':null),
         step('practice','Focus on '+names[s.id],'5 questions · Level '+s.target+' · '+SmartStars.quote(s.id,s.target,5)+'. '+reason(s),lessonPath(s)),
-        step('mix','Mixed challenge','6 questions alternating Math and Computer Science.','learn/mix')),
+        step('mix','Mixed challenge','6 Math and Computer Science questions · ⭐ '+mixStars+' · Solve 5 on your own for a first-time +5.','learn/mix')),
       ...(n?[notebook()]:[]),el('h2',{},'My skills'),
       el('p',{},'Your last 10 first attempts at each level guide your plan. With at least 5 answers, 90% independent earns mastery and below 60% suggests an easier level. You can always choose your own.'),
       ...groups.map((ids,i)=>el('section',{},el('h3',{},i?'Computer Science':'Math'),
-        el('div',{class:'coach-grid'},...ids.map(skillCard)))));
+        el('div',{class:'coach-grid'},...ids.map(skillCard)))),advancedPanel('Learning achievements',badges()));
     show('learningPlan');focusHeading();
   }
   function steps(p) {
@@ -261,7 +335,7 @@ const Coach = (() => {
     }
     if (path==='learn/mix') {
       const lists=groups.map(rank);
-      return [0,1,2].flatMap(i=>lists.map(list=>generate(list[i].id,list[i].target,1)[0]));
+      return [0,1,2].flatMap(i=>lists.map(list=>generate(list[i].id,SmartStars.targetFor(list[i].id),1)[0]));
     }
     const [, ,id,l]=path.split('/');
     return generate(id,Number(l),5);
@@ -271,7 +345,7 @@ const Coach = (() => {
     const items=build(path).map(q=>({...q}));
     if (!items.length) { history.replaceState(null,'','#learn'); dashboard(); return; }
     for(const q of items) q.reward=SmartStars.plan(q.skill,q.level);
-    session={path,items,index:0,done:0,solo:0,stars:0};
+    session={path,items,bonusBefore:Rewards.bonus,index:0,done:0,solo:0,stars:0};
     renderItem();
   }
   function renderItem() {
@@ -289,7 +363,7 @@ const Coach = (() => {
     function record(reason,answer) {
       if (!active() || first) return;
       first=reason;
-      observe(q,reason,answer);
+      observe(q,reason,answer,run.path.startsWith('learn/review'));
       if (reason==='solo') run.solo++;
     }
     const hint=el('button',{class:'coach-secondary',id:'coachHint',onclick:()=>{
@@ -300,7 +374,7 @@ const Coach = (() => {
     const progress=el('progress',{max:total,value:index,'aria-label':'Questions solved'});
     function solved() {
       if (!active()) return;
-      const earned=run.path.startsWith('learn/review') && first!=='solo' ? 0 :
+      const earned=run.path.startsWith('learn/review') ? 0 :
         q.code ? CodingSubject.earn(q.reward,1,Number(first==='solo')) : earnMathStar(null,q.reward,first==='solo');
       if (!q.code) save();
       updateHeader();
@@ -346,20 +420,21 @@ const Coach = (() => {
   function finishLesson(run) {
     const kind=run.path.startsWith('learn/review')?'review':run.path==='learn/mix'?'mix':'practice';
     if (!daily().includes(kind)) data.finished.push(kind);
-    persist();session=null;
+    if(kind!=='review') complete(run.items.map(q=>q.reward),run.solo,kind==='mix');
+    persist();session=null;updateHeader();
     const skills=[...new Set(run.items.map(q=>q.skill))];
     const panel=el('section',{class:'coach-result'},
-      el('h1',{},'Practice complete!'),
-      el('p',{},run.solo+' of '+run.done+' solved independently · +'+run.stars+' ⭐'),
+      el('h1',{},'Practice complete!'),SmartStars.bonusLine(run.bonusBefore),SmartStars.cheer(run.items.map(q=>q.reward),run.solo,kind==='review'),
+      el('p',{},run.solo+' of '+run.done+' solved independently'+(kind==='review'?'':' · +'+run.stars+' ⭐')),
       el('p',{},data.queue.length?data.queue.length+' saved for review.':'All caught up on review.'),
       el('div',{class:'row'},button('My learning plan','learn'),data.queue.length?reviewLink():null,button('Home','subjects','coach-secondary')));
     $('#learningPlan').replaceChildren(panel,el('h2',{},'What to try next'),
       el('div',{class:'coach-grid'},...skills.map(skillCard)));
     show('learningPlan');focusHeading();SND.win();confetti();
   }
-  return {names,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
+  return {names,solvedItem,testReview,complete,badges,mastery,milestones,testMastery,open,title,shortcut,link,reviewLink,explanation,stats,
     stop(){session=null;},get session(){return session;},get pending(){return data.queue.length;},
-    math(p,l,correct,value){observe(mathItem(p,l),correct?'solo':'retry',value);},
-    coding(task,reason){observe(codeItem(task),reason);}
+    math(p,l,correct,value){observe({...mathItem(p,l),reward:p.reward},correct?'solo':'retry',value);},
+    coding(task,reason,reward){observe({...codeItem(task),reward},reason);}
   };
 })();

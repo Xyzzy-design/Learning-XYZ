@@ -393,7 +393,7 @@ function openSettings(editName=false) {
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v44'));
+  dialog.append(el('small',{},'Ollie’s Learning · v45'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
@@ -864,7 +864,7 @@ $('#btnTro').addEventListener('click', () => {
   if (subject === 'english' || subject === 'science' || subject === 'coding') navigate(`${subject}/trophies`);
   else openTrophies();
 });
-$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; save(); updateHeader(); S.sound ? SND.ok() : SND.mute(); });
+$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; if(!S.sound) window.speechSynthesis?.cancel(); save(); updateHeader(); S.sound ? SND.ok() : SND.mute(); });
 if (typeof EnglishSubject !== 'undefined') EnglishSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,SND,confetti,updateHeader,art:activityArt,
   legacyResults:() => renderMissionResults('english'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (typeof ScienceSubject !== 'undefined') ScienceSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,toast,SND,confetti,fmt,updateHeader,art:activityArt,

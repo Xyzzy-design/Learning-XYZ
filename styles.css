@@ -689,6 +689,8 @@ header button:focus-visible,#subjectPicker :is(button,a,input):focus-visible{out
 .activity-hub .level.sel{background:var(--tone);color:white;border-color:var(--tone);transform:none}
 .activity-hub .level.sel:after{content:'✓';position:absolute;right:15px;top:12px;font-size:19px}
 .activity-hub .activity-option:after{content:'→';position:absolute;top:15px;right:16px;font-size:21px}
+.activity-hub .activity-option .star-rate{background:#fff6cd;color:#67460a;border-radius:12px;padding:4px 9px;font-weight:750;width:fit-content;max-width:100%;margin-top:4px}
+@media(max-width:700px){.activity-hub .activity-option .star-rate{grid-column:2}}
 .activity-symbol{display:grid;place-items:center;font-size:25px;width:42px;height:42px;background:#ffffffb8;border-radius:13px;margin-bottom:4px}
 .activity-hub :is(.level,.activity-option) b{font-size:18px;line-height:1.2;margin:0}
 .activity-hub :is(.level,.activity-option) small{font-size:14px;line-height:1.4;opacity:1;color:inherit}

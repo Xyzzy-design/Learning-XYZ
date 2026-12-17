@@ -402,7 +402,7 @@ const CodingSubject = (() => {
   }
   function start(family) {
     const tasks = shuffle(bank.filter(task => task.family === family && task.level === state.level)).map(randomize);
-    round = {family,reward:SmartStars.plan(family,state.level),level:state.level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
+    round = {family,bonusBefore:Rewards.bonus,earned:0,plans:tasks.map(()=>SmartStars.plan(family,state.level)),level:state.level,tasks,index:0,records:[],attempts:0,hints:0,solved:false,finalized:false,program:[],step:0};
     loadTask();api.show('mission');api.focusHeading();
   }
   function loadTask() {
@@ -424,7 +424,7 @@ const CodingSubject = (() => {
     if (current.recorded) return;
     current.recorded = true;
     if (current.lesson) current.lesson.record(reason);
-    else Coach.coding(current.tasks[current.index],reason);
+    else Coach.coding(current.tasks[current.index],reason,current.plans[current.index]);
   }
   function miss(current) {
     current.attempts++;
@@ -438,7 +438,10 @@ const CodingSubject = (() => {
       current.lesson.solved();
       return;
     }
-    current.records.push({id:current.tasks[current.index].id,independent:current.attempts === 0 && current.hints === 0});
+    const independent=current.attempts===0 && current.hints===0;
+    current.records.push({id:current.tasks[current.index].id,independent});
+    current.earned+=earn(current.plans[current.index],1,Number(independent));
+    api.updateHeader();
     const halfway = current.tasks.length === 6 && current.records.length === 3
       ? 'Halfway there—three of six challenges complete! '
       : '';
@@ -470,10 +473,11 @@ const CodingSubject = (() => {
     const result = {family:current.family,level:current.level,total,independent,supported:total - independent,date:Date.now(),taskIds:current.tasks.map(task => task.id)};
     const before = challenges();
     if (total === 6 && independent === total) state.independentRounds[key] = (state.independentRounds[key] || 0) + 1;
-    result.earned=SmartStars.credit(current.reward,total,independent);
+    Coach.complete(current.plans,independent);
+    result.earned=current.earned;
     state.done[key] = (state.done[key] || 0) + 1;state.results[key] = result;state.latest[current.family] = key;
     unlocked = newAwards(before,challenges());
-    save();api.updateHeader();independent === total ? api.SND.perfect() : api.SND.win();api.confetti();celebrateFinish = true;api.navigate(`coding/${current.family}/results`);
+    save();api.updateHeader();independent === total ? api.SND.perfect() : api.SND.win();api.confetti();celebrateFinish = {plans:current.plans,independent,bonusBefore:current.bonusBefore};api.navigate(`coding/${current.family}/results`);
   }
   function renderRound() {
     const {el,$} = api, current = round, task = current.tasks[current.index], root = $('#mission');
@@ -625,9 +629,10 @@ const CodingSubject = (() => {
   let celebrateFinish = false;
   function finishCheer() {
     if (!celebrateFinish) return [];
-    celebrateFinish = false;
-    const node = typeof petCheer === 'function' ? petCheer('Hooray, you finished the round!') : null;
-    return [node,unlocked ? api.el('p',{class:'award-news'},unlocked) : null].filter(Boolean);
+    const node = typeof petCheer === 'function' ? SmartStars.cheer(celebrateFinish.plans,celebrateFinish.independent) : null;
+    const bonus=SmartStars.bonusLine(celebrateFinish.bonusBefore);
+    celebrateFinish=false;
+    return [node,bonus,unlocked ? api.el('p',{class:'award-news'},unlocked) : null].filter(Boolean);
   }
   function results(family) {
     const {el,$,navigate} = api, root = $('#mission'), result = state.results[state.latest[family]];
@@ -656,7 +661,7 @@ const CodingSubject = (() => {
         return el('tr', {},el('th', {scope:'row'},`${activity.title} / ${index + 1}`),el('td', {},state.done[key] || 0),el('td', {},result ? `${result.independent}/${result.total}` : 'Not played'));
       }))));
     root.replaceChildren(el('div', {class:'coding-page'},heading('Computer Science records'),el('h2', {},`${state.stars} Computer Science stars earned`),
-      el('p', {},'Stars come from completed rounds and short lessons. Independent answers earn the challenge boost.'),
+      el('p', {},'Stars come from solved questions in rounds and short lessons. Independent answers earn the challenge boost.'),
       advancedPanel('Advanced coding badges',challenges()),
       el('p',{},'Independent means no hints or retries. Earlier saves count the latest qualifying result for each activity and level.'),
       el('div', {class:'english-records',tabindex:'0',role:'region','aria-label':'Computer Science records; scroll to see all columns'},table)));
