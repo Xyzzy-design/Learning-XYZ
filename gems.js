@@ -41,6 +41,8 @@ const GemShop=(()=>{
       !Array.isArray(b.rows) || b.rows.length>150 ||
       !b.rows.every(row=>Array.isArray(row)&&natural(row[0])&&typeof row[1]==='string'&&Number.isSafeInteger(row[2])) ||
       b.rows.reduce((n,row)=>n+row[2],b.carry)!==b.balance) throw Error('Unbalanced gem history');
+    if(b.wishes!==undefined && (!Array.isArray(b.wishes)||b.wishes.some(id=>!item(id))||new Set(b.wishes).size!==b.wishes.length)) throw Error('Invalid wish list');
+    b.wishes=(b.wishes||[]).filter(id=>!b.owned[id]);
     return b;
   }
   function record(w,base,label,runId) {
@@ -57,10 +59,17 @@ const GemShop=(()=>{
     const product=item(id),b=w.shop;
     if(!product) throw Error('Unknown item');
     const {price,slot}=product;
+    if(action==='save'||action==='forget') {
+      if(b.owned[id]) throw Error('Already collected.');
+      b.wishes=b.wishes.filter(i=>i!==id);
+      if(action==='save') b.wishes.unshift(id);
+      return;
+    }
     if(slot==='island' && action!=='buy') throw Error('Use Build to place decorations.');
     if(action==='buy') {
       if(b.owned[id] || b.balance<price) throw Error('Check your latest gem balance.');
       b.owned[id]=price;
+      b.wishes=b.wishes.filter(i=>i!==id);
       if(slot==='island') return;
     } else if(!b.owned[id]) throw Error('Unlock this item first.');
     if(action==='remove') delete b.gear[slot];
@@ -75,6 +84,7 @@ const GemShop=(()=>{
     root.replaceChildren(el('div',{class:'bar'},btn('← Arcade',()=>navigate('arcade')),el('h1',{},'Gem Shop'),total),
       tabs,note,body);
     function filter() {
+      if(tab==='Wish list') return w.shop.wishes.map(item);
       if(tab==='Inventory') return catalog.filter(i=>w.shop.owned[i.id]);
       if(tab==='Island') return decor;
       return catalog.filter(i=>tab==='Trails'?i.slot==='trail':['jump','land'].includes(i.slot));
@@ -87,6 +97,10 @@ const GemShop=(()=>{
       try {
         w=await commit(product,action);
         if(!body.isConnected) return;
+        if(action==='save'||action==='forget') {
+          note.textContent=name+(action==='save'?' saved to your wish list.':' removed from your wish list.');
+          SND.switch(action==='save');render();return;
+        }
         if(action==='buy') SND.buy(); else SND.equip();
         note.textContent=name+(product.slot==='island'?' unlocked! Find it in Build.':action==='remove'?' removed.':' equipped!');
         render();
@@ -96,7 +110,7 @@ const GemShop=(()=>{
     function render() {
       const b=w.shop;
       total.textContent=b.balance.toLocaleString()+' 💎';
-      tabs.replaceChildren(...['Trails','Effects','Island','Inventory','History'].map(name=>{
+      tabs.replaceChildren(...['Trails','Effects','Island','Wish list','Inventory','History'].map(name=>{
         const t=btn(name,()=>{tab=name;note.textContent='';render();});
         t.setAttribute('aria-pressed',String(name===tab));return t;
       }));
@@ -111,7 +125,7 @@ const GemShop=(()=>{
       }
       const products=filter();
       if(!products.length) {
-        body.replaceChildren(el('p',{},'Your collection is empty. Choose a trail or effect to try it on.'));return;
+        body.replaceChildren(el('p',{},tab==='Wish list'?'Tap ♡ on any item to save it here.':'Your collection is empty. Choose a trail or effect to try it on.'));return;
       }
       if(!products.includes(selected)) selected=products[0];
       const {id,slot,price,name,icon}=selected;
@@ -132,6 +146,12 @@ const GemShop=(()=>{
           DragonDash.tryOn({...b.gear,[slot]:id},slot),
           el('small',{},slots[slot]+' · Dragon Dash'+(Rewards.arcade.dash?'':' · Game unlock sold separately')),control,
           el('small',{},'Equip one trail, one jump and one landing together.'));
+      }
+      if(!owned) {
+        const saved=b.wishes.includes(id);
+        preview.append(btn(saved?'♥ Remove from wish list':'♡ Add to wish list',()=>apply(item(id),saved?'forget':'save')),
+          el('progress',{max:price,value:Math.min(price,b.balance),'aria-label':'Saving for '+name}),
+          el('small',{},b.balance>=price?'You have enough gems!':b.balance+' / '+price+' gems saved'));
       }
       list.replaceChildren(...products.map(product=>{
         const equipped=b.gear[product.slot]===product.id;

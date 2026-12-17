@@ -64,3 +64,12 @@ test('Decoration unlocks stay separate from Dash equipment and never bill twice'
   assert.throws(()=>shop.change(poor,'A','buy'));
   assert.equal(poor.shop.balance,4);
 });
+test('Wishes survive reload, never spend gems and are removed on purchase',()=>{
+  let w={};
+  shop.prepare(w,100);shop.change(w,'spark','save');
+  w=reload(w);shop.prepare(w,100);
+  assert.deepEqual(w.shop.wishes,['spark']);assert.equal(w.shop.balance,100);
+  shop.change(w,'spark','forget');assert.equal(w.shop.wishes.length,0);
+  shop.change(w,'spark','save');shop.change(w,'spark','buy');shop.record(w,100,'Sparkle');
+  assert.equal(w.shop.wishes.length,0);assert.equal(w.shop.balance,50);
+});

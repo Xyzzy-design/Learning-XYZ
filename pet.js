@@ -368,5 +368,5 @@ const Pet = (() => {
     AppStore.setItem(KEY,JSON.stringify(next));
     refresh();
   }
-  return {testPet,init, refresh, handleRoute, cheer, portrait, get homeSummary(){return homeSummary();}, refreshWishes, shopItem, prizes, get readable(){return !problem;}, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
+  return {catalog:()=>({outfits,decor}),testPet,init, refresh, handleRoute, cheer, portrait, get homeSummary(){return homeSummary();}, refreshWishes, shopItem, prizes, get readable(){return !problem;}, get availableStars() { return balance(); }, get state() { return current ? JSON.parse(JSON.stringify(current)) : null; }};
 })();

@@ -15,6 +15,7 @@ function setup(seed) {
     SND:{win(){},place(){},switch(){}},fmt:String,confirm:()=>true,performance:{now:()=>0}
   });
   vm.runInContext(fs.readFileSync('gems.js','utf8'),ctx);
+  vm.runInContext(fs.readFileSync('island-projects.js','utf8'),ctx);
   const code=fs.readFileSync('arcade.js','utf8')
     .replace(/const clockDay=.*?;\n/,'const clockDay=()=>"'+day+'";\n')
     .replace('  return {testing,open',`
@@ -23,7 +24,7 @@ function setup(seed) {
         return session={w,snapshot:AppStore.getItem(key),limit:600000,since:0,clock:{},
           visited:new Set([w.pet]),focus:w.pet,mode:'Build',tool:'w',undo:[],redo:[]};
       }
-      return {gridFor,route,visit,matches,load,missions,build,replay,expand,attach,testing,open`);
+      return {saveWorld,materials,gridFor,route,visit,matches,load,missions,build,replay,expand,attach,testing,open`);
   const api=vm.runInContext(code+';Arcade',ctx);
   const open=()=>api.attach(api.load(day));
   return {api,store,open,ctx};
@@ -141,4 +142,95 @@ test('Unowned and malformed decoration tiles never overwrite saved islands',()=>
     const w=legacy();w.board[0]=value;
     const {open,store}=setup(w);assert.throws(open);assert.equal(store.get(key),JSON.stringify(w));
   }
+});
+
+test('Every plan uses unlocked blocks, survives reload, and pays once even with undo and redo',()=>{
+  for(let id=0;id<10;id++) {
+    const seed=legacy();seed.pet=63;
+    const {api,ctx,open}=setup(seed),p=vm.runInContext('IslandProjects',ctx);
+    let s=open();
+    s.w.guide=p.suggest(s.w,id);
+    assert.ok(s.w.guide);
+    for(let turn=0;s.w.guide && turn<9;turn++) {
+      const cells=p.targets(s.w.board,id,s.w.guide.start);
+      for(const c of cells) for(const k of c.want) assert.ok(api.materials[k][4]<=p.plans[id].rank);
+      api.build(s,cells.map(c=>c.i));
+      if(s.w.guide) s=open();
+    }
+    assert.equal(s.w.guide,null);
+    assert.ok(s.w.wins.includes(18+id));
+    const balance=s.w.shop.balance;
+    api.replay(s,false);
+    s.w.guide=p.suggest(s.w,id);
+    api.replay(s,true);
+    assert.equal(s.w.guide,null);
+    assert.equal(open().w.shop.balance,balance);
+  }
+});
+test('Slots share unlocks and charges while preserving independent layouts and protecting the active island',()=>{
+  const {api,ctx,open}=setup(legacy()),p=vm.runInContext('IslandProjects',ctx);
+  const s=open(),w=s.w;
+  assert.throws(()=>p.manage(openFresh(),'create',0,'Locked',0));
+  function openFresh(){return {...w,wins:[],others:[]};}
+  api.expand(s);
+  const balance=w.shop.balance;
+  p.manage(w,'copy',0,'Copy',balance);
+  w.board[0]='w';assert.equal(w.others[0].board[0],'');
+  assert.throws(()=>p.manage(w,'create',0,'Cove',99));
+  p.manage(w,'create',0,'Cove',balance);
+  p.manage(w,'visit',2);
+  api.saveWorld(s);api.expand(s);
+  assert.equal(w.shop.balance,balance-100);
+  assert.equal(w.board.length,100);
+  assert.equal(w.others[1].board[0],'w');
+  assert.throws(()=>p.manage(w,'delete',0));
+  p.manage(w,'delete',1);
+  p.manage(w,'create',0,'New',0);
+  api.saveWorld(s);
+  assert.equal(open().w.shop.balance,balance-100);
+  assert.equal(open().w.name,'Cove');
+  assert.equal(open().w.others.length,2);
+  assert.throws(()=>api.saveWorld({...s,snapshot:null}));
+});
+test('Treasure discoveries pay once across copies, expansion and reload',()=>{
+  const {api,ctx,open}=setup(legacy()),p=vm.runInContext('IslandProjects',ctx);
+  const s=open(),w=s.w;
+  for(let i=0;i<64;i++){w.pet=i;p.discover(w);}
+  api.saveWorld(s);
+  assert.equal(open().w.shop.balance,408);
+  p.manage(w,'copy',0,'Copy',408);p.manage(w,'visit',1);
+  api.expand(s);p.discover(w);
+  assert.equal(open().w.explored.length,48);
+  assert.equal(p.treasures(w).length,8);
+});
+test('Ten new educational goals check exact patterns and distinct visits',()=>{
+  const {api,ctx}=setup(legacy()),p=vm.runInContext('IslandProjects',ctx);
+  const patterns=[p.plans[2].tiles,['ssss','sggs','sggs','ssss'],['wsgwsg'],
+    [['s','ss','sss','ssss']],[['bbbb','a','bbbb']],['agag','gaga'],['vdrlrdv'],
+    [['dr','g','dr','g','dr']],[],p.plans[7].tiles];
+  patterns.forEach((rows,id)=>{
+    const board=Array(64).fill(''),visited=new Set();
+    rows.forEach((row,y)=>[...row].forEach((tile,x)=>{
+      board[8*y+x]=tile;
+      if(tile==='g') visited.add(8*y+x);
+    }));
+    if(id===8) for(let i=0;i<20;i++) visited.add(i);
+    const check=api.missions[id+8][2];
+    assert.equal(check(board,visited),true,api.missions[id+8][0]);
+    if(id>=8) visited.delete(0);
+    else board[0]='';
+    assert.equal(check(board,visited),false,api.missions[id+8][0]);
+  });
+});
+test('Centered coordinates survive expansion and a second layout can use paid land for free',()=>{
+  const {api,ctx,open}=setup(legacy()),p=vm.runInContext('IslandProjects',ctx);
+  const s=open(),w=s.w;
+  p.manage(w,'copy',0,'Garden',400);
+  p.discover(w);
+  for(let i=0;i<4;i++) {api.expand(s);p.discover(w);}
+  assert.equal(w.shop.balance,100);assert.equal(w.explored.length,1);
+  p.manage(w,'visit',1);
+  for(let i=0;i<4;i++) api.expand(s);
+  assert.equal(open().w.board.length,256);
+  assert.equal(open().w.shop.balance,100);
 });

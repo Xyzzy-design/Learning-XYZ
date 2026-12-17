@@ -1045,3 +1045,31 @@ header:has(.dev-bar){flex-wrap:wrap}
  @keyframes pet-settle{25%,78%{transform:translate(var(--to-x,0px),calc(var(--to-y,0px) - 10px)) scale(.64,.46) rotate(-12deg)}}
  @keyframes pet-toss{50%{transform:translate(45px,-30px)}}
 }
+
+/* Island library, collections and building guides */
+.is-shelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:16px 0;align-items:start}
+.is-book-card,.is-project,.is-naming form{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.is-book-card,.is-naming{padding:16px;border:1px solid var(--edge);background:white;border-radius:20px;color:inherit}
+.is-book-card h2{margin:0;font-size:20px}
+.is-stamps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.is-stamps>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:8px 3px;border-radius:14px;background:#effaf3;font-size:13px}
+.is-stamps span{font-size:28px}
+.is-stamps .missing{background:#f4f3f7;color:#615970}
+.is-stamps .missing span{filter:grayscale(1);opacity:.55}
+.is-naming{width:min(90vw,380px)}
+.is-naming::backdrop{background:#21194088}
+.is-naming input,.is-tools select{box-sizing:border-box;width:100%;min-height:44px;padding:8px;border-radius:12px;background:white;border:2px solid #decde3;font:inherit;color:inherit}
+.is-naming small{color:#992d45}
+.is-project progress,.gem-preview progress{accent-color:#198473;width:100%}
+.is-roam{display:flex;align-items:center;gap:8px}
+.is-roam input{width:22px;height:22px}
+.is-goals summary{cursor:pointer;font-weight:bold;padding:10px 0}
+#arcade .bar h1{overflow-wrap:anywhere}
+.is-map .is-plan .is-guide{box-shadow:inset 0 0 0 3px #22609a,inset 0 0 0 50px #bbebffad}
+.is-map .is-plan .is-done{box-shadow:inset 0 0 0 3px #168471}
+.is-map .is-plan .is-next{background:#ffdc54!important;outline:3px solid #9f5500;outline-offset:-3px}
+.is-scene .is-guide .is-top{fill:#bdeaff;stroke:#22609a;stroke-width:3}
+.is-scene .is-next .is-top,.is-scene .is-next>:last-child{fill:#ffdc54;stroke:#9f5500;stroke-width:4}
+.is-scene .is-done .is-top{stroke:#168471;stroke-width:3}
+#arcade .is-tabs button{padding-inline:2px;font-size:13px;min-width:0}
+.is-tabs{display:grid;grid-template-columns:1fr 1fr 1.25fr 1fr 1fr;gap:3px}

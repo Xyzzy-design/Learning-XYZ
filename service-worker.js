@@ -1,7 +1,7 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v48';
-const FILES = ['./', './index.html', './styles.css?v=48', './humor-library.js?v=36', './humor.js?v=45', './dash.js?v=48', './gems.js?v=48', './arcade.js?v=48', './developer.js?v=45', './app.js?v=48', './rewards.js?v=45', './backup.js?v=39', './subjects/math.js?v=45', './subjects/english.js?v=39',
-  './subjects/science.js?v=39', './subjects/coding.js?v=45', './subjects/puzzles.js?v=39', './pet.js?v=39', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
+const CACHE_NAME = 'ollies-learning-shell-v50';
+const FILES = ['./', './index.html', './styles.css?v=50', './humor-library.js?v=36', './humor.js?v=45', './dash.js?v=48', './gems.js?v=50', './island-projects.js?v=50', './arcade.js?v=50', './developer.js?v=45', './app.js?v=50', './rewards.js?v=45', './backup.js?v=39', './subjects/math.js?v=50', './subjects/english.js?v=39',
+  './subjects/science.js?v=39', './subjects/coding.js?v=45', './subjects/puzzles.js?v=39', './pet.js?v=50', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
   './home-math.svg', './smart-stars.js?v=45', './coach.js?v=45', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
 

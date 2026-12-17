@@ -6,7 +6,7 @@ const Arcade = (() => {
   const expansions=[{rank:3,cost:0},{rank:5,cost:0},{rank:5,cost:100},{rank:5,cost:200}];
   const widthOf=board=>Math.sqrt(board.length);
   const tier=w=>sizes.indexOf(widthOf(w.board));
-  const landCost=w=>expansions.slice(0,tier(w)).reduce((total,e)=>total+e.cost,0);
+  const landCost=w=>expansions.slice(0,sizes.indexOf(w.land)).reduce((total,e)=>total+e.cost,0);
   const materials={
     w:['Wood','#edba76','#c38147','#a86337',1],
     s:['Stone','#b8cbd3','#809fae','#617c93',1],
@@ -42,13 +42,13 @@ const Arcade = (() => {
   }
   const top=s=>s.slice(-1);
   const level=w=>AppStore.sandbox && w.testAll ? 5 : Math.min(5,1+Math.floor(w.wins.length/2));
-  const baseGems=w=>w.wins.length-landCost(w)+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
+  const baseGems=w=>w.wins.length+IslandProjects.treasures(w).length-landCost(w)-(w.third?IslandProjects.slotCost:0)+(w.dash?.gems||0)+(AppStore.sandbox?w.testGems||0:0)-w.skies.reduce((n,i)=>n+skins[i][1],0);
   const gems=w=>GemShop.balance(w,baseGems(w));
   const allowance=a=>(10+a.extra*5)*60000;
   const matches=(c,width,height,fn)=>{
     const {indexes,x,y,side}=gridFor(c);
     return indexes.some(i=>x(i)+width<=side && y(i)+height<=side &&
-      Array.from({length:width*height},(_,j)=>fn(c[i+j%width+side*Math.floor(j/width)],j)).every(Boolean));
+      Array.from({length:width*height},(_,j)=>i+j%width+side*Math.floor(j/width)).every((at,j)=>fn(c[at],j,at)));
   };
   const missions=[
     ['Boardwalk','Make a straight row of 4 wood tops.',c=>[1,4].some(n=>matches(c,n,4/n,s=>top(s)==='w'))],
@@ -60,6 +60,45 @@ const Arcade = (() => {
     ['Mirror garden','Make a row of 5 tops in this order — tree, flowers, lantern, flowers, tree.',c=>[1,5].some(n=>matches(c,n,5/n,(s,j)=>top(s)==='tflft'[j]))],
     ['Park walk','In Explore, walk to 8 different squares in one visit.',(_,visited)=>visited.size>=8]
   ];
+  // Keep the original eight IDs and their Master Builder trophy intact.
+  const strip=(c,tiles)=>matches(c,tiles.length,1,(s,j)=>s===tiles[j]);
+  missions.push(
+    ['Area expert','Fill a rectangle 6 across and 4 down with water.',c=>matches(c,6,4,s=>s==='p')],
+    ['Courtyard','Surround a 2 × 2 grass lawn with a one-block stone fence (12 stones).',c=>matches(c,4,4,(s,j)=>s===([5,6,9,10].includes(j)?'g':'s'))],
+    ['Repeating pattern','Repeat wood, stone, grass twice from left to right.',c=>strip(c,'wsgwsg')],
+    ['Staircase','Stack stone 1, 2, 3 and 4 high from left to right.',c=>strip(c,['s','ss','sss','ssss'])],
+    ['Twin towers','Build two four-brick towers separated by one sand tile.',c=>strip(c,['bbbb','a','bbbb'])],
+    ['Fractions','Color a 4 × 2 rectangle with four sand and four grass squares in checkerboard order, sand first.',c=>matches(c,4,2,(s,j)=>s===((j%2)^(j>=4)?'g':'a'))],
+    ['Reflection','Mirror glass, door and roof around a lantern in one row.',c=>strip(c,'vdrlrdv')],
+    ['Tiny village','Place three roofed doors with grass in between.',c=>strip(c,['dr','g','dr','g','dr'])],
+    ['Trail finder','Walk on 20 different squares in one visit.',(_,visited)=>visited.size>=20],
+    ['Maze runner','Complete the maze plan and walk through its ten grass squares in one visit.',(board,visited)=>{
+      const maze=IslandProjects.plans[7];
+      return matches(board,maze.width,maze.height,(s,j,i)=>s===maze.tiles[Math.floor(j/maze.width)][j%maze.width] && (s!=='g'||visited.has(i)));
+    }]
+  );
+  const planStart=missions.length;
+  for(const p of IslandProjects.plans) missions.push([p.name,p.hint,(board,visited,w)=>{
+    if(w.guide?.id!==p.id) return false;
+    return IslandProjects.targets(board,p.id,w.guide.start).every(c=>c.now===c.want);
+  }]);
+  function finishGuide(s) {
+    const {w}=s;
+    if(!w.guide || !missions[planStart+w.guide.id][2](w.board,s.visited,w)) return false;
+    w.guide=null;
+    s.message=(s.message?s.message+' · ':'')+'Blueprint complete!';
+    return true;
+  }
+  function validLayout(place,w) {
+    return Number.isInteger(place.pet) && Array.isArray(place.board) && tier(place)>=0 &&
+      place.pet>=0 && place.pet<place.board.length && place.board.every(s=>typeof s==='string' && s.length<=8 && (
+        [...s].every(k=>Object.hasOwn(materials,k)) ||
+        ((s.length===1 || s==='pI') && GemShop.byTile[top(s)] && w.shop?.owned?.[top(s)])));
+  }
+  function nextExpansion(w) {
+    const offer=expansions[tier(w)];
+    return offer && w.land>widthOf(w.board)?{rank:1,cost:0}:offer;
+  }
   const unlimited=w=>!!(AppStore.sandbox && w.testTime);
   function fresh(day) {
     return {version:1,day,used:0,board:Array(64).fill(''),wins:[],pet:27,skies:[0],sky:0};
@@ -69,14 +108,11 @@ const Arcade = (() => {
     const w=raw===null?fresh(day):JSON.parse(raw);
     const subset=(a,n)=>Array.isArray(a) && new Set(a).size===a.length && a.every(i=>Number.isInteger(i)&&i>=0&&i<n);
     if(w?.version!==1 || typeof w.day!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.day) ||
-       !Number.isInteger(w.used) || w.used<0 || w.used>1200000 || !Number.isInteger(w.pet) ||
-       !Array.isArray(w.board) || tier(w)<0 || w.pet<0 || w.pet>=w.board.length ||
-       !w.board.every(s=>typeof s==='string'&&s.length<=8&&(
-         [...s].every(k=>Object.hasOwn(materials,k)) ||
-         ((s.length===1 || s==='pI') && GemShop.byTile[top(s)] && w.shop?.owned?.[top(s)]))) ||
+       !Number.isInteger(w.used) || w.used<0 || w.used>1200000 || !validLayout(w,w) ||
        !subset(w.wins,missions.length) || !subset(w.skies,skins.length) ||
        !w.skies.includes(0) || !w.skies.includes(w.sky)) throw Error('Invalid island');
     if(w.dash!==undefined && !['gems','meters','best'].every(k=>Number.isSafeInteger(w.dash?.[k]) && w.dash[k]>=0)) throw Error('Invalid running record');
+    IslandProjects.prepare(w,place=>validLayout(place,w));
     GemShop.prepare(w,baseGems(w));
     if(day>w.day) { w.day=day;w.used=0; }
     return w;
@@ -88,7 +124,7 @@ const Arcade = (() => {
       challenge('First Adventure','🎮','Unlock Pet Island',Number(Rewards.arcade.owned),1),
       challenge('Tower Builder','🏰',missions[1][1],Number(won.includes(1)),1),
       challenge('Island Explorer','🐾',missions[7][1],Number(won.includes(7)),1),
-      challenge('Master Builder','🏝️','Finish every island challenge',won.length,missions.length)
+      challenge('Master Builder','🏝️','Finish the original eight island goals.',won.filter(i=>i<8).length,8)
     ];
   }
   // Breadth-first walk. A pond needs a bridge and high ledges need steps.
@@ -202,6 +238,103 @@ const Arcade = (() => {
     try { stats=load(Rewards.arcade.day).dash; } catch { /* Keep other badges available. */ }
     return DragonDash.badges(stats);
   }
+  function libraryHeader(title,w) {
+    return el('div',{class:'bar'},button('← Arcade',()=>navigate('arcade')),el('h1',{},title),el('strong',{},gems(w)+' 💎'));
+  }
+  function islands(w) {
+    const places=[w,...w.others],snapshot=AppStore.getItem(key);
+    const paid=places.length===2 && !w.third;
+    const full=places.length>=IslandProjects.slots(w) && !paid;
+    const status=el('p',{role:'status',class:'is-status'});
+    async function commit(action,index,name) {
+      try {
+        if(!navigator.locks?.request) throw Error('Web Locks are needed to edit islands safely.');
+        await released;
+        await navigator.locks.request(lock,{ifAvailable:true},held=>{
+          if(!held || snapshot!==AppStore.getItem(key)) throw Error('Islands changed. Reopen My islands and try again.');
+          if(location.hash!=='#arcade/islands') return;
+          const next=load(Rewards.arcade.day);
+          IslandProjects.manage(next,action,index,name,gems(next));
+          saveWorld({w:next,snapshot,label:'Third island slot'});
+          if(action==='visit') navigate('arcade/island');
+          else { SND.equip();islands(next); }
+        });
+      } catch(e) {status.textContent=e.message;}
+    }
+    function ask(action,index=0) {
+      const place=places[index],remove=action==='delete';
+      const verb={rename:'Rename',create:'Create',copy:'Duplicate',delete:'Delete'}[action];
+      const purchase=paid && ['create','copy'].includes(action);
+      const field=el('input',{maxlength:24,required:'required',autocomplete:'off','aria-label':'Island name'});
+      if(action==='rename') field.value=place.name;
+      if(action==='copy') field.value=(place.name.slice(0,17)+' copy');
+      const dialog=el('dialog',{class:'is-naming','aria-label':verb+' island'});
+      const warning=el('small',{role:'alert'});
+      dialog.append(el('form',{onsubmit:e=>{
+        e.preventDefault();
+        const name=field.value.trim();
+        if(remove && name!==place.name) {warning.textContent='Enter the exact island name.';return;}
+        if(!remove && (!name || places.some(p=>p.name===name && !(action==='rename'&&place===p)))) {
+          warning.textContent='Please pick a different name.';return;
+        }
+        dialog.close();commit(action,index,name);
+      }},el('h2',{},verb+' island'),
+        el('label',{},remove?'This permanently deletes the layout. Type “'+place.name+'” to confirm.':'Island name',field),
+        purchase?el('p',{},'Unlock a permanent third slot for '+IslandProjects.slotCost+' 💎. Deleting an island keeps the slot.'):null,
+        warning,el('div',{class:'is-row'},button('Cancel',()=>dialog.close()),el('button',{type:'submit',class:'is-primary'},verb+(purchase?' · '+IslandProjects.slotCost+' 💎':'')))));
+      dialog.onclose=()=>dialog.remove();root().append(dialog);dialog.showModal();field.select();
+    }
+    const add=button('＋ New island'+(paid?' · '+IslandProjects.slotCost+' 💎':''),()=>ask('create'),'is-primary');
+    add.disabled=full || (paid && gems(w)<IslandProjects.slotCost);
+    root().replaceChildren(libraryHeader('My islands',w),status,
+      el('div',{class:'dash-summary'},el('strong',{},places.length+' / 3 islands'),add,
+        el('small',{},full && places.length===1?'Finish 4 goals to unlock a second island.':
+          'Each island has its own buildings, pet location and sky. Purchases, land unlocks, goals and arcade time are shared.')),
+      el('div',{class:'is-shelf'},...places.map((p,i)=>{
+        const copy=button('Duplicate',()=>ask('copy',i));copy.disabled=add.disabled;
+        return el('article',{class:'is-book-card'},scene(p,0),el('h2',{},p.name),
+          el('small',{},(i?'':'Current island · ')+widthOf(p.board)+' × '+widthOf(p.board)+' · '+skins[p.sky][0]),
+          button('Visit →',()=>i?commit('visit',i):navigate('arcade/island'),'is-primary'),
+          el('div',{class:'is-row'},button('Rename',()=>ask('rename',i)),copy,i?button('Delete',()=>ask('delete',i)):null));
+      })));
+    focusHeading();
+  }
+  function advanced(w) {
+    if(!w) {
+      try {w=load(Rewards.arcade.day);} catch {return [];}
+    }
+    const mastered=id=>Coach.mastery(id).length===4;
+    return [
+      challenge('Master Architect','🏰','Complete every blueprint.',w.wins.filter(i=>i>=planStart).length,IslandProjects.plans.length),
+      challenge('Ultimate Collector','🌈','Own all Gem Shop items.',Object.keys(w.shop.owned).length,GemShop.catalog.length),
+      challenge('Dragon Dash Champion','🐉','Travel 5,000 m in a single run.',w.dash?.best||0,5000),
+      challenge('Treasure Explorer','🗺️','Discover every island treasure.',IslandProjects.treasures(w).length,IslandProjects.finds.length),
+      challenge('Gem Millionaire','💎','Collect a million gems in Dragon Dash.',w.dash?.gems||0,1000000),
+      challenge('Master of Both Subjects','🧠','Master all four levels of one skill in each subject.',
+        Number(['add','sub','mul','div','frac'].some(mastered))+Number(Object.keys(CodingSubject.activities).some(mastered)),2)
+    ];
+  }
+  function book(w) {
+    const pet=Pet.state,groups=[];
+    for(const [kind,catalog] of Object.entries(Pet.catalog())) {
+      groups.push([kind==='outfits'?'Pet outfits':'Pet room',Object.entries(catalog).map(([id,p])=>[p.icon,p.label,pet?.inventory[kind].includes(id)])]);
+    }
+    for(const [slot,title] of [['trail','Dash trails'],['jump','Jump effects'],['land','Landing effects'],['island','Island decorations']]) {
+      groups.push([title,GemShop.catalog.filter(p=>p.slot===slot).map(p=>[p.icon,p.name,w.shop.owned[p.id]])]);
+    }
+    groups.unshift(['Treasure hunt',IslandProjects.finds.map(([at,icon,name])=>[icon,name,w.explored.length>=at,at+' squares'])]);
+    groups.push(['Island skies',skins.map(([title],i)=>[['🌊','🌅','🌌'][i],title,w.skies.includes(i)])]);
+    const pages=groups.map(([title,items])=>el('section',{class:'is-book-card'},
+      el('h2',{},title+' · '+items.filter(i=>i[2]).length+'/'+items.length),
+      el('div',{class:'is-stamps'},...items.map(([icon,name,got,hint])=>el('div',{class:got?'found':'missing'},
+        el('span',{},icon),el('small',{},name),el('small',{},got?'✓ Collected':hint||'Locked'))))));
+    root().replaceChildren(libraryHeader('Collection book',w),
+      el('div',{class:'dash-summary'},el('strong',{},w.explored.length+' / 48 squares explored'),
+        button('Gem Shop →',()=>navigate('arcade/shop')),button('Pet shop →',()=>navigate('pet/shop')),
+        el('small',{},'Walk to new squares in Explore to uncover treasures. Matching positions on other islands count once.')),
+      el('div',{class:'is-shelf'},...pages),advancedPanel('Advanced trophies',advanced(w)));
+    focusHeading();
+  }
   function lobby(message='') {
     const account=Rewards.arcade, balance=Pet.availableStars;
     const header=el('div',{class:'bar'},button('← Home',goHome),el('h1',{},'Fun Arcade'));
@@ -226,6 +359,8 @@ const Arcade = (() => {
     const summary=el('div',{class:'dash-summary'},
       el('b',{},unlimited(w)?'Unlimited test time':time(remaining)+' left today'),
       button('💎 Gem Shop · '+gems(w),()=>navigate('arcade/shop'),'gem-enter'),
+      account.owned?button('🏝 My islands',()=>navigate('arcade/islands')):null,
+      button('📖 Collection book',()=>navigate('arcade/book')),
       el('small',{},'Both games share 10 daily minutes. Extra time costs 30 stars per 5 minutes, up to 20 minutes a day. Resets at local midnight.'));
     if(!valid) summary.append(el('p',{},'Check My stars and the device date before playing.'));
     else if(remaining<=0 && (account.owned||account.dash)) summary.append(account.extra>=2?
@@ -239,8 +374,8 @@ const Arcade = (() => {
       if(valid && owned && remaining>0) panel.append(button('Play '+title+' →',()=>navigate('arcade/'+game),'is-primary'));
       cards.append(el('article',{class:'is-feature','data-game':game},el('div',{class:'is-preview'},preview),panel));
     };
-    card('island','Pet Island',account.owned,account.owned && w.board.some(Boolean)?scene(w,0):sample(),
-      'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring.',w.wins.length+' / 8 challenges · Spend gems on decorations and skies');
+    card('island','Pet Island',account.owned,account.owned?scene(w,0):sample(),
+      'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring.',w.name+' · '+w.wins.length+' / '+missions.length+' goals');
     card('dash','Dragon Dash',account.dash,DragonDash.preview(),
       'Jump, slide and collect gems across five worlds and three difficulty modes.',
       'Best '+(w.dash?.best||0)+' m · '+(w.dash?.meters||0)+' m traveled');
@@ -255,7 +390,7 @@ const Arcade = (() => {
     const s=session;
     session=null;
     s.runner?.dispose();
-    clearInterval(s.ticker);clearInterval(s.walk);
+    clearInterval(s.roamer);clearInterval(s.ticker);clearInterval(s.walk);
     try { charge(s);saveWorld(s);return true; }
     catch { toast('Could not save your latest island changes.');return false; }
     finally { s.release(); }
@@ -295,6 +430,15 @@ const Arcade = (() => {
   function open(path) {
     show('arcade');
     if(path==='arcade') return lobby();
+    if(path==='arcade/book'||path==='arcade/islands') {
+      try {
+        const w=load(Rewards.arcade.day);
+        if(path==='arcade/book') book(w);
+        else if(Rewards.arcade.owned) islands(w);
+        else lobby('Unlock Pet Island to manage islands.');
+      } catch {lobby('Could not open your collection.');}
+      return;
+    }
     if(path==='arcade/shop' || path==='arcade/shop/island') {
       try {
         const world=load(Rewards.arcade.day);
@@ -305,7 +449,7 @@ const Arcade = (() => {
             if(!held) throw Error('Pause your game in the other tab first.');
             const snapshot=AppStore.getItem(key);
             const latest=load(Rewards.arcade.day);
-            if(latest.shop.balance!==world.shop.balance || JSON.stringify(latest.shop.gear)!==JSON.stringify(world.shop.gear)) {
+            if(JSON.stringify(latest.shop.wishes)!==JSON.stringify(world.shop.wishes) || latest.shop.balance!==world.shop.balance || JSON.stringify(latest.shop.gear)!==JSON.stringify(world.shop.gear)) {
               throw Error('Your collection changed. Reopen the shop.');
             }
             GemShop.change(latest,product.id,action);
@@ -350,7 +494,11 @@ const Arcade = (() => {
               s.resting=!running;
               return true;
             },w.shop.gear,!!(AppStore.sandbox && w.testModes));
-          } else render(s);
+          } else {
+            s.lastEdit=performance.now();
+            s.roamer=setInterval(()=>wander(s),14000);
+            render(s);
+          }
           if(tick(s,true)) s.ticker=setInterval(()=>tick(s,true),1000);
           focusHeading();
         });
@@ -361,13 +509,106 @@ const Arcade = (() => {
     const w=s.w,before=level(w);
     const earned=[];
     missions.forEach(([name,,test],i)=>{
-      if(!w.wins.includes(i) && test(w.board,s.visited)) {
+      if(!w.wins.includes(i) && test(w.board,s.visited,w)) {
         w.wins.push(i);earned.push(name);
       }
     });
-    if(!earned.length) return false;
+    if(!earned.length) return finishGuide(s);
+    s.label='Island · '+earned.join(' + ');
     s.message=earned.join(' + ')+' ✓  +'+earned.length+' 💎'+(level(w)>before?' · New level! '+ranks[level(w)-1]:'');
-    SND.win();return true;
+    finishGuide(s);SND.win();return true;
+  }
+  function plansPanel(s,panel,switchMode) {
+    const w=s.w;
+    const select=el('select',{'aria-label':'Blueprint'},...IslandProjects.plans.map(p=>
+      el('option',{value:p.id},(w.wins.includes(planStart+p.id)?'✓ ':'')+p.name)));
+    select.value=String(s.choice??w.guide?.id??0);
+    const card=el('div',{class:'is-project'});
+    function preview() {
+      const p=IslandProjects.plans[+select.value];
+      s.choice=p.id;
+      const model={board:Array(64).fill(''),sky:w.sky,pet:-1};
+      const start=Math.floor((8-p.width)/2)+8*Math.floor((8-p.height)/2);
+      for(const c of IslandProjects.targets(model.board,p.id,start)) model.board[c.i]=c.want;
+      const locked=level(w)<p.rank;
+      const startButton=button(locked?'Unlock at level '+p.rank:'Show guide →',()=>{
+        if(!tick(s)) return;
+        const guide=IslandProjects.suggest(w,p.id);
+        if(!guide) {
+          s.note.textContent='Clear a '+p.width+' × '+p.height+' area or move your pet in Explore.';
+          return;
+        }
+        w.guide=guide;s.tool='w';
+        s.flat=true;s.angle=0;s.panX=s.panY=0;s.zoom=1;
+        if(tick(s,true)) switchMode('Build');
+      },'is-primary');
+      startButton.disabled=locked;
+      card.replaceChildren(el('strong',{},'⭐'.repeat(p.stars)+' · '+p.width+' × '+p.height),
+        scene(model,0),el('p',{},p.hint),startButton,
+        el('small',{},w.wins.includes(planStart+p.id)?'Completed · Free to build again':'Earn 1 💎 the first time. Your guide saves with this island.'));
+    }
+    select.onchange=preview;preview();
+    panel.append(el('strong',{},'Choose a blueprint'),select,card);
+  }
+  function guideOverlay(s,map) {
+    const {w}=s;
+    if(!w.guide || s.mode!=='Build') return;
+    const {id,start}=w.guide,p=IslandProjects.plans[id];
+    const cells=IslandProjects.targets(w.board,id,start);
+    const open=cells.filter(c=>c.next),first=open[0];
+    const label=first?.next==='erase'?'Erase':materials[first?.next]?.[0];
+    let total=0,done=0;
+    for(const c of cells) {
+      total+=c.want.length;
+      done+=c.next==='erase'?0:c.now.length;
+      const tile=map.querySelector('[data-cell="'+c.i+'"]');
+      tile.classList.add(!c.next?'is-done':c===first?'is-next':'is-guide');
+      if(c.next && s.flat && c.i!==w.pet) tile.replaceChildren(el('b',{},c.next==='erase'?'−':materials[c.next][0].slice(0,2)));
+    }
+    s.guideBox.replaceChildren(el('strong',{},p.name+' · '+done+'/'+total),
+      el('progress',{max:total,value:done,'aria-label':'Blueprint progress'}),
+      el('small',{},first?.i===w.pet?'Move your pet in Explore first.':
+        'Tap the gold square for '+label+'. Each tap adds or removes one block.'),
+      el('div',{class:'is-row'},button('Hint',()=>{s.note.textContent=p.hint;}),
+        button('Free build',()=>{w.guide=null;if(tick(s,true)) render(s);})));
+  }
+  function guidedBuild(s,tiles) {
+    const {w}=s;
+    const cells=IslandProjects.targets(w.board,w.guide.id,w.guide.start);
+    const changes=[];
+    for(const i of new Set(tiles)) {
+      const cell=cells.find(c=>c.i===i);
+      if(!cell?.next || i===w.pet) continue;
+      const {now,next}=cell;
+      changes.push([i,now,next==='erase'?now.slice(0,-1):now+next]);
+    }
+    s.focus=tiles.at(-1);
+    if(!changes.length) {s.message='Tap a highlighted square, or choose Free build.';draw(s);return;}
+    s.message="";applyChanges(s,changes,s.focus);
+  }
+  function wander(s) {
+    const {w}=s;
+    if(!w.roam || session!==s || s.mode!=='Build' || w.guide || s.drawing || s.source!=null ||
+        s.pan || s.zoom>1 || performance.now()-s.lastEdit<12000 || document.hidden) return;
+    const {neighbors}=gridFor(w.board);
+    const interesting=i=>GemShop.byTile[top(w.board[i])];
+    const destinations=w.board.map((_,i)=>i).filter(interesting)
+      .map(i=>({i,...visit(w,i)})).filter(v=>v.steps && v.i!==s.lastVisit);
+    const target=destinations.sort((a,b)=>a.steps.length-b.steps.length)[0];
+    if(target && !target.steps.length) {
+      s.lastVisit=target.i;
+      play(s,target.motion,target.i);
+      return;
+    }
+    const options=neighbors(w.pet).filter(i=>!w.board[i]);
+    const next=target?.steps[0]??options[Math.floor(Math.random()*options.length)];
+    if(next==null) return;
+    w.pet=next;
+    if(tick(s,true)) {
+      if(target?.steps.length===1) {s.lastVisit=target.i;play(s,target.motion,target.i);}
+      else if(Math.random()<.3) play(s,'nap');
+      else {s.message=(Pet.state?.name||'Ollie')+' is exploring.';draw(s);}
+    }
   }
   function plan(s) {
     const {indexes,rotate,side}=gridFor(s.w.board);
@@ -389,6 +630,7 @@ const Arcade = (() => {
     const target=svg.querySelector('[data-cell="'+s.focus+'"]');
     target.classList.add('is-cursor');
     if(s.source!=null) svg.querySelector('[data-cell="'+s.source+'"]').classList.add('is-picked');
+    guideOverlay(s,svg);
     s.canvas.replaceChildren(svg);
     transform(s);
     if(s.mode==='Build') {
@@ -466,14 +708,22 @@ const Arcade = (() => {
         const near=gridFor(w.board).neighbors(w.pet).map(i=>top(w.board[i]||''));
         const reaction=near.includes('f')?'Those flowers smell lovely!':near.includes('t')?'A shady spot!':w.board[w.pet]==='pw'?'Across the bridge!':'Keep walking!';
         s.message=s.visited.size+' squares explored · '+reaction;
+        const find=IslandProjects.discover(w);
+        const next=IslandProjects.finds.find(([at])=>w.explored.length<at);
+        if(s.hunt && next) s.hunt.textContent='🔎 '+w.explored.length+' / '+next[0]+' unique squares';
         const won=complete(s);
+        if(find) {
+          s.message=(won?s.message+' · ':'')+find[1]+' Found '+find[2]+'! +1 💎';
+          s.label=(won?s.label+' + ':'Treasure · ')+find[2];
+          SND.equip();
+        }
         if(!tick(s,true)) return;
-        if(won) render(s);
+        if(won || find) render(s);
         if(!steps.length && motion) {
-          const award=won?s.message:'';
+          const award=won||find?s.message:'';
           play(s,motion,i);
           if(award) s.note.textContent=award+' · '+s.message;
-        } else if(!won) {SND.place(s.visited.size);draw(s);}
+        } else if(!won && !find) {SND.place(s.visited.size);draw(s);}
       },300);
       return;
     }
@@ -483,6 +733,8 @@ const Arcade = (() => {
   // Each undo entry is one complete gesture, including both ends of a move.
   function build(s,tiles) {
     if(!tick(s) || s.mode!=='Build' || !tiles.length) return;
+    s.lastEdit=performance.now();
+    if(s.w.guide) return guidedBuild(s,tiles);
     const {w,tool}=s,changes=[];
     const first=tiles[0],last=tiles[tiles.length-1];
     s.focus=last;s.message='';
@@ -512,13 +764,24 @@ const Arcade = (() => {
       else changes.push([i,stack,tool==='erase'?stack.slice(0,-1):stack+tool]);
     }
     if(!changes.length) {draw(s);return;}
+    s.message=tool==='move'?'Stack moved.':tiles.length>1?changes.length+' squares changed.':'';
+    applyChanges(s,changes,last);
+  }
+  function applyChanges(s,changes,last) {
+    const {w}=s;
     for(const [i,,after] of changes) w.board[i]=after;
     s.undo.push(changes);if(s.undo.length>60) s.undo.shift();
     s.redo.length=0;
-    s.message=tool==='move'?'Stack moved.':tiles.length>1?changes.length+' squares changed.':'';
     const won=complete(s);
     if(!tick(s,true)) return;
-    if(won) render(s);else {SND.place(w.board[last].length);draw(s);}
+    if(won) {
+      render(s);
+      if(s.message.includes('Blueprint complete!') && s.canvas) {
+        const pet=s.canvas.querySelector('.is-pet,img');
+        pet?.classList.add('pet-act','dance');
+        confetti();
+      }
+    } else {SND.place(w.board[last].length);draw(s);}
   }
   function replay(s,redo) {
     if(!tick(s)) return;
@@ -530,10 +793,11 @@ const Arcade = (() => {
     for(const change of changes) s.w.board[change[0]]=change[redo?2:1];
     dest.push(src.pop());
     s.message=redo?'Redone.':'Undone.';
-    if(tick(s,true)) {SND.switch(false);draw(s);}
+    const won=s.w.guide && complete(s);
+    if(tick(s,true)) {SND.switch(false);if(won) render(s);else draw(s);}
   }
   function expand(s) {
-    const {w}=s,n=widthOf(w.board),offer=expansions[tier(w)];
+    const {w}=s,n=widthOf(w.board),offer=nextExpansion(w);
     if(!offer || level(w)<offer.rank || gems(w)<offer.cost || !tick(s)) return;
     const size=n+2,title=size+' × '+size;
     if(!confirm('Grow your island to '+title+(offer.cost?' for '+offer.cost+' 💎':' for free')+'? Your buildings stay in place. Expansion is permanent.')) return;
@@ -541,6 +805,8 @@ const Arcade = (() => {
     const center=i=>(Math.floor(i/n)+1)*size+(i%n)+1;
     const board=Array(size*size).fill('');
     w.board.forEach((stack,i)=>{board[center(i)]=stack;});
+    w.land=Math.max(w.land,size);
+    if(w.guide) w.guide.start=center(w.guide.start);
     w.board=board;w.pet=center(w.pet);s.focus=center(s.focus);s.source=null;
     s.visited=new Set([...s.visited].map(center));
     for(const entry of [...s.undo,...s.redo]) for(const change of entry) change[0]=center(change[0]);
@@ -607,6 +873,7 @@ const Arcade = (() => {
     map.onpointerdown=e=>{
       if(e.button!==0 || session!==s) return;
       e.preventDefault();
+      s.drawing=true;s.lastEdit=performance.now();
       map.focus({preventScroll:true});
       map.setPointerCapture(e.pointerId);
       points.set(e.pointerId,point(e));
@@ -637,6 +904,7 @@ const Arcade = (() => {
       if(e.type!=='pointerup') camera=true;
       if(points.size===2) previous=pair();
       if(points.size) return;
+      s.drawing=false;s.lastEdit=performance.now();
       if(!camera && session===s && map===s.canvas) {
         trace(a,point(e));
         if(first!=null && last!=null) {
@@ -653,6 +921,7 @@ const Arcade = (() => {
     if(session?.canvas?.isConnected) transform(session);
   });
   function render(s) {
+    s.drawing=false;s.lastEdit=performance.now();
     const w=s.w,lvl=level(w);
     s.canvas=el('div',{class:'is-map',tabindex:0,role:'application','aria-label':'Island grid. Use arrows to move and Enter to act.',
       onkeydown:e=>{
@@ -668,9 +937,9 @@ const Arcade = (() => {
     s.info=el('small',{'aria-live':'polite'});
     s.note=el('div',{class:'is-status',role:'status'});
     const switchMode=mode=>{
-      clearInterval(s.walk);s.source=null;s.pan=false;s.mode=mode;s.message='';render(s);
+      clearInterval(s.walk);s.lastEdit=performance.now();s.source=null;s.pan=false;s.mode=mode;s.message='';render(s);
     };
-    const tabs=el('div',{class:'is-tabs'},...['Build','Explore','Goals','Skies'].map(mode=>
+    const tabs=el('div',{class:'is-tabs'},...['Build','Plans','Explore','Goals','Skies'].map(mode=>
       el('button',{'aria-pressed':String(s.mode===mode),onclick:()=>switchMode(mode)},mode)));
     const panel=el('aside',{class:'is-tools'},el('strong',{},'Level '+lvl+' · '+ranks[lvl-1]+' · '+gems(w)+' 💎'),tabs);
     if(s.mode==='Build') {
@@ -683,7 +952,7 @@ const Arcade = (() => {
       const toolButton=(id,name)=>el('button',{'aria-pressed':String(s.tool===id),onclick:()=>{s.tool=id;switchMode('Build');}},name);
       s.undoButton=button('Undo',()=>replay(s,false));
       s.redoButton=button('Redo',()=>replay(s,true));
-      const n=widthOf(w.board),offer=expansions[tier(w)];
+      const n=widthOf(w.board),offer=nextExpansion(w);
       const land=el('div',{class:'is-land'},el('strong',{},n+' × '+n+' island'));
       if(offer) {
         const locked=lvl<offer.rank;
@@ -691,6 +960,10 @@ const Arcade = (() => {
         grow.disabled=locked || gems(w)<offer.cost;
         land.append(grow);
       } else land.append(el('small',{},'Largest size'));
+      if(w.guide) {
+        s.guideBox=el('div',{class:'is-project'});
+        panel.append(s.guideBox,el('div',{class:'is-row'},s.undoButton,s.redoButton));
+      } else {
       panel.append(land,el('p',{},s.tool==='move'?'Drag a whole stack to an empty square, or tap each in turn.':'Tap to stack or drag to paint. Use two fingers to zoom and pan.'),
         el('div',{class:'is-row is-edit'},toolButton('move','Move'),toolButton('erase','Erase'),s.undoButton,s.redoButton),tray);
       const collection=el('div',{class:'is-tray is-decor'});
@@ -701,19 +974,41 @@ const Arcade = (() => {
       panel.append(el('div',{class:'is-land'},el('strong',{},'Decorations'),
         button('💎 Gem Shop',()=>navigate('arcade/shop/island'))));
       if(collection.childElementCount) panel.append(collection,el('small',{},'Place on open ground. A rainbow bridge fits on water too. Erase and reuse for free.'));
+      const roam=el('input',{type:'checkbox',onchange:e=>{
+        w.roam=e.target.checked;s.lastEdit=performance.now();
+        if(tick(s,true)) s.note.textContent=w.roam?'Your pet can explore when you stop building.':'Your pet will stay here.';
+      }});
+      roam.checked=!!w.roam;
+      panel.append(el('label',{class:'is-roam'},roam,'Let my pet wander while I build'));
       const goal=missions.find((_,i)=>!w.wins.includes(i));
       if(goal) panel.append(el('small',{},'Next goal · '+goal[1]));
+      }
+    } else if(s.mode==='Plans') {
+      plansPanel(s,panel,switchMode);
     } else if(s.mode==='Explore') {
       const name=Pet.state?.name||'Ollie';
+      const next=IslandProjects.finds.find(([at])=>w.explored.length<at);
       panel.append(el('strong',{},'Play with '+name),
+        el('div',{class:'is-land'},s.hunt=el('b',{},next?'🔎 '+w.explored.length+' / '+next[0]+' unique squares':'🏆 All treasures found!'),
+          button('Book',()=>navigate('arcade/book'))),
+        el('small',{},'Walk on new squares to find treasures. Each discovery earns 1 💎.'),
         el('p',{},'Tap your pet to say hello. Tap a tree, flowers, water or a decoration to visit and play. Leave room to walk beside it.'),
         el('div',{class:'is-row'},...[['ball','⚽ Ball'],['dance','🎵 Dance'],['nap','💤 Nap']].map(([id,label])=>
           button(label,()=>{if(tick(s)) play(s,id);}))),
         el('small',{},'Tap clear ground to walk. Your pet can climb one block at a time.'),
         el('b',{},w.wins.includes(7)?'✓ Park walk complete':'Visit 8 different squares this session.'));
     } else if(s.mode==='Goals') {
-      panel.append(el('small',{},'Each goal earns 1 gem. Every 2 goals unlock new materials. Goals count automatically while building or exploring.'));
-      missions.forEach(([name,desc],i)=>panel.append(el('p',{class:w.wins.includes(i)?'is-won':''},el('b',{},(w.wins.includes(i)?'✓ ':'')+name+' · '),desc)));
+      panel.append(el('strong',{},w.wins.length+' / '+missions.length+' goals'),
+        el('small',{},'Each goal earns 1 gem once across all islands. Every two goals unlock materials up to Level 5.'));
+      for(const [title,start,end] of [['First steps',0,8],['Math & exploration',8,planStart],['Blueprints',planStart,missions.length]]) {
+        const group=el('details',{class:'is-goals'},el('summary',{},title+' · '+w.wins.filter(i=>i>=start && i<end).length+'/'+(end-start)));
+        for(let i=start;i<end;i++) {
+          const [name,desc]=missions[i];
+          group.append(el('p',{class:w.wins.includes(i)?'is-won':''},el('b',{},(w.wins.includes(i)?'✓ ':'')+name+' · '),desc));
+        }
+        if(start===planStart) group.append(button('Choose a plan',()=>switchMode('Plans')));
+        panel.append(group);
+      }
     } else {
       panel.append(el('p',{},'Trade arcade gems for new skies. Your learning stars stay untouched.'));
       skins.forEach(([title,cost],i)=>{
@@ -739,7 +1034,7 @@ const Arcade = (() => {
       s.panButton,button('Center',()=>{s.panX=s.panY=0;transform(s);})),el('div',{class:'is-row'},s.info,
       button(s.flat?'3D view':'Top view',e=>{s.flat=!s.flat;s.panX=s.panY=0;e.currentTarget.textContent=s.flat?'3D view':'Top view';draw(s);}),
       button('↻ Rotate',()=>{s.angle=(s.angle+1)%4;draw(s);SND.switch(true);})),s.note);
-    root().replaceChildren(el('div',{class:'bar'},button('Ⅱ Pause',()=>pause()),el('h1',{},'Pet Island'),s.clock),
+    root().replaceChildren(el('div',{class:'bar'},button('Ⅱ Pause',()=>pause()),el('h1',{},w.name==='My island'?'Pet Island':w.name),s.clock),
       el('div',{class:'is-layout'},map,panel));
     draw(s);gestures(s);
   }
@@ -767,5 +1062,5 @@ const Arcade = (() => {
     if(action) {GemShop.record(w,baseGems(w),'Developer test gems');AppStore.setItem(key,JSON.stringify(w));}
     return {gems:gems(w),modes:!!w.testModes,all:!!w.testAll,time:unlimited(w),left:time(allowance(Rewards.arcade)-w.used)};
   }
-  return {testing,open,decorPreview,leave,pause,badges,dashBadges};
+  return {testing,open,advanced,decorPreview,leave,pause,badges,dashBadges};
 })();
