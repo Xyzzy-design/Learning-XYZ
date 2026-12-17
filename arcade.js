@@ -71,7 +71,9 @@ const Arcade = (() => {
     if(w?.version!==1 || typeof w.day!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(w.day) ||
        !Number.isInteger(w.used) || w.used<0 || w.used>1200000 || !Number.isInteger(w.pet) ||
        !Array.isArray(w.board) || tier(w)<0 || w.pet<0 || w.pet>=w.board.length ||
-       !w.board.every(s=>typeof s==='string'&&s.length<=8&&[...s].every(k=>Object.hasOwn(materials,k))) ||
+       !w.board.every(s=>typeof s==='string'&&s.length<=8&&(
+         [...s].every(k=>Object.hasOwn(materials,k)) ||
+         ((s.length===1 || s==='pI') && GemShop.byTile[top(s)] && w.shop?.owned?.[top(s)]))) ||
        !subset(w.wins,missions.length) || !subset(w.skies,skins.length) ||
        !w.skies.includes(0) || !w.skies.includes(w.sky)) throw Error('Invalid island');
     if(w.dash!==undefined && !['gems','meters','best'].every(k=>Number.isSafeInteger(w.dash?.[k]) && w.dash[k]>=0)) throw Error('Invalid running record');
@@ -98,7 +100,8 @@ const Arcade = (() => {
       if(i===to) return path.slice(1);
       for(const j of neighbors(i)) {
         if(seen.has(j)) continue;
-        if('ptlf'.includes(top(board[j])) && board[j]) continue;
+        const tile=top(board[j]);
+        if(tile && ('ptlf'.includes(tile) || (GemShop.byTile[tile] && tile!=='I'))) continue;
         if(Math.abs(height(board[i])-height(board[j]))>1) continue;
         seen.add(j);queue.push([...path,j]);
       }
@@ -107,7 +110,31 @@ const Arcade = (() => {
   }
   const height=s=>s.length-(s.startsWith('p')?1:0);
   // All SVG markup comes from fixed artwork, numeric coordinates and validated block IDs.
+  // Artwork is shared by the shop and the map. Tile coordinates are centered
+  // at the foot of the object, in the same units as the basic island blocks.
+  const decorArt={
+    A:'<path fill="#ac5841" d="M-29-13L0-23 29-13 24 1 0 11-24 1Z"/><path fill="#6da747" d="M-29-13L0-24 29-13 0-3Z"/>'+
+      [-19,-9,0,10,19].map((x,i)=>'<g transform="translate('+x+' '+(-22-i%2*9)+')"><path stroke="#217248" stroke-width="3" d="M0 0V13"/><path fill="'+['#ff626c','#ffd441','#f96cbf'][i%3]+'" d="M-7-6L0-1 7-6Q7 12 0 9Q-7 10-7-6"/></g>').join(''),
+    B:'<path stroke="#543d48" stroke-width="5" d="M-23-35V-2M20-28V6M-14-10V7"/><path fill="#bc633c" d="M-27-39L26-29V-14L-27-24Z"/><path d="M-24-33L23-24M-24-27L23-18" stroke="#ffd292" stroke-width="3"/><path d="M-28-20L26-10 16-2-33-12Z" fill="#f5ad4f" stroke="#99432a" stroke-width="3"/>',
+    C:'<ellipse rx="30" ry="12" fill="#58779d"/><ellipse cy="-6" rx="30" ry="12" fill="#52ddff" stroke="#b6e6fb" stroke-width="4"/><path fill="#507baa" d="M-8-5L-5-30 5-30 8-5Z"/><ellipse cy="-29" rx="17" ry="7" fill="#69d8fb" stroke="#d0faff" stroke-width="3"/><path class="decor-water" stroke="#e5ffff" fill="none" stroke-width="3" stroke-linecap="round" d="M0-29Q-9-69-14-35M0-29Q9-69 14-35M-13-27Q-25-32-23-7M13-27Q25-32 23-7"/>',
+    D:'<path d="M-9 0H9M0 0V-67M-16-62H16" stroke="#493c60" stroke-linecap="round" stroke-width="5"/><circle class="decor-glow" cy="-40" r="30" fill="#ffe789" opacity=".5"/><path d="M-15-52H15L11-23H-11Z" fill="#ffe675" stroke="#bc4550" stroke-width="4"/><path fill="#ed5666" d="M-21-52L0-67 21-52Z"/><path stroke="#fe9532" stroke-width="3" d="M0-53V-23"/>',
+    E:'<ellipse rx="30" ry="14" fill="#2982af" stroke="#829374" stroke-width="4"/><ellipse cy="-3" rx="28" ry="11" fill="#61d7ed"/><g class="decor-fish"><path fill="#ff792a" d="M-10-8L-3-5Q6-12 12-4Q6 3-3-2L-10 0Z"/><circle cx="7" cy="-5" r="1.5" fill="#54291b"/></g><ellipse cx="-15" cy="-10" rx="8" ry="4" fill="#438e4d"/><circle cx="-14" cy="-13" r="4" fill="#ff9ed2"/>',
+    F:'<path d="M-28 0L-16-49M-16-3V-49M-24-15H-16M-21-28H-16" fill="none" stroke="#4d56ad" stroke-width="5"/><path d="M-19-49Q-7-51 1-22T28 3" fill="none" stroke="#d64a49" stroke-width="17" stroke-linecap="round"/><path d="M-19-52Q-7-54 1-25T28 0" fill="none" stroke="#ffbd40" stroke-width="9" stroke-linecap="round"/>',
+    G:'<path d="M0 2V-48M0-26L-18-45M0-18L19-40" stroke="#825343" stroke-width="7"/><g fill="#f8809e"><circle cx="-15" cy="-43" r="19"/><circle cx="15" cy="-43" r="19"/><circle cy="-57" r="20"/></g><g fill="#ffbbd3"><circle cx="-16" cy="-51" r="15"/><circle cx="15" cy="-51" r="15"/><circle cy="-63" r="15"/></g><path class="decor-glow" stroke="white" stroke-width="4" stroke-linecap="round" d="M-18-50h2M5-64h2M12-45h2"/>',
+    H:'<path fill="#efad55" d="M-25-26L0-51 25-26V2H-25Z"/><path d="M-29-24L0-53 29-24" fill="none" stroke="#d94e57" stroke-width="9" stroke-linejoin="round"/><path fill="#753f49" d="M-12 2V-11A12 12 0 0 1 12-11V2Z"/><path d="M0-26Q-14-36-6-38Q-2-39 0-35Q5-42 9-35Q10-32 0-26" fill="#fffbdb"/>',
+    I:['#ff5879','#ffae42','#ffdf55','#59c978','#409fed','#9563d9'].map((color,i)=>'<path transform="translate(0 '+(i*3-14)+')" d="M-30 0Q0-38 30 0" stroke="'+color+'" stroke-width="5" fill="none"/>').join(''),
+    J:'<path fill="#b1a1ff" stroke="#6c56a9" stroke-width="2" d="M-28 2V-43H-12V-59H12V-43H28V2Z"/><path fill="#774d98" d="M-9 2V-10A9 9 0 0 1 9-10V2Z"/><path fill="#e34c80" d="M-33-43L-20-61-7-43ZM-16-59L0-80 16-59ZM7-43L20-61 33-43Z"/><path stroke="#fff8bc" stroke-width="5" d="M-19-33V-24M19-33V-24M0-48V-37"/>'
+  };
+  function decorPreview(id) {
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 220 130');
+    svg.setAttribute('class','is-scene decor-preview');
+    svg.setAttribute('aria-label',GemShop.byTile[id].name);
+    svg.innerHTML='<circle cx="177" cy="26" r="15" fill="#fff4ad"/><g transform="translate(110 91)"><ellipse cy="14" rx="67" ry="15" fill="#2497ab"/><path d="M-69 0L0-22 69 0V9L0 31-69 9Z" fill="#ad7145"/><path d="M-69 0L0-22 69 0 0 22Z" fill="#9dde69"/>'+decorArt[id]+'</g>';
+    return svg;
+  }
   function cube(k) {
+    if(decorArt[k]) return decorArt[k];
     const [,cap,left,right]=materials[k];
     const detail={
       w:'<path d="M-23 -7l37 18m-19-27 35 17M-32 5 0 20l32-15" fill="none" stroke="#8d4926" opacity=".4"/>',
@@ -213,7 +240,7 @@ const Arcade = (() => {
       cards.append(el('article',{class:'is-feature','data-game':game},el('div',{class:'is-preview'},preview),panel));
     };
     card('island','Pet Island',account.owned,account.owned && w.board.some(Boolean)?scene(w,0):sample(),
-      'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring.',w.wins.length+' / 8 challenges · Spend gems on skies');
+      'Stack blocks, build a cottage and take '+(Pet.state?.name||'Ollie')+' exploring.',w.wins.length+' / 8 challenges · Spend gems on decorations and skies');
     card('dash','Dragon Dash',account.dash,DragonDash.preview(),
       'Jump, slide and collect gems across five worlds and three difficulty modes.',
       'Best '+(w.dash?.best||0)+' m · '+(w.dash?.meters||0)+' m traveled');
@@ -268,7 +295,7 @@ const Arcade = (() => {
   function open(path) {
     show('arcade');
     if(path==='arcade') return lobby();
-    if(path==='arcade/shop') {
+    if(path==='arcade/shop' || path==='arcade/shop/island') {
       try {
         const world=load(Rewards.arcade.day);
         GemShop.showShop(root(),world,async (product,action)=>{
@@ -348,8 +375,9 @@ const Arcade = (() => {
     for(const j of indexes) {
       const i=rotate(j,4-s.angle),stack=s.w.board[i],k=top(stack);
       const tile=el('span',{'data-cell':i,style:'background:'+(materials[k]?.[1]||'#c5eb96'),
-        title:(materials[k]?.[0]||'Ground')+' · '+stack.length});
+        title:(GemShop.byTile[k]?.name||materials[k]?.[0]||'Ground')+' · '+stack.length});
       if(i===s.w.pet) tile.append(Pet.portrait('')||el('img',{src:'pet-owl.svg',alt:''}));
+      else if(GemShop.byTile[k]) tile.append(GemShop.byTile[k].icon);
       else if(stack) tile.append(el('b',{},materials[k][0].slice(0,2)),el('small',{},stack.length));
       grid.append(tile);
     }
@@ -369,7 +397,58 @@ const Arcade = (() => {
     }
     s.note.textContent=s.message||'';
     const stack=s.w.board[s.focus];
-    s.info.textContent=(x(s.focus)+1)+', '+(y(s.focus)+1)+' · '+(materials[top(stack)]?.[0]||'Ground')+' · '+stack.length+'/8';
+    s.info.textContent=(x(s.focus)+1)+', '+(y(s.focus)+1)+' · '+(GemShop.byTile[top(stack)]?.name||materials[top(stack)]?.[0]||'Ground')+' · '+stack.length+'/8';
+  }
+  const reactions={
+    sniff:['🌷','These smell so sweet!'],rest:['💚','What a cozy spot to sit!'],
+    splash:['💦','Splish, splash!'],dance:['🎵','Dance with me!'],watch:['🐟','Look at that little fish!'],
+    slide:['✨','Wheee! Let’s slide again!'],nap:['💤','Time for a little snooze.'],
+    cross:['🌈','I can skip over the rainbow!'],royal:['👑','Welcome to my castle!'],
+    ball:['⚽','Catch! Your turn!'],hello:['❤️','Hi, friend!']
+  };
+  const basicPlay={t:'rest',p:'splash',f:'sniff',l:'dance',r:'nap',m:'royal'};
+  function visit(w,i) {
+    const tile=top(w.board[i]),motion=GemShop.byTile[tile]?.motion || basicPlay[tile];
+    // Pick the shortest reachable approach. The pet never stands inside a
+    // solid object, even when a temporary animation shows it using a slide.
+    const targets=motion && tile!=='I'?gridFor(w.board).neighbors(i):[i];
+    const paths=targets.map(to=>route(w.board,w.pet,to)).filter(Boolean);
+    return {motion,steps:paths.sort((a,b)=>a.length-b.length)[0]};
+  }
+  function play(s,motion,target=s.w.pet) {
+    clearInterval(s.walk);
+    const pet=Pet.state,species=pet?.species||'owl';
+    const [icon,line]=reactions[motion];
+    const greeting={cat:'Purr! Let’s play!',dragon:'Roar! Ready to fly?',owl:'Hoot hoot! What can we discover?'};
+    s.message=(pet?.name||'Ollie')+' · '+icon+' '+(motion==='hello'?greeting[species]:line);
+    s.focus=target;
+    draw(s);
+    const map=s.canvas.firstElementChild;
+    const find=i=>map.querySelector('[data-cell="'+i+'"]');
+    const object=find(target),tile=find(s.w.pet);
+    object.classList.add('is-playing');
+    const buddy=s.flat?tile.querySelector('img'):tile.querySelector('.is-pet');
+    if(!s.flat) {
+      // Lift above the scenery only while playing. Saved coordinates stay put.
+      const location=tile.getAttribute('transform');
+      const group=document.createElementNS(map.namespaceURI,'g');
+      group.setAttribute('transform',location);
+      group.setAttribute('pointer-events','none');
+      group.append(buddy);map.append(group);
+      const symbol=document.createElementNS(map.namespaceURI,'text');
+      symbol.textContent=icon;symbol.setAttribute('x',-10);symbol.setAttribute('y',-64);
+      symbol.setAttribute('font-size',23);symbol.setAttribute('class','is-emote');
+      buddy.append(symbol);
+      if(['slide','rest','nap'].includes(motion) && GemShop.byTile[top(s.w.board[target])]) {
+        const a=tile.transform.baseVal.getItem(0).matrix,b=object.transform.baseVal.getItem(0).matrix;
+        buddy.style.setProperty('--to-x',(b.e-a.e)+'px');
+        buddy.style.setProperty('--to-y',(b.f-a.f+21*height(s.w.board[s.w.pet]))+'px');
+      }
+    }
+    buddy.classList.add('pet-act',motion);
+    if(motion==='dance') phrase([523,659,784,659,880],.14,.2,'triangle',.08);
+    else if(motion==='nap') phrase([392,330,262],.22,.4,'sine',.06);
+    else SND[species]();
   }
   function edit(s,i) {
     if(!tick(s)) return;
@@ -377,12 +456,9 @@ const Arcade = (() => {
     const w=s.w;
     if(s.mode==='Explore') {
       clearInterval(s.walk);
-      const steps=route(w.board,w.pet,i);
+      const {steps,motion}=visit(w,i);
       if(!steps) {s.message='Try a clear path. Use wood over water or steps up high walls.';draw(s);return;}
-      if(!steps.length) {
-        s.message=(Pet.state?.name||'Ollie')+' says hello!';
-        SND[Pet.state?.species||'owl']();draw(s);return;
-      }
+      if(!steps.length) {play(s,motion||'hello',i);return;}
       s.walk=setInterval(()=>{
         if(!tick(s)) return;
         w.pet=steps.shift();s.visited.add(w.pet);
@@ -392,7 +468,12 @@ const Arcade = (() => {
         s.message=s.visited.size+' squares explored · '+reaction;
         const won=complete(s);
         if(!tick(s,true)) return;
-        if(won) render(s);else {SND.place(s.visited.size);draw(s);}
+        if(won) render(s);
+        if(!steps.length && motion) {
+          const award=won?s.message:'';
+          play(s,motion,i);
+          if(award) s.note.textContent=award+' · '+s.message;
+        } else if(!won) {SND.place(s.visited.size);draw(s);}
       },300);
       return;
     }
@@ -405,6 +486,7 @@ const Arcade = (() => {
     const {w,tool}=s,changes=[];
     const first=tiles[0],last=tiles[tiles.length-1];
     s.focus=last;s.message='';
+    if(GemShop.byTile[tool] && !w.shop.owned[tool]) return;
     if(tool==='move') {
       const from=first===last ? (s.source ?? first) : first;
       if(from===w.pet || last===w.pet) s.message='Move your pet first.';
@@ -422,9 +504,11 @@ const Arcade = (() => {
       if(i===w.pet) s.message='Use Explore to move your pet first.';
       else if(tool==='erase' && !stack) s.message='This square is already clear.';
       else if(tool!=='erase' && stack.length>=8) s.message='That’s the tallest stack!';
+      else if(tool!=='erase' && GemShop.byTile[top(stack)]) s.message='Move or erase the decoration first.';
+      else if(GemShop.byTile[tool] && stack && !(tool==='I' && stack==='p')) s.message='Choose an empty square.';
       else if(tool==='p' && stack) s.message='Place water on an empty square.';
       else if(tool!=='erase' && stack && 'tflr'.includes(top(stack))) s.message='Remove the decoration or roof before building higher.';
-      else if(tool!=='erase' && top(stack)==='p' && tool!=='w') s.message='Add wood to build a bridge over water.';
+      else if(tool!=='erase' && top(stack)==='p' && tool!=='w' && tool!=='I') s.message='Add wood to build a bridge over water.';
       else changes.push([i,stack,tool==='erase'?stack.slice(0,-1):stack+tool]);
     }
     if(!changes.length) {draw(s);return;}
@@ -609,10 +693,24 @@ const Arcade = (() => {
       } else land.append(el('small',{},'Largest size'));
       panel.append(land,el('p',{},s.tool==='move'?'Drag a whole stack to an empty square, or tap each in turn.':'Tap to stack or drag to paint. Use two fingers to zoom and pan.'),
         el('div',{class:'is-row is-edit'},toolButton('move','Move'),toolButton('erase','Erase'),s.undoButton,s.redoButton),tray);
+      const collection=el('div',{class:'is-tray is-decor'});
+      for(const p of GemShop.decor.filter(p=>w.shop.owned[p.id])) {
+        const tile=toolButton(p.id,p.name);
+        tile.prepend(el('span',{},p.icon));collection.append(tile);
+      }
+      panel.append(el('div',{class:'is-land'},el('strong',{},'Decorations'),
+        button('💎 Gem Shop',()=>navigate('arcade/shop/island'))));
+      if(collection.childElementCount) panel.append(collection,el('small',{},'Place on open ground. A rainbow bridge fits on water too. Erase and reuse for free.'));
       const goal=missions.find((_,i)=>!w.wins.includes(i));
       if(goal) panel.append(el('small',{},'Next goal · '+goal[1]));
     } else if(s.mode==='Explore') {
-      panel.append(el('p',{},'Tap a square to walk there. Your pet can climb one block at a time. Trees and water block the way.'),el('b',{},'Visit 8 different squares this session.'));
+      const name=Pet.state?.name||'Ollie';
+      panel.append(el('strong',{},'Play with '+name),
+        el('p',{},'Tap your pet to say hello. Tap a tree, flowers, water or a decoration to visit and play. Leave room to walk beside it.'),
+        el('div',{class:'is-row'},...[['ball','⚽ Ball'],['dance','🎵 Dance'],['nap','💤 Nap']].map(([id,label])=>
+          button(label,()=>{if(tick(s)) play(s,id);}))),
+        el('small',{},'Tap clear ground to walk. Your pet can climb one block at a time.'),
+        el('b',{},w.wins.includes(7)?'✓ Park walk complete':'Visit 8 different squares this session.'));
     } else if(s.mode==='Goals') {
       panel.append(el('small',{},'Each goal earns 1 gem. Every 2 goals unlock new materials. Goals count automatically while building or exploring.'));
       missions.forEach(([name,desc],i)=>panel.append(el('p',{class:w.wins.includes(i)?'is-won':''},el('b',{},(w.wins.includes(i)?'✓ ':'')+name+' · '),desc)));
@@ -669,5 +767,5 @@ const Arcade = (() => {
     if(action) {GemShop.record(w,baseGems(w),'Developer test gems');AppStore.setItem(key,JSON.stringify(w));}
     return {gems:gems(w),modes:!!w.testModes,all:!!w.testAll,time:unlimited(w),left:time(allowance(Rewards.arcade)-w.used)};
   }
-  return {testing,open,leave,pause,badges,dashBadges};
+  return {testing,open,decorPreview,leave,pause,badges,dashBadges};
 })();

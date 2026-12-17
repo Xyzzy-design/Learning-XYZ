@@ -8,6 +8,21 @@ const GemShop=(()=>{
     ['comic','Comic Landing',200,'💥','land'],['butterfly','Butterfly Jump',300,'🦋','jump'],
     ['fireworks','Firework Landing',500,'🎆','land'],['portal','Portal Jump',1000,'🌀','jump']
   ].map(([id,name,price,icon,slot='trail'])=>({id,name,price,icon,slot}));
+  // The uppercase tile codes are stable save IDs, separate from basic blocks.
+  const decor=[
+    ['A','Flower bed',5,'🌷','sniff','Smell the sweet flowers!'],
+    ['B','Garden bench',10,'🪑','rest','Take a cozy seat.'],
+    ['C','Fountain',20,'⛲','splash','Splash in the sparkling water!'],
+    ['D','Glow lantern',20,'🏮','dance','Dance in the lantern light!'],
+    ['E','Fish pond',30,'🐠','watch','Watch the little fish swim.'],
+    ['F','Playground slide',35,'🛝','slide','Zoom down the slide!'],
+    ['G','Cherry blossom tree',40,'🌸','rest','Rest under the pink blossoms.'],
+    ['H','Pet house',50,'🏡','nap','Curl up for a nap.'],
+    ['I','Rainbow bridge',60,'🌈','cross','Skip over the rainbow!'],
+    ['J','Mini castle',100,'🏰','royal','Rule the island for a moment!']
+  ].map(([id,name,price,icon,motion,detail])=>({id,name,price,icon,motion,detail,slot:'island'}));
+  catalog.push(...decor);
+  const byTile=Object.fromEntries(decor.map(p=>[p.id,p]));
   const item=id=>catalog.find(i=>i.id===id);
   const slots={trail:'Trail',jump:'Jump',land:'Landing'};
   const natural=n=>Number.isSafeInteger(n)&&n>=0;
@@ -21,7 +36,7 @@ const GemShop=(()=>{
     if(!b || !b.owned || !b.gear || Array.isArray(b.owned) || Array.isArray(b.gear) ||
       typeof b.owned!=='object' || typeof b.gear!=='object' ||
       !Object.entries(b.owned).every(([id,cost])=>item(id)&&natural(cost)&&cost>0) ||
-      !Object.entries(b.gear).every(([slot,id])=>item(id)?.slot===slot && b.owned[id]) ||
+      !Object.entries(b.gear).every(([slot,id])=>Object.hasOwn(slots,slot)&&item(id)?.slot===slot && b.owned[id]) ||
       !natural(b.balance) || b.balance!==balance(w,base) || !natural(b.carry) ||
       !Array.isArray(b.rows) || b.rows.length>150 ||
       !b.rows.every(row=>Array.isArray(row)&&natural(row[0])&&typeof row[1]==='string'&&Number.isSafeInteger(row[2])) ||
@@ -42,32 +57,38 @@ const GemShop=(()=>{
     const product=item(id),b=w.shop;
     if(!product) throw Error('Unknown item');
     const {price,slot}=product;
+    if(slot==='island' && action!=='buy') throw Error('Use Build to place decorations.');
     if(action==='buy') {
       if(b.owned[id] || b.balance<price) throw Error('Check your latest gem balance.');
       b.owned[id]=price;
+      if(slot==='island') return;
     } else if(!b.owned[id]) throw Error('Unlock this item first.');
     if(action==='remove') delete b.gear[slot];
     else b.gear[slot]=id;
   }
   function showShop(root,w,commit) {
-    let tab='Trails',selected=catalog[0],busy=false;
+    let tab=location.hash==='#arcade/shop/island'?'Island':'Trails',selected=catalog[0],busy=false;
     const btn=(text,fn,cls='')=>el('button',{type:'button',class:cls,onclick:fn},text);
     const total=el('b'),tabs=el('div',{class:'gem-tabs'}),body=el('div');
     const note=el('div',{role:'status',class:'is-status'});
     const preview=el('div',{class:'gem-preview'}),list=el('div',{class:'gem-list'});
     root.replaceChildren(el('div',{class:'bar'},btn('← Arcade',()=>navigate('arcade')),el('h1',{},'Gem Shop'),total),
       tabs,note,body);
-    const filter=()=>catalog.filter(i=>tab==='Inventory'?w.shop.owned[i.id]:tab==='Trails'?i.slot==='trail':i.slot!=='trail');
+    function filter() {
+      if(tab==='Inventory') return catalog.filter(i=>w.shop.owned[i.id]);
+      if(tab==='Island') return decor;
+      return catalog.filter(i=>tab==='Trails'?i.slot==='trail':['jump','land'].includes(i.slot));
+    }
     async function apply(product,action) {
       if(busy) return;
       const {price,name}=product;
-      if(action==='buy' && !confirm('Buy and equip '+name+' for '+price+' gems? You’ll have '+(w.shop.balance-price)+' left.')) return;
+      if(action==='buy' && !confirm((product.slot==='island'?'Unlock ':'Buy and equip ')+name+' for '+price+' gems? You’ll have '+(w.shop.balance-price)+' left.')) return;
       busy=true;
       try {
         w=await commit(product,action);
         if(!body.isConnected) return;
         if(action==='buy') SND.buy(); else SND.equip();
-        note.textContent=name+(action==='remove'?' removed.':' equipped!');
+        note.textContent=name+(product.slot==='island'?' unlocked! Find it in Build.':action==='remove'?' removed.':' equipped!');
         render();
       } catch(e) {note.textContent=e.message;}
       finally {busy=false;}
@@ -75,7 +96,7 @@ const GemShop=(()=>{
     function render() {
       const b=w.shop;
       total.textContent=b.balance.toLocaleString()+' 💎';
-      tabs.replaceChildren(...['Trails','Effects','Inventory','History'].map(name=>{
+      tabs.replaceChildren(...['Trails','Effects','Island','Inventory','History'].map(name=>{
         const t=btn(name,()=>{tab=name;note.textContent='';render();});
         t.setAttribute('aria-pressed',String(name===tab));return t;
       }));
@@ -96,13 +117,22 @@ const GemShop=(()=>{
       const {id,slot,price,name,icon}=selected;
       const owned=!!b.owned[id],on=b.gear[slot]===id;
       const action=on?'remove':owned?'equip':'buy';
-      const control=btn(on?'Take off':owned?'Equip':b.balance<price?'Need '+(price-b.balance)+' more 💎':'Buy & equip · '+price+' 💎',
-        ()=>apply(item(id),action),'is-primary');
-      control.disabled=!owned && b.balance<price;
-      preview.replaceChildren(el('strong',{},icon+' '+name),
-        DragonDash.tryOn({...b.gear,[slot]:id},slot),
-        el('small',{},slots[slot]+' · Dragon Dash'+(Rewards.arcade.dash?'':' · Game unlock sold separately')),control,
-        el('small',{},'Equip one trail, one jump and one landing together.'));
+      if(slot==='island') {
+        const locked=!Rewards.arcade.owned;
+        const control=btn(owned?'Open Pet Island →':locked?'Unlock Pet Island first':b.balance<price?'Need '+(price-b.balance)+' more 💎':'Unlock · '+price+' 💎',
+          ()=>owned?navigate('arcade/island'):apply(selected,'buy'),'is-primary');
+        control.disabled=locked || (!owned && b.balance<price);
+        preview.replaceChildren(el('strong',{},name),Arcade.decorPreview(id),el('b',{},selected.detail),control,
+          el('small',{},'Place as many as you like in Build. Tap one in Explore to play.'));
+      } else {
+        const control=btn(on?'Take off':owned?'Equip':b.balance<price?'Need '+(price-b.balance)+' more 💎':'Buy & equip · '+price+' 💎',
+          ()=>apply(item(id),action),'is-primary');
+        control.disabled=!owned && b.balance<price;
+        preview.replaceChildren(el('strong',{},icon+' '+name),
+          DragonDash.tryOn({...b.gear,[slot]:id},slot),
+          el('small',{},slots[slot]+' · Dragon Dash'+(Rewards.arcade.dash?'':' · Game unlock sold separately')),control,
+          el('small',{},'Equip one trail, one jump and one landing together.'));
+      }
       list.replaceChildren(...products.map(product=>{
         const equipped=b.gear[product.slot]===product.id;
         const tile=btn('',()=>{selected=product;note.textContent='';render();
@@ -118,5 +148,5 @@ const GemShop=(()=>{
     }
     render();focusHeading();
   }
-  return {balance,prepare,record,change,showShop,catalog};
+  return {decor,byTile,balance,prepare,record,change,showShop,catalog};
 })();

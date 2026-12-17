@@ -182,7 +182,7 @@ test('A timed jump and slide strategy clears 8 km in all 15 world and difficulty
   const math=Object.create(Math);
   math.random=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
   const course=vm.runInNewContext(fs.readFileSync('dash.js','utf8')+';DragonDash',{Math:math});
-  const jumps=new Set(['rock','ice','tumble','log','pool','gap','platform']);
+  const jumps=new Set(['rock','ice','tumble','log','pool','gap','platform','fence','roots','cactus','crystals','meteor']);
   for(let mode=0;mode<3;mode++) for(let world=0;world<5;world++){
     const stats={meters:6000,gems:0,best:0},r=course.fresh(stats,world,mode);
     const handled=new WeakSet();
@@ -191,7 +191,7 @@ test('A timed jump and slide strategy clears 8 km in all 15 world and difficulty
       for(const item of r.items){
         const gap=item.x-145;
         if(gap<0 || handled.has(item)) continue;
-        if(['branch','snow'].includes(item.type) && gap<speed*.3) course.slide(r);
+        if(['branch','snow','kite','vine','vulture','icicles','drone'].includes(item.type) && gap<speed*.3) course.slide(r);
         else if(jumps.has(item.type) && gap<speed*.36) course.jump(r);
         else continue;
         handled.add(item);
@@ -202,5 +202,43 @@ test('A timed jump and slide strategy clears 8 km in all 15 world and difficulty
     assert.equal(r.pace,1.5);
     assert.equal(stats.gems,r.gems);
     assert.ok(r.extra>0 || r.longest<5);
+  }
+});
+test('Bubble absorbs just one collision even with two obstacles in the same frame',()=>{
+  const g=game();
+  g.run.shield=true;
+  g.run.items=[{type:'rock',x:145,y:0},{type:'log',x:145,y:0}];
+  g.advance(1);
+  assert.deepEqual(g.events,['pop','crash']);
+  assert.equal(g.run.safe,0);assert.equal(g.run.crash,'log');
+});
+test('Only one bubble opportunity every 32 primary obstacles, with no stacking',()=>{
+  const slots=[];
+  for(let n=0;n<96;n++){
+    const g=game();g.run.pattern=n;g.advance(1);
+    if(g.run.items.some(i=>i.type==='shield'))slots.push(n);
+  }
+  assert.deepEqual(slots,[17,49,81]);
+  const g=game();g.run.pattern=17;g.run.shield=true;g.advance(1);
+  assert.ok(!g.run.items.some(i=>i.type==='shield'));
+});
+test('Each world spawns its new jump and slide barriers and enforces the correct actions',()=>{
+  for(const [world,[up,down]] of [['fence','kite'],['roots','vine'],['cactus','vulture'],['crystals','icicles'],['meteor','drone']].entries()){
+    for(const type of [up,down]){
+      for(let mode=0;mode<3;mode++){
+        const seen=new Set();
+        for(let n=0;n<25;n++){
+          const g=game();g.run.world=world;g.run.mode=mode;g.run.pattern=n;g.advance(1);
+          for(const item of g.run.items)seen.add(item.type);
+        }
+        assert.ok(seen.has(type));
+      }
+      for(const action of ['stand','slide','jump']){
+        const g=game();g.run.items=[{type,x:145,y:0}];
+        if(action==='slide')dash.slide(g.run);
+        if(action==='jump')g.run.height=120;
+        g.advance(1);assert.equal(g.run.over,action!==(type===up?'jump':'slide'),type+' '+action);
+      }
+    }
   }
 });

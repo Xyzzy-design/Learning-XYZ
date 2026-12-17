@@ -20,7 +20,7 @@ test('Carry over 135 gems, preserve prior spending, and reject duplicate and una
 });
 test('Collect all 14 products and equip three effects without repeated charges',()=>{
   const w={};shop.prepare(w,10000);
-  for(const p of shop.catalog) {
+  for(const p of shop.catalog.filter(p=>p.slot!=='island')) {
     shop.change(w,p.id,'buy');shop.record(w,10000,p.name);
     assert.equal(w.shop.gear[p.slot],p.id);
     assert.equal(w.shop.owned[p.id],p.price);
@@ -28,7 +28,7 @@ test('Collect all 14 products and equip three effects without repeated charges',
   const b=shop.prepare(reload(w),10000);
   assert.equal(Object.keys(b.owned).length,14);
   assert.equal(Object.keys(b.gear).length,3);
-  assert.equal(b.balance,10000-shop.catalog.reduce((n,p)=>n+p.price,0));
+  assert.equal(b.balance,10000-shop.catalog.filter(p=>p.slot!=='island').reduce((n,p)=>n+p.price,0));
 });
 test('Run totals coalesce, sky purchases debit, and history rolls forward without losing balance',()=>{
   const w={};shop.prepare(w,0);
@@ -45,4 +45,22 @@ test('An inconsistent balance, unowned effect or corrupt log never silently rese
     const broken=reload(w);corrupt(broken.shop);const before=JSON.stringify(broken);
     assert.throws(()=>shop.prepare(broken,135));assert.equal(JSON.stringify(broken),before);
   }
+});
+test('Decoration unlocks stay separate from Dash equipment and never bill twice',()=>{
+  const w={};shop.prepare(w,500);
+  shop.change(w,'bubble','buy');shop.record(w,500,'Bubble');
+  const gear=reload(w.shop.gear);
+  assert.equal(shop.decor.length,10);
+  for(const p of shop.decor){
+    shop.change(w,p.id,'buy');shop.record(w,500,p.name);
+    assert.throws(()=>shop.change(w,p.id,'buy'));
+    assert.throws(()=>shop.change(w,p.id,'equip'));
+    assert.deepEqual(reload(w.shop.gear),gear);
+  }
+  const saved=shop.prepare(reload(w),500);
+  assert.equal(saved.balance,30);
+  assert.equal(saved.rows.length,12);
+  const poor={};shop.prepare(poor,4);
+  assert.throws(()=>shop.change(poor,'A','buy'));
+  assert.equal(poor.shop.balance,4);
 });

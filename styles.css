@@ -1014,3 +1014,34 @@ header:has(.dev-bar){flex-wrap:wrap}
  .dash-hud{font-size:12px;grid-template-columns:1fr 1fr 1.35fr;min-height:65px}
  .dash-overlay:not([hidden]){text-align:center}
 }
+
+/* Interactive island objects share their art with Gem Shop previews. */
+.is-decor span{font-size:24px}
+.is-playing{filter:drop-shadow(0 0 5px #fffacd)}
+.is-plan .is-playing{outline:3px solid #ea8526;outline-offset:-3px}
+.is-emote{pointer-events:none}
+.gem-preview .decor-preview{max-height:245px}
+@media(prefers-reduced-motion:no-preference){
+ .decor-glow{animation:decor-light 1.4s ease-in-out infinite alternate}
+ .decor-fish{animation:decor-swim 2s ease-in-out infinite alternate}
+ .decor-water{stroke-dasharray:8 3;animation:decor-flow 1.4s linear infinite}
+ .is-pet.pet-act image,.is-plan .pet-act{transform-box:fill-box;transform-origin:50% 95%;animation:pet-bounce .55s ease-in-out 3}
+ :is(.is-pet.pet-act.dance image,.is-plan .pet-act.dance){animation:pet-dance .55s ease-in-out 4}
+ :is(.is-pet.pet-act.slide image,.is-plan .pet-act.slide){animation:pet-slide 1.9s ease-in-out}
+ .is-pet.pet-act:is(.rest,.nap) image,.is-plan .pet-act:is(.rest,.nap){animation:pet-settle 2.6s ease-in-out}
+ .is-pet.pet-act:is(.sniff,.watch) image,.is-plan .pet-act:is(.sniff,.watch){animation:pet-peek .65s ease-in-out 3}
+ .is-pet.pet-act.ball .is-emote{animation:pet-toss 1s ease-in-out 2}
+ .is-pet.pet-act.splash .is-emote{animation:pet-bounce .5s ease-in-out 4}
+ @keyframes decor-light{to{opacity:.95}}
+ @keyframes decor-swim{from{transform:translateX(-7px)}to{transform:translateX(10px)}}
+ @keyframes decor-flow{to{stroke-dashoffset:-44}}
+ @keyframes pet-bounce{50%{transform:translateY(-30%) scale(1.06)}}
+ @keyframes pet-dance{25%{transform:rotate(-18deg)}75%{transform:translateY(-18%) rotate(18deg)}}
+ @keyframes pet-peek{50%{transform:rotate(12deg) scaleY(.75)}}
+ @keyframes pet-slide{
+   30%{transform:translate(calc(var(--to-x,0px) - 16px),calc(var(--to-y,0px) - 48px)) scale(.64)}
+   70%{transform:translate(calc(var(--to-x,0px) + 23px),var(--to-y,0px)) scale(.64) rotate(12deg)}
+ }
+ @keyframes pet-settle{25%,78%{transform:translate(var(--to-x,0px),calc(var(--to-y,0px) - 10px)) scale(.64,.46) rotate(-12deg)}}
+ @keyframes pet-toss{50%{transform:translate(45px,-30px)}}
+}

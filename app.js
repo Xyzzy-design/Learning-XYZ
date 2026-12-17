@@ -232,7 +232,7 @@ function route() {
     else { $('#pet').replaceChildren(subjectBackBar('Pet home'),el('p', {},'The pet home could not load. Reload the page to try again.'));show('pet');focusHeading(); }
     return;
   }
-  if (path === 'arcade' || path === 'arcade/island' || path === 'arcade/dash' || path === 'arcade/shop') { Arcade.open(path); return; }
+  if (path === 'arcade' || path === 'arcade/island' || path === 'arcade/dash' || path === 'arcade/shop' || path === 'arcade/shop/island') { Arcade.open(path); return; }
   if (path === 'learn' || path.startsWith('learn/')) { Coach.open(path); return; }
   if (path === 'english' || path.startsWith('english/')) {
     if (typeof EnglishSubject !== 'undefined') {
@@ -393,7 +393,7 @@ function openSettings(editName=false) {
     sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v47'));
+  dialog.append(el('small',{},'Ollie’s Learning · v48'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{

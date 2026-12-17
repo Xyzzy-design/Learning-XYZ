@@ -24,9 +24,12 @@ const DragonDash=(()=>{
     {name:'Expert',at:2000,mult:2,base:385,spacing:1.26}
   ];
   const courses=[
-    ['rock','pool','log'],['mushroom','branch','log'],['tumble','gap','rock'],
-    ['ice','snow','pool'],['platform','gravity','gap']
+    ['rock','pool','fence','log','kite'],['mushroom','branch','roots','log','vine'],
+    ['tumble','gap','cactus','rock','vulture'],['ice','snow','crystals','pool','icicles'],
+    ['platform','gravity','meteor','gap','drone']
   ];
+  const highBars=new Set(['kite','vine','vulture','icicles','drone']);
+  const hurdles={fence:57,roots:51,cactus:65,crystals:63,meteor:56};
   // Higher-value pickups reward a longer run and a second jump.
   const values={1:['#37ddfa','#2987ec'],3:['#5df598','#098b67'],5:['#df9cff','#884ad7'],10:['#ffed73','#e99015'],25:['#ff8ae3','#7655ff']};
   const bonuses={5:1,10:2,20:5,30:10};
@@ -59,10 +62,10 @@ const DragonDash=(()=>{
   function spawn(r,speed) {
     const n=r.pattern++,x=r.next,mode=modes[r.mode];
     const choices=courses[r.world];
-    let type=n===0?'rock':choices[(n+Math.floor(n/3))%3];
+    let type=n===0?'rock':choices[(n+Math.floor(n/5))%choices.length];
     // Mix slide gates with jumps in the advanced courses.
-    if(r.mode && n%5===3) type='branch';
-    const gate=type==='branch'||type==='snow';
+    if(r.mode && n%7===3) type=choices[4];
+    const gate=type==='branch'||type==='snow'||highBars.has(type);
     const item={x,y:0,type};
     r.items.push(item);
     // Sparse pickups. The high path calls for a well-timed second jump.
@@ -70,13 +73,19 @@ const DragonDash=(()=>{
       const value=n===0 || gate?1:n%150===0?25:n%75===0?10:n%36===0?5:n%15===0?3:1;
       r.items.push({x,y:gate?19:value>1?232:143,type:'gem',value});
     }
-    if(n%4===1) r.items.push({x:x+205,y:43,type:Object.keys(powers)[Math.floor(n/4)%4]});
+    // Skip alternate shield slots without replacing them with other protection.
+    if(n%4===1) {
+      const power=Object.keys(powers)[Math.floor(n/4)%4];
+      if(power!=='shield' || (n%32===17 && !r.shield)) r.items.push({x:x+205,y:43,type:power});
+    }
     const pair=r.mode && n%6===4 && type!=='platform' && type!=='mushroom';
-    if(pair) r.items.push({x:x+speed*.99,y:0,type:gate?'log':'branch'});
+    if(pair) r.items.push({x:x+speed*.99,y:0,type:gate?choices[2]:choices[4]});
     r.next+=speed*(mode.spacing+Math.random()*.29+(pair ? .99 : 0));
   }
   function updateObstacle(item,r,gap) {
     const distance=Math.abs(gap),t=r.time;
+    if(highBars.has(item.type)) return distance<45 && (!r.slide || r.height>8);
+    if(hurdles[item.type]) return distance<42 && r.height<hurdles[item.type];
     switch(item.type) {
       case 'branch': case 'snow':
         return distance<43 && !r.slide && r.height<115;
@@ -170,7 +179,7 @@ const DragonDash=(()=>{
       if(item.type!=='gem' && !powers[item.type]) {
         if(updateObstacle(item,r,gap)) {
           if(!r.safe && !r.shield) {r.over=true;r.crash=item.type;event('crash');break;}
-          if(!r.safe) {r.shield=false;r.pop=.42;r.safe=.9;event('pop');}
+          if(!r.safe) {r.shield=false;r.pop=.42;event('pop');}
           item.gone=true;
         }
       } else {
@@ -297,9 +306,65 @@ const DragonDash=(()=>{
       c.save();c.setLineDash([6,7]);line(marker,94,marker,ground,3,'#ffffffcc');c.restore();
       c.textAlign='center';c.font='bold 17px system-ui';c.fillStyle='#382d5e';c.fillText('🏁 Best',marker,84);
     }
+    function barrier(type,x) {
+      const gate=highBars.has(type);
+      c.save();c.translate(x,ground);
+      if(!gate) ellipse(0,0,38,6,'#281b3c44');
+      if(type==='fence') {
+        for(const dx of [-26,0,26]) {
+          shape('#874229',dx-8,0,dx-8,-51,dx,-62,dx+8,-51,dx+8,0);
+          line(dx-3,-45,dx-3,-5,4,'#f4a55c');
+        }
+        for(const y of [-36,-17]) line(-35,y,35,y,10,'#ffce7a');
+      } else if(type==='roots') {
+        for(const d of [-1,1]) {
+          line(0,-39,30*d,-4,18,'#65382c');line(0,-42,30*d,-7,6,'#be7846');
+          ellipse(12*d,-45,16,9,'#7dc94a');
+        }
+        line(0,-40,0,-6,17,'#80402d');
+      } else if(type==='cactus') {
+        for(const d of [-1,1]) {
+          line(0,-27,21*d,-27,15,'#167858');line(21*d,-27,21*d,-47+d*6,15,'#167858');
+        }
+        line(0,-56,0,-6,23,'#218957');line(-4,-56,-4,-6,5,'#91df6b');
+        ellipse(0,-65,10,6,'#ff608d');
+      } else if(type==='crystals'||type==='icicles') {
+        if(gate) {c.save();line(-36,-121,36,-121,15,'#4f629e');c.translate(0,-120);c.scale(1,-1);}
+        for(const d of [-1,1,0]) {
+          const a=d*23,b=gate?-64:d?-42:-66;
+          shape('#3260be',a-15,0,a,b,a+15,0);
+          shape('#b5faff',a-12,-3,a,b+6,a+3,-4);
+        }
+        if(gate) c.restore();
+      } else if(type==='meteor') {
+        ellipse(0,-29,32,30,'#f87f54');ellipse(0,-28,27,26,'#644783');
+        for(const [a,b] of [[10,-35],[-12,-20],[-8,-42]]) ellipse(a,b,7,6,'#342c56');
+      } else if(type==='kite') {
+        shape('#ff596e',-39,-92,0,-122,39,-92,0,-55);
+        shape('#ffdd65',-39,-92,0,-122,0,-55);
+        line(0,-55,36,-67,4,'#e7436c');
+      } else if(type==='vine') {
+        for(let i=-2;i<=2;i++) {
+          line(i*16,-157,i*16,-76,6,'#205139');
+          ellipse(i*16,-69+5*(i%2),12,16,'#51ad53');
+          ellipse(i*16,-74,5,5,'#ffcf55');
+        }
+      } else if(type==='vulture') {
+        const flap=reduced?0:Math.sin(t*11)*12;
+        for(const d of [-1,1]) shape('#432d51',0,-67,48*d,-89+flap,30*d,-104+flap,0,-88);
+        ellipse(0,-74,22,16,'#764c41');ellipse(-16,-80,13,12,'#fff4d6');
+        shape('#ef9421',-38,-75,-21,-82,-21,-72);ellipse(-19,-83,3,3,'#28172d');
+      } else {
+        ellipse(0,-93,25,23,'#88eaff');ellipse(0,-80,43,17,'#4c3689');
+        for(const d of [-1,0,1]) ellipse(d*22,-77,6,5,'#ffea64');
+      }
+      hint(gate?-46:0,gate?-29:-97,gate?'↓':'↑',gate?'#b42a56':'#21644e');
+      c.restore();
+    }
     for(const o of r.items) {
       const x=o.x,y=ground-o.y;
       if(o.type==='gem') gem(x,y,o.value);
+      else if(highBars.has(o.type)||hurdles[o.type]) barrier(o.type,x);
       else if(o.type==='pool'){
         ellipse(x,y,46,11,'#164482');ellipse(x,y-3,42,9,'#34c7fc');
         line(x-20,y-5,x+4,y-5,3,'white');
@@ -408,7 +473,7 @@ const DragonDash=(()=>{
     }
     c.save();c.translate(hero,foot);
     if(r.slide && !h) c.scale(1.16,.46);
-    if(r.shield || r.safe>0) {
+    if(r.shield || (!reduced && r.pop>.25)) {
       ellipse(0,-33,49,49,'#bbfaff68');c.strokeStyle='#eaffff';c.lineWidth=3;c.stroke();
       ellipse(-26,-60,7,5,'white');
       if(r.pop>.25) {
@@ -479,9 +544,9 @@ const DragonDash=(()=>{
     const actions=el('div',{class:'dash-actions'},pause,slideBtn,jumpBtn);
     root.replaceChildren(el('div',{class:'bar'},button('← Arcade',()=>exit()),el('h1',{},'Dragon Dash'),clock),
       hud,stage,actions,report,records,
-      el('p',{class:'dash-help'},'Tap or press Space to jump. Repeat in midair for a double jump. Swipe down or press ↓ to slide or land quickly.'),
+      el('p',{class:'dash-help'},'Follow ↑ to jump and ↓ to slide. Tap or press Space to jump. Repeat in midair for a double jump. Swipe down or press ↓ to slide or land quickly.'),
       el('div',{class:'dash-tips'},'Blue 1 · Green 3 · Purple 5 · Gold 10 · Rainbow 25 💎 · Collect 5, 10, 20 or 30 in a row for +1, +2, +5 or +10. Repeat every 30!'),
-      map,el('div',{class:'dash-tips'},'🫧 Block one hit · 🧲 Pull gems closer · 🚀 Race safely · 🪽 Fly over obstacles'));
+      map,el('div',{class:'dash-tips'},'🫧 Rare bubble · Blocks one obstacle · 🧲 Pull gems closer · 🚀 Race safely · 🪽 Fly over obstacles'));
     function label(node,value) { if(node.textContent!==value) node.textContent=value; }
     function showRecords() {
       records.replaceChildren(el('h2',{},'Personal bests'),el('small',{},'All-time distance · '+stats.best+' m'),
@@ -496,6 +561,8 @@ const DragonDash=(()=>{
         ice:'Ice moves toward you. Jump a little earlier.',tumble:'Jump early over the rolling tumbleweed.',
         platform:'Land on top of the moving platform.',pool:'Jump across the water.',log:'Jump over the log.',rock:'Jump just before the rock.'};
       const metric=(title,value,won)=>el('div',{},el('small',{},title),el('strong',{},value),won?el('small',{},'🏆 New best'):null);
+      if(highBars.has(run.crash)) tips[run.crash]='Slide under the down arrow. Stay low!';
+      if(hurdles[run.crash]) tips[run.crash]='Jump a little earlier at the up arrow!';
       const pet=Pet.state?.name || 'Ollie';
       report.replaceChildren(el('h2',{},modes[run.mode].name+' · Run results'),
         el('div',{class:'dash-metrics'},

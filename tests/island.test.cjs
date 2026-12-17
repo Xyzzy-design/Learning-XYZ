@@ -23,7 +23,7 @@ function setup(seed) {
         return session={w,snapshot:AppStore.getItem(key),limit:600000,since:0,clock:{},
           visited:new Set([w.pet]),focus:w.pet,mode:'Build',tool:'w',undo:[],redo:[]};
       }
-      return {gridFor,route,matches,load,missions,build,replay,expand,attach,testing,open`);
+      return {gridFor,route,visit,matches,load,missions,build,replay,expand,attach,testing,open`);
   const api=vm.runInContext(code+';Arcade',ctx);
   const open=()=>api.attach(api.load(day));
   return {api,store,open,ctx};
@@ -104,5 +104,41 @@ test('Invalid dimensions, pet positions and unbalanced records fail without repl
   for(const bad of [{board:Array(81).fill('')},{pet:64},{pet:-1},{shop:{balance:0}}]){
     const data={...legacy(),...bad},a=setup(data);
     assert.throws(a.open);assert.equal(a.store.get(key),JSON.stringify(data));
+  }
+});
+test('Purchased objects survive move, erase, reuse, expansion and reload with no further costs',()=>{
+  const {api,open,ctx}=setup(legacy());
+  const s=open(),shop=vm.runInContext('GemShop',ctx);
+  for(const [i,p] of shop.decor.entries()) {
+    s.tool=p.id;api.build(s,[i]);assert.equal(s.w.board[i],'');
+    shop.change(s.w,p.id,'buy');shop.record(s.w,400,p.name);
+    api.build(s,[i]);assert.equal(s.w.board[i],p.id);
+    s.tool='w';api.build(s,[i]);assert.equal(s.w.board[i],p.id);
+  }
+  s.tool='move';api.build(s,[9,10]);assert.equal(s.w.board[10],'J');
+  s.tool='erase';api.build(s,[10]);assert.equal(s.w.board[10],'');
+  s.tool='J';api.build(s,[9,10]);assert.equal(s.w.board[10],'J');
+  api.expand(s);
+  const next=open().w;
+  assert.equal(next.shop.balance,30);
+  assert.equal(next.board.filter(Boolean).join(''),'ABCDEFGHIJJ');
+  assert.equal(next.shop.rows.length,11);
+});
+test('Explore chooses an accessible neighbor and leaves solid objects and high steps intact',()=>{
+  const {api}=setup(),w=legacy();
+  w.board[29]='H';w.board[28]='t';
+  const {steps,motion}=api.visit(w,29);
+  assert.equal(motion,'nap');assert.ok([21,30,37].includes(steps.at(-1)));
+  assert.equal(api.route(w.board,27,29),null);
+  for(const i of [21,30,37])w.board[i]='www';
+  assert.equal(api.visit(w,29).steps,undefined);
+  w.board[28]='pI';
+  assert.equal(api.visit(w,28).motion,'cross');
+  assert.deepEqual(Array.from(api.visit(w,28).steps),[28]);
+});
+test('Unowned and malformed decoration tiles never overwrite saved islands',()=>{
+  for(const value of ['J','wJ','pA','Z']) {
+    const w=legacy();w.board[0]=value;
+    const {open,store}=setup(w);assert.throws(open);assert.equal(store.get(key),JSON.stringify(w));
   }
 });
