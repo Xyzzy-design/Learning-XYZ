@@ -1,7 +1,7 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v56';
-const FILES = ['./', './index.html', './styles.css?v=56', './humor-library.js?v=36', './humor.js?v=45', './dash.js?v=51', './gems.js?v=50', './island-projects.js?v=50', './arcade.js?v=52', './developer.js?v=45', './studio.js?v=54', './activities.js?v=56', './guide.js?v=56', './app.js?v=56', './rewards.js?v=45', './backup.js?v=39', './subjects/interactive.js?v=54', './subjects/math-lab.js?v=54', './subjects/math.js?v=55', './subjects/english.js?v=39',
-  './subjects/science.js?v=39', './subjects/coding-lab.js?v=54', './subjects/coding.js?v=55', './subjects/puzzles.js?v=55', './pet.js?v=50', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
+const CACHE_NAME = 'ollies-learning-shell-v58';
+const FILES = ['./pet-egg-owl.svg', './pet-owl-2.svg', './pet-owl-3.svg', './pet-owl-5.svg', './pet-owl-6.svg', './pet-egg-dragon.svg', './pet-dragon-2.svg', './pet-dragon-3.svg', './pet-dragon-5.svg', './pet-dragon-6.svg', './pet-cat-2.svg', './pet-cat-3.svg', './pet-cat-5.svg', './pet-cat-6.svg', './', './index.html', './styles.css?v=57', './humor-library.js?v=36', './humor.js?v=57', './dash.js?v=51', './gems.js?v=50', './island-projects.js?v=50', './arcade.js?v=52', './developer.js?v=57', './studio.js?v=54', './activities.js?v=56', './guide.js?v=57', './firebase-config.js?v=58', './cloud.js?v=57', './app.js?v=58', './rewards.js?v=57', './backup.js?v=57', './subjects/interactive.js?v=54', './subjects/math-lab.js?v=54', './subjects/math.js?v=57', './subjects/english.js?v=39',
+  './subjects/science.js?v=39', './subjects/coding-lab.js?v=54', './subjects/coding.js?v=55', './subjects/puzzles.js?v=55', './pet.js?v=57', './money.js?v=39', './pet-owl.svg', './pet-cat.svg', './pet-dragon.svg', './pet-egg.svg', './pet-kitten.svg',
   './home-math.svg', './smart-stars.js?v=45', './coach.js?v=56', './activity-adventure.svg', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 const urls = new Set(FILES.map(path => new URL(path,self.registration.scope).href));
 

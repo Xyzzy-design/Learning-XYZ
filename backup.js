@@ -90,7 +90,7 @@ const Backup = (() => {
       try { backup = parseFile(await file.text()); }
       catch (e) { status.textContent = e.message; return; }
       const when = backup.savedAt ? new Date(backup.savedAt).toLocaleDateString() : 'an unknown date';
-      if (!window.confirm(`Replace the progress on this device with the backup from ${when}? This cannot be undone.`)) {
+      if (!window.confirm(`Replace the progress on this device with the backup from ${when}? This can also replace progress on connected devices. Save a copy first.`)) {
         status.textContent = 'Restore cancelled. Your progress was not changed.';
         return;
       }

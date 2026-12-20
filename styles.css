@@ -1339,3 +1339,32 @@ button.step56,.skill56,.fold56 summary{cursor:pointer;touch-action:manipulation}
  #learnerGreeting.welcome-land:before{height:245px}
  #learnerGreeting.welcome-land:after{height:225px}
 }
+
+.cloud-panel,.auditions{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.cloud-panel{background:#f0f7ff;padding:14px;border:1px solid #c4dbea;border-radius:16px}
+.cloud-panel :is(p,h3),.home-settings>h3{margin:0}
+.cloud-panel form{display:grid;grid-template-columns:1fr;width:100%}
+.cloud-panel button,.auditions button{background:white}
+.auditions{margin:10px 0;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))}
+.pet-album{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:8px;padding:0}
+.pet-album li{display:grid;justify-items:center;align-content:start;text-align:center;gap:5px;border:2px solid #dae9e6;background:#f4faf8;padding:9px;border-radius:16px}
+.pet-album li[aria-current]{background:#fff6d9;border-color:#dfa622}
+.pet-album img{height:86px;width:86px}
+.pet-album .locked{filter:brightness(0) opacity(.24)}
+.treasures{display:flex;flex-wrap:wrap;gap:6px}
+.treasures span{background:#eee8ff;border-radius:14px;padding:6px}
+.room-5{--sky:#253779;--grass:#71cfbf;background:radial-gradient(ellipse at 50% 110%,#9aeddf 0 26%,transparent 27%),linear-gradient(125deg,#243066,#7655ba 40%,#4ad0c8 72%,#133866)}
+.pet-stage-6 .pet-home-art{filter:drop-shadow(0 0 12px #fff2ae)}
+.pet-toy{position:absolute;left:45%;top:28%;font-size:32px;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .pet-toy{animation:pet-catch 1.2s ease-in-out both}
+ @keyframes pet-catch{0%{transform:translate(-120px,70px)}50%{transform:translate(10px,-50px) rotate(180deg)}100%{transform:translate(0,45px) rotate(360deg)}}
+ .pet-stage-6 .pet-home-art{animation:legend-glow 2s infinite alternate}
+ @keyframes legend-glow{to{filter:drop-shadow(0 0 9px #75fffb)}}
+}
+.pet-keepsake{position:absolute;left:9%;top:10%;font-size:32px}
+.pet-panel .pet-button+h2{margin-top:22px}
+.pet-home-copy .pet-button{margin:3px}
+.aurora-quest{background:#ece8ff;color:#453984;border-radius:14px;padding:12px}
+.pet-panel details{margin-top:12px}
+.pet-panel summary{cursor:pointer;padding:8px 0;font-weight:700}

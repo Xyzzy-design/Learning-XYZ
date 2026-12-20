@@ -2,11 +2,15 @@
 
 Open `index.html` in a browser. No installation, build, account, API key, or development server is required. Publish the entire folder to GitHub Pages, retaining the relative paths and filename capitalization.
 
+## Optional cloud sync
+
+See [Firebase setup and recovery](FIREBASE.md) for a separate family project. One parent account connects one learner across devices. Without configuration, the app works locally. Sound and voice preferences remain on each device.
+
 ## iPad Home Screen
 
 Publish the entire folder to an HTTPS website such as GitHub Pages. On the iPad, open that published URL in Safari, tap Share, and choose Add to Home Screen; if offered, leave Open as Web App enabled. Open the new icon once while connected and allow the page to finish loading. After the offline cache has installed, the app shell and activities can work without a connection; external reference links still need internet. Browser storage or cached files can be cleared or evicted by the device, so offline availability and saved progress are not guaranteed indefinitely. Test installation and offline use on the actual iPad and iPadOS version.
 
-Opening the local file directly still works, but does not enable service-worker caching or a reliably installable home-screen app. A deployed site has separate progress from a local file; Safari and a home-screen web app may also have separate storage. Progress does not sync. Deleting a home-screen app also erases its saved progress, so use **Save progress to a file** under **Settings (gear) > Save or restore progress** before reinstalling, then **Restore progress from a file** afterward. When a new version is released, a banner appears at the top of the app with an **Update now** button; if no banner appears, fully close the app and reopen it. When releasing changed files, increment `CACHE_NAME` in `service-worker.js` so an installed app can update its offline shell; an old version can remain active until its open tabs are closed.
+Opening the local file directly still works, but does not enable service-worker caching or a reliably installable home-screen app. A deployed site has separate progress from a local file; Safari and a home-screen web app may also have separate storage. Sync requires the optional cloud setup. Deleting a home-screen app also erases its saved progress, so use **Save progress to a file** under **Settings (gear) > Save or restore progress** before reinstalling, then **Restore progress from a file** afterward. When a new version is released, a banner appears at the top of the app with an **Update now** button; if no banner appears, fully close the app and reopen it. When releasing changed files, increment `CACHE_NAME` in `service-worker.js` so an installed app can update its offline shell; an old version can remain active until its open tabs are closed.
 
 ## Maintenance
 
@@ -99,7 +103,7 @@ To add another math puzzle type, put it in `subjects/puzzles.js` as a new engine
 
 Math retains `mathPlayground.v1`. Existing starter-mission records retain `learningPlayground.missions.v1`. English uses `learningPlayground.english.v1`; it does not import or alter starter-mission rewards. Science uses `learningPlayground.science.v1` and preserves an old Ramp Investigation as a legacy record without awarding retrospective stars. Computer Science uses `learningPlayground.coding.v1`. Each subject's progress, stars, levels, and records stay separate. The picker header totals all available subjects; a subject route shows only that subject's stars and record destination. Math and Computer Science track independent answers separately for Smart Stars.
 
-Progress stays in the browser and origin. It does not automatically transfer from the local file to GitHub Pages or sync between devices. Writing responses in the retained future subjects are not saved. Storage-disabled play remains available with a warning.
+Progress stays in the browser and origin. Use an exported backup to move from a local file to GitHub Pages. Writing responses in the retained future subjects are not saved. Storage-disabled play remains available with a warning.
 
 Science rounds are untimed. Existing saved stopwatch/countdown results and timer preferences are retained for compatibility and remain available as historical trophy records; new rounds do not create timed records. Math timers are unchanged.
 

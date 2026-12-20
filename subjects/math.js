@@ -594,7 +594,7 @@ function renderTrophies() {
     ...previous.map(([key,time]) => {const [game,level] = key.split('-');return el('p', {}, `${GAMES[game].title} · Level ${level}: ${fmt(time)}`);} )));
 
   root.append(el('div', {class: 'row', style: 'margin-top:24px'}, el('button', {class: 'btn small', style: 'background:#b0bec5', onclick: () => {
-    if (!confirm('Erase all stars, badges and best times on this device?')) return;
+    if (!confirm('Reset Math stars, badges and best times? This will also affect connected devices.')) return;
     S = Object.assign(defaults(), {name: S.name, level: S.level, sound: S.sound, smartStars:S.smartStars, petEarned: Number.isSafeInteger(S.petEarned) && S.petEarned >= 0 ? S.petEarned : 0});
     save(); updateHeader(); renderTrophies();
   }}, '🗑️ Reset my progress')));

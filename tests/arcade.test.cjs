@@ -32,7 +32,8 @@ test('An existing pet and pre-arcade wallet retain their balance across unlock a
   const next=setup(160,records);
   assert.equal(next.Rewards.arcade.owned,true);
   assert.equal(next.Pet.availableStars,0);
-  assert.equal(next.Pet.state.growth,2);
+  assert.equal(next.Pet.state.growth,5); // Same stage on the new scale.
+  assert.equal(next.Pet.state.spent,10);
   assert.ok(await next.Rewards.buyArcade(false,Rewards.arcade.day,0));
   assert.ok(await next.Rewards.buyArcade(true,Rewards.arcade.day,0));
   assert.equal(journal().spent,160);

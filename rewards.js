@@ -122,6 +122,16 @@ const Rewards = (() => {
       });
     } catch { return 'Could not confirm the purchase. Check My stars before trying again.'; }
   }
+  function adventure(r) {
+    const day=dates(new Date()).day;
+    const goal=Math.min(5,Math.max(1,Number(typeof S==='undefined'?1:S.level)||1));
+    const trail=r?.day===day ? r.trail || [] : [];
+    const steps=[0,3,4].map(i=>({label:sources[i],count:trail[i]||0}));
+    const badges=(r?.awards||[]).filter(a=>a.startsWith('trail/'));
+    const trophies=(r?.awards||[]).filter(a=>a.startsWith('aurora/'));
+    return {steps,goal,trophies,legendaryWon:trophies.includes('aurora/'+day),complete:steps.filter(s=>s.count>=goal).length>=2,
+      won:badges.includes('trail/'+day),badges};
+  }
   function sync(purchase, now = new Date()) {
     if (!ready) return;
     let celebration = '', paid = 0, opening = false;
@@ -152,7 +162,7 @@ const Rewards = (() => {
       };
       if (day > next.day) {
         dirty = true;
-        next.day = day; next.today = 0;
+        next.day = day; next.today = 0; next.trail = [];
         if (next.arcade) { next.arcade.today=0; next.arcade.day=day; }
         if (week > next.week) { next.week = week; next.days = 0; }
       }
@@ -161,8 +171,25 @@ const Rewards = (() => {
         const delta = n - next.totals[i];
         const activity = (i===0 && typeof S!=='undefined' && S.lastPractice) || (i===3 && CodingSubject.state?.lastPractice) || sources[i];
         add('Practice', stored ? activity : sources[i],delta,!stored);
-        if (stored && day === next.day) next.today += delta;
+        if (stored && day === next.day) {
+          next.today += delta;
+          if(delta) {
+            next.trail ||= [];
+            next.trail[i]=(next.trail[i] || 0)+delta;
+          }
+        }
       });
+      const hunt=adventure(next);
+      if(pet?.growth>=500 && hunt.steps.every(step=>step.count>=hunt.goal) && !hunt.legendaryWon && day===next.day) {
+        next.awards.push('aurora/'+day);
+        pay('Aurora quest',5);
+        celebration='Aurora trophy!';
+      }
+      if (pet && hunt.complete && day===next.day && !next.awards.includes('trail/'+day)) {
+        next.awards.push('trail/'+day);
+        pay('Pet treasure',5);
+        celebration='Pet treasure!';
+      }
       next.totals = totals;
       add('Spent',purchase || 'Pet spending',spent-next.spent,!stored);
       next.spent = spent;
@@ -333,6 +360,7 @@ const Rewards = (() => {
     get arcadeSpent(){return arcadeCost(state);},
     get arcade(){return {owned:!!state?.arcade && state.arcade.island!==false,dash:!!state?.arcade?.dash,day:state?.day,extra:state?.arcade?.today||0};},
     wished:id=>!!state?.wishes.includes(id),
+    get adventure(){return adventure(state);},
     get progress(){return state && !issue ? {today:state.today,days:state.days} : null;},
     get target(){return state?.wishes[0];},
     get bonus(){return issue ? null : state?.bonus || 0;},

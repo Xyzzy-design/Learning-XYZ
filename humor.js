@@ -14,32 +14,18 @@ const Humor = (() => {
   // the list asynchronously and may reorder it after a voice download.
   const voiceId = v => v.voiceURI || v.lang+'|'+v.name;
   function englishVoices(list,locale) {
-    // Device metadata is a heuristic. Keep clear local voices first, then
-    // fill any remaining seats with online voices only while connected.
-    const novelty=/\b(whisper|novelty|espeak|zarvox|trinoids|bad news|good news|hysterical|boing|bells|bubbles|cellos|deranged|wobble|bahh|organ|superstar|albert|jester|robot)\b/i;
-    const score = v => (v.localService?100:0)
-      + (/natural|enhanced|premium|neural/i.test(v.name)?18:0)
-      + (/\b(child|kids?|junior)\b/i.test(v.name)?12:0)
-      + (v.lang===locale?6:0) + (v.default?4:0)
-      - (/compact/i.test(v.name)?20:0);
-    const ranked=list.filter(v=>/^en(?:$|[-_])/i.test(v.lang) && !novelty.test(v.name)
-      && (v.localService || navigator.onLine))
-      .sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name));
-    const seen=new Set();
-    const result=[];
-    for(const v of ranked) {
-      const name=v.name.toLowerCase().replace(/\b(natural|enhanced|premium|neural|compact)\b/g,'').replace(/[^a-z0-9]/g,'') || voiceId(v);
-      if(seen.has(name) || result.some(other=>voiceId(other)===voiceId(v))) continue;
-      seen.add(name);result.push(v);
-      if(result.length===5) break;
-    }
-    return result;
+    const picks=['Samantha','Ava','Allison','Tom','Zoe'];
+    const score=v=>Number(/premium/i.test(v.name))*8+Number(/enhanced|natural|neural/i.test(v.name))*4+
+      Number(v.localService)*2+Number(v.lang===locale);
+    const available=list.filter(v=>/^en(?:$|[-_])/i.test(v.lang) && !/compact|novelty/i.test(v.name)
+      && (v.localService || navigator.onLine)).sort((a,b)=>score(b)-score(a));
+    return picks.map(name=>available.find(v=>new RegExp('\\b'+name+'\\b','i').test(v.name))).filter(Boolean);
   }
   function delivery(pitch,rate,style,mood) {
     const [tone,pace] = {Bright:[.055,1],Gentle:[0,.91],Lively:[.09,1.055]}[style];
     const [lift,speed] = {ask:[.025,.98],answer:[.055,1.035],think:[-.04,.91],
       cheer:[.075,1.04],story:[0,1]}[mood];
-    return {pitch:Math.min(1.32,pitch+tone+lift),rate:Math.max(.78,rate*pace*speed)};
+    return {pitch:Math.min(1.06,1+(pitch-1+tone+lift)*.25),rate:Math.max(.78,rate*pace*speed)};
   }
   const ids = new Set(jokes.map(j=>j.id));
   const puzzles = new Set(riddles.map(r=>r.id));
@@ -81,7 +67,7 @@ const Humor = (() => {
   function open(options) {
     const d = read();
     const portrait = Pet.portrait('comic-pet') || el('img',{src:'pet-owl.svg',alt:'',class:'comic-pet'});
-    const kind = portrait.getAttribute('src').slice(4,-4);
+    const kind = portrait.getAttribute('src').slice(4,-4).split('-')[0];
     const [personality,pitch,rate,pause,preferred] = styles[kind] || styles.owl;
     const face = el('div',{class:'comic-face '+kind,'aria-hidden':'true'},portrait,el('i'));
     const dialog = el('dialog',{class:'humor','aria-labelledby':'comic-title'});
@@ -125,6 +111,8 @@ const Humor = (() => {
     }},...['Bright','Gentle','Lively'].map(style=>el('option',{value:style},style)));
     expression.value=d.style;
     const note=el('small',{role:'status'});
+    const auditions=el('section',{class:'auditions'});
+    const sample='Hi! I’m so happy you’re here. Let’s learn something amazing together!';
     function selectedVoice() {
       return choices.find(v=>voiceId(v)===d.speaker) || choices[0];
     }
@@ -138,12 +126,19 @@ const Humor = (() => {
       speaker.disabled=choices.length<2;
       speaker.value=preferredVoice?voiceId(preferredVoice):'';
       note.textContent=preferredVoice===choices[0] && preferredVoice?'Recommended voice':'';
+      if (!choices.length) note.textContent='No matching voices installed. Using the device default.';
       note.hidden=!note.textContent;
+      auditions.replaceChildren(...choices.map(v=>{
+        const play=button('▶ '+v.name,()=>speak(sample,null,true,'story',v));
+        play.disabled=!S.sound;
+        play.setAttribute('aria-label','Preview '+v.name);
+        return play;
+      }));
     }
-    const preview=button('Preview',()=>speak('Hi there! Ready for a joke? I’ve got a good one!',null,true,'ask'));
+    const preview=button('Preview',()=>speak(sample,null,true));
     const settings=el('details',{class:'comic-settings'},
       el('summary',{},'Voice settings'),
-      el('div',{},el('label',{},'Voice',speaker),el('label',{},'Style',expression),preview),note);
+      el('div',{},el('label',{},'Voice',speaker),el('label',{},'Style',expression),preview),note,auditions);
     settings.hidden=!supported;
     settings.addEventListener('toggle',()=>{
       if(settings.open) {
@@ -154,7 +149,7 @@ const Humor = (() => {
     synth?.addEventListener?.('voiceschanged',refreshVoices);
     window.addEventListener('online',refreshVoices);
     window.addEventListener('offline',refreshVoices);
-    function speak(line,after,force=false,mood='story') {
+    function speak(line,after,force=false,mood='story',audition=null) {
       stop();
       if(!supported || !S.sound || (!d.voice && !force) || document.hidden) return false;
       const token=generation;
@@ -169,7 +164,7 @@ const Humor = (() => {
         u.lang='en-US';
         const prosody=delivery(pitch,rate,d.style,mood);
         u.rate=prosody.rate;u.pitch=prosody.pitch;
-        const voice=selectedVoice();
+        const voice=audition || selectedVoice();
         if(voice) { u.voice=voice; u.lang=voice.lang; }
         u.onstart=()=>{if(token===generation) face.dataset.action='talk';};
         u.onend=()=>{if(token===generation){speaking=false;finish(true);}};
@@ -198,7 +193,7 @@ const Humor = (() => {
       },true,'ask');
     }
     const replay=button('↻ Replay',replayLine);
-    const mute=button('',()=>{stop();$('#btnSound').click();audioLabels();});
+    const mute=button('',()=>{stop();toggleSound();audioLabels();refreshVoices();});
     function audioLabels() {
       mute.textContent=S.sound?'Mute':'Unmute';
       voiceBtn.textContent=supported?'Read aloud '+(S.sound && d.voice?'on':'off'):'Text only';
@@ -378,7 +373,7 @@ const Humor = (() => {
     if (!options?.voiceOnly) render();
   }
   function encourage(message) {
-    const kind=Pet.portrait('comic-pet')?.getAttribute('src').slice(4,-4) || 'owl';
+    const kind=Pet.portrait('comic-pet')?.getAttribute('src').slice(4,-4).split('-')[0] || 'owl';
     const line=({owl:'Hoot hoot! ',cat:'Purr-fect effort! ',dragon:'Roar! ',egg:'Big stretch! ',kitten:'Meow! '})[kind]+message;
     const d=read();
     if(S.sound && d.voice && window.speechSynthesis && !speechSynthesis.speaking) {
@@ -394,5 +389,13 @@ const Humor = (() => {
     }
     return petCheer(line) || el('p',{class:'award-news'},'🦉 '+line);
   }
-  return {open,goals,encourage};
+  function toggleVoice() {
+    const voice=!read().voice;
+    if(!voice) window.speechSynthesis?.cancel();
+    try {
+      const saved=JSON.parse(AppStore.getItem(key)) || {};
+      AppStore.setItem(key,JSON.stringify({...saved,voice}));
+    } catch { toast('Could not save read aloud settings.'); }
+  }
+  return {open,goals,encourage,toggleVoice,get readAloud(){return read().voice;}};
 })();

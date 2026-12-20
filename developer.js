@@ -23,11 +23,21 @@ const AppStore = (() => {
     key(i){return sandbox?Object.keys(records())[i]??null:localStorage.key(i);},
     getItem(k){return sandbox?records()[k]??null:localStorage.getItem(k);},
     setItem(k,v){
-      if(!sandbox) return localStorage.setItem(k,v);
+      if(!sandbox) {
+        localStorage.setItem(k,v);
+        if(typeof window!=='undefined' && window.dispatchEvent && /^(learning|math)Playground\./.test(k))
+          window.dispatchEvent(new Event('progresssaved'));
+        return;
+      }
       const data=records();data[k]=String(v);commit(data);
     },
     removeItem(k){
-      if(!sandbox) return localStorage.removeItem(k);
+      if(!sandbox) {
+        localStorage.removeItem(k);
+        if(typeof window!=='undefined' && window.dispatchEvent && /^(learning|math)Playground\./.test(k))
+          window.dispatchEvent(new Event('progresssaved'));
+        return;
+      }
       const data=records();delete data[k];commit(data);
     },
     restart(data) {
@@ -179,9 +189,9 @@ const Developer = (() => {
         if(confirm('Start a blank sandbox? This clears all test progress in this tab, including stars and mastery. Your normal progress and saved snapshot stay safe.')) AppStore.restart({});
       }));
     const species=select('Pet species',[['owl','Owl'],['cat','Cat'],['dragon','Dragon']]);
-    const stages=select('Growth stage',[[0,'1 · Baby'],[1,'2 · Little'],[2,'3 · Young'],[3,'4 · Adult'],[4,'5 · Star']]);
+    const stages=select('Growth stage',[[0,'1 · Baby'],[1,'2 · Little'],[2,'3 · Young'],[3,'4 · Adult'],[4,'5 · Star'],[5,'6 · Legendary']]);
     species.value=Pet.state?.species||'owl';
-    stages.value=String([0,2,8,24,60].filter(n=>n<=(Pet.state?.growth||0)).length-1);
+    stages.value=String([0,5,30,100,240,500].filter(n=>n<=(Pet.state?.growth||0)).length-1);
     group('Test pet',species,stages,action('Apply pet',()=>Pet.testPet(species.value,Number(stages.value))),
       btn('Visit pet',()=>visit('pet')));
     const dashBtn=action('',()=>Rewards.testChange(Rewards.arcade.dash?'lockDash':'unlockDash'));
@@ -205,7 +215,7 @@ const Developer = (() => {
       panel.close();Humor.open();
       const settings=$('.comic-settings');
       if(settings && !settings.hidden) settings.open=true;
-    }),btn('Toggle sound',()=>{$('#btnSound').click();status.textContent=S.sound?'Sound on':'Sound off';}));
+    }),btn('Toggle sound',()=>{toggleSound();status.textContent=S.sound?'Sound on':'Sound off';}));
     const badges=el('div',{class:'dev-badges'});
     function preview(earned) {
       const list=[...BADGES.map(b=>challenge(b.name,b.icon,b.desc,0,1)),...mathChallenges(),...CodingSubject.challenges(),

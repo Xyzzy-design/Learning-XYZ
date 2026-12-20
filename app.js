@@ -301,7 +301,7 @@ function renderReferences() {
         el('h2', {}, title), el('small', {class: 'quiet'}, org),
         el('ul', {}, links.map(([label, href]) => el('li', {}, el('a', {href, target: '_blank', rel: 'noopener'}, label))))))),
     typeof ScienceSubject !== 'undefined' ? ScienceSubject.landingReferences() : null,
-    el('small', {class: 'references-note'}, 'References reviewed October 27, 2026. Progress stays in this browser; it does not sync across devices or transfer automatically to a published site. Starter missions are original enrichment activities, not a complete curriculum or independently validated assessment.'));
+    el('small', {class: 'references-note'}, 'References reviewed October 27, 2026. Progress saves in this browser. Parents can connect devices in Settings → Cloud Sync. Starter missions are original enrichment activities, not a complete curriculum or independently validated assessment.'));
 }
 const RECENT_KEY = 'learningPlayground.recent.v1';
 let paused = null;
@@ -380,10 +380,14 @@ function openSettings(editName=false) {
   const dialog=el('dialog',{class:'home-settings','aria-label':'Settings'});
   const close=()=>dialog.close();
   const name=el('input',{maxlength:'20',required:'',pattern:'.*\\S.*',value:S.name || '',autocomplete:'off'});
-  const sound=el('button',{onclick:()=>{ $('#btnSound').click(); soundLabel(); }});
+  const sound=el('button',{class:'switch55',role:'switch',onclick:()=>{toggleSound();soundLabel();}});
+  const aloud=el('button',{class:'switch55',role:'switch',onclick:()=>{Humor.toggleVoice();soundLabel();}});
   function soundLabel() {
-    sound.textContent=S.sound?'Sound on':'Sound off';
-    sound.setAttribute('aria-pressed',String(S.sound));
+    for(const [control,label,on] of [[sound,'Sound',S.sound],[aloud,'Read aloud',Humor.readAloud]]) {
+      control.setAttribute('aria-checked',String(on));
+      control.replaceChildren(label,el('span',{'aria-hidden':'true'},on?'On':'Off'));
+    }
+    aloud.disabled=!S.sound || !window.speechSynthesis;
   }
   soundLabel();
   dialog.append(
@@ -395,10 +399,10 @@ function openSettings(editName=false) {
       close();
     }},el('label',{},'Your name',name),el('button',{type:'submit'},'Save name')),
     Activities.preferences(),
-    sound,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
+    el('h3',{},'Sound & voice'),sound,aloud,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
-  if (!AppStore.sandbox) dialog.append(Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v56'));
+  if (!AppStore.sandbox) dialog.append(Cloud.panel(),Backup.panel());
+  dialog.append(el('small',{},'Ollie’s Learning · v58'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
@@ -407,6 +411,7 @@ function openSettings(editName=false) {
     if(editName) $('.edit-name')?.focus({preventScroll:true});
   },{once:true});
   dialog.addEventListener('focusin',soundLabel);
+  dialog.addEventListener('close',()=>Cloud.resume());
   dialog.showModal();
   if(editName) name.select();
 }
@@ -481,9 +486,6 @@ function updateHeader(purchase) {
   $('#hdrStars').setAttribute('aria-label',$('#hdrStars').textContent + '. Open my stars and rewards');
   if (lastBalance !== null && available !== null && !money) Rewards.animate(available-lastBalance);
   lastBalance = available;
-  $('#btnSound').textContent = S.sound ? '🔊' : '🔇';
-  $('#btnSound').setAttribute('aria-label', S.sound ? 'Mute sound' : 'Enable sound');
-  $('#btnSound').setAttribute('aria-pressed', String(S.sound));
   $('#btnTro').setAttribute('aria-label', coding ? 'Computer Science records' : english ? 'English trophies' : science ? 'Science trophies' : 'Math trophies');
 }
 function backBar(title, color) {
@@ -869,7 +871,7 @@ $('#btnTro').addEventListener('click', () => {
   if (subject === 'english' || subject === 'science' || subject === 'coding') navigate(`${subject}/trophies`);
   else openTrophies();
 });
-$('#btnSound').addEventListener('click', () => { S.sound = !S.sound; if(!S.sound) window.speechSynthesis?.cancel(); save(); updateHeader(); S.sound ? SND.ok() : SND.mute(); });
+function toggleSound() { S.sound = !S.sound; if(!S.sound) { hush(); window.speechSynthesis?.cancel(); } save(); updateHeader(); if(S.sound) SND.ok(); }
 if (typeof EnglishSubject !== 'undefined') EnglishSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,SND,confetti,updateHeader,art:activityArt,
   legacyResults:() => renderMissionResults('english'),storageFailure:() => {storageAvailable = false;saveProgress();}});
 if (typeof ScienceSubject !== 'undefined') ScienceSubject.init({el,$,navigate,show,subjectBackBar,focusHeading,toast,SND,confetti,fmt,updateHeader,art:activityArt,
@@ -922,3 +924,5 @@ if (window.isSecureContext && /^https?:$/.test(location.protocol) && 'serviceWor
     offerIfWaiting();
   }).catch(() => {});
 }
+
+Cloud.start();
