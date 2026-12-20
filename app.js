@@ -402,7 +402,7 @@ function openSettings(editName=false) {
     el('h3',{},'Sound & voice'),sound,aloud,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Cloud.panel(),Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v58'));
+  dialog.append(el('small',{},'Ollie’s Learning · v59'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{

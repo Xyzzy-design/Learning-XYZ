@@ -15,11 +15,27 @@ const Humor = (() => {
   const voiceId = v => v.voiceURI || v.lang+'|'+v.name;
   function englishVoices(list,locale) {
     const picks=['Samantha','Ava','Allison','Tom','Zoe'];
+    const novelty=/\b(whisper|novelty|espeak|zarvox|trinoids|bad news|good news|hysterical|boing|bells|bubbles|cellos|deranged|wobble|bahh|organ|superstar|albert|jester|robot)\b/i;
     const score=v=>Number(/premium/i.test(v.name))*8+Number(/enhanced|natural|neural/i.test(v.name))*4+
       Number(v.localService)*2+Number(v.lang===locale);
-    const available=list.filter(v=>/^en(?:$|[-_])/i.test(v.lang) && !/compact|novelty/i.test(v.name)
-      && (v.localService || navigator.onLine)).sort((a,b)=>score(b)-score(a));
-    return picks.map(name=>available.find(v=>new RegExp('\\b'+name+'\\b','i').test(v.name))).filter(Boolean);
+    const available=list.filter(v=>/^en(?:$|[-_])/i.test(v.lang) && !novelty.test(v.name) && !/compact/i.test(v.name)
+      && (v.localService || navigator.onLine!==false)).sort((a,b)=>score(b)-score(a));
+    // Prefer familiar voices, then fill gaps from this browser's English voices.
+    const seen=new Set();
+    const result=[];
+    function add(v) {
+      if(!v || seen.has(voiceId(v))) return;
+      const label=v.lang+'|'+v.name.replace(/\b(enhanced|premium|natural|neural)\b/ig,'').replace(/[^a-z0-9]/ig,'').toLowerCase();
+      if(result.some(entry=>entry.label===label)) return;
+      seen.add(voiceId(v));
+      result.push({label,v});
+    }
+    for(const name of picks) add(available.find(v=>new RegExp('\\b'+name+'\\b','i').test(v.name)));
+    for(const v of available.filter(v=>/enhanced|natural|neural|premium/i.test(v.name))) add(v);
+    for(const name of ['Daniel','Karen','Moira','Tessa','Rishi'])
+      add(available.find(v=>new RegExp('\\b'+name+'\\b','i').test(v.name)));
+    available.forEach(add);
+    return result.map(entry=>entry.v);
   }
   function delivery(pitch,rate,style,mood) {
     const [tone,pace] = {Bright:[.055,1],Gentle:[0,.91],Lively:[.09,1.055]}[style];
@@ -126,9 +142,11 @@ const Humor = (() => {
       speaker.disabled=choices.length<2;
       speaker.value=preferredVoice?voiceId(preferredVoice):'';
       note.textContent=preferredVoice===choices[0] && preferredVoice?'Recommended voice':'';
+      if(choices.length===1) note.textContent='Only one English voice is available here. Add English voices in device settings, then reopen this menu.';
       if (!choices.length) note.textContent='No matching voices installed. Using the device default.';
       note.hidden=!note.textContent;
-      auditions.replaceChildren(...choices.map(v=>{
+      auditions.hidden=choices.length<2;
+      auditions.replaceChildren(...choices.slice(0,5).map(v=>{
         const play=button('▶ '+v.name,()=>speak(sample,null,true,'story',v));
         play.disabled=!S.sound;
         play.setAttribute('aria-label','Preview '+v.name);

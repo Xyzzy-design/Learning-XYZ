@@ -18,7 +18,10 @@ test('Voice order, quality, missing voices and offline filters',()=>{
   const names=['Zoe','Tom','Alex','Ava','Samantha','Ava (Enhanced)','Allison (Compact)'];
   const input=names.map(name=>({name,lang:'en-US',localService:true}));
   input.push({name:'Allison',lang:'en-US',localService:false});
-  assert.deepEqual(Array.from(voices(input,'en-US'),v=>v.name),['Samantha','Ava (Enhanced)','Tom','Zoe']);
+  assert.deepEqual(Array.from(voices(input,'en-US'),v=>v.name),['Samantha','Ava (Enhanced)','Tom','Zoe','Alex']);
+  const mac=['Bells','Karen','Daniel','Samantha','Moira','Samantha','Boing'].map(name=>({name,lang:'en_US',localService:true}));
+  assert.deepEqual(Array.from(voices(mac,'en-US'),v=>v.name),['Samantha','Daniel','Karen','Moira']);
+  assert.equal(voices(mac.slice(3,4),'en-US').length,1);
   assert.equal(voices([],'en-US').length,0);
 });
 const legacy=growth=>({version:1,species:'owl',name:'Pip',growth,spent:growth*5+5,
