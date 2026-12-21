@@ -402,7 +402,7 @@ function openSettings(editName=false) {
     el('h3',{},'Sound & voice'),sound,aloud,el('button',{onclick:()=>Humor.open({voiceOnly:true})},'Voice settings →'),
     el('button',{onclick:()=>{close();navigate('references');}},'Learning references →'));
   if (!AppStore.sandbox) dialog.append(Cloud.panel(),Backup.panel());
-  dialog.append(el('small',{},'Ollie’s Learning · v60'));
+  dialog.append(el('small',{},'Ollie’s Learning · v59'));
   document.body.append(dialog);
   window.addEventListener('hashchange',close);
   dialog.addEventListener('close',()=>{
@@ -421,7 +421,7 @@ function renderGreeting() {
   const scene = el('button',{class:'home-scene','aria-label':pet?'Visit '+pet.name:'Choose a pet',type:'button',onclick:()=>navigate('pet')},
     el('span',{class:'home-sun','aria-hidden':'true'}),
     el('span',{class:'home-cloud','aria-hidden':'true'}),
-    Pet.portrait('home-buddy') || el('img',{class:'home-buddy brand-owl',alt:'',src:'icon-512.png?v=60'}));
+    Pet.portrait('home-buddy') || el('img',{class:'home-buddy',alt:'',src:'pet-owl.svg'}));
   const copy = el('div',{class:'welcome-copy'},el('h1',{},S.name ? 'Hi, ' + S.name + '!' : 'Welcome!'));
   if (!S.name) {
     const input = el('input',{class:'name',maxlength:'20',placeholder:'Your name','aria-label':'Your name',autocomplete:'off'});

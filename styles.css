@@ -1368,7 +1368,3 @@ button.step56,.skill56,.fold56 summary{cursor:pointer;touch-action:manipulation}
 .aurora-quest{background:#ece8ff;color:#453984;border-radius:14px;padding:12px}
 .pet-panel details{margin-top:12px}
 .pet-panel summary{cursor:pointer;padding:8px 0;font-weight:700}
-
-header button.logo img,.home-buddy.brand-owl{mix-blend-mode:multiply}
-header button.logo img{border-radius:12px}
-@media(max-width:370px){header button.logo img{width:38px;height:38px}}
