@@ -4,7 +4,7 @@ Open `index.html` in a browser. No installation, build, account, API key, or dev
 
 ## Optional cloud sync
 
-See [Firebase setup and recovery](FIREBASE.md) for a separate family project. One parent account connects one learner across devices. Without configuration, the app works locally. Sound and voice preferences remain on each device.
+See [Firebase setup and recovery](docs/FIREBASE.md) for a separate family project. One parent account connects one learner across devices. Without configuration, the app works locally. Sound and voice preferences remain on each device.
 
 ## iPad Home Screen
 
@@ -14,17 +14,19 @@ Opening the local file directly still works, but does not enable service-worker 
 
 ## Maintenance
 
-- `index.html`: shared page structure, references, and ordered classic-script links.
-- `styles.css`: shared visual styling and responsive layouts.
-- `app.js`: subject availability, routing, shared controls, accessibility helpers, and the preserved future-subject experiences.
-- `subjects/math.js`: Math levels, generators, games, tables, trophies, and fraction tasks.
-- `subjects/puzzles.js`: Number Jig (`#math/jig`), a separate puzzle engine that generates original grids, checks entries, and keeps its own progress.
-- `subjects/english.js`: English levels, original content, untimed rounds, progress, and trophies. It receives shared helpers through `EnglishSubject.init()`.
-- `subjects/science.js`: Science content, levels, rounds, progress, and trophies. It receives shared helpers through `ScienceSubject.init()` after the app has initialized.
-- `subjects/coding.js`: Computer Science activities, robot tracing, levels, rounds, and progress. It receives shared helpers through `CodingSubject.init()`.
-- `activity-adventure.svg`: original decorative illustration shown on the activity menus and cached for offline use.
+Paths below are relative to the publishing root. Keep the manifest and worker beside index.html. Shared logic lives in js/core, games in js/games and learning tools in js/features. The unused original math and coding scripts are preserved in js/legacy. Artwork lives in assets/images. Regenerate the install icons from assets/icons/app.png and change their URLs in the HTML, manifest and worker together.
 
-Math and Computer Science are available. English, Science, and Social Studies are in Coming Soon: a compact list of names (no cards), and their direct routes redirect to the picker. This is a hard lock for now; it may be revisited later. Re-enable a subject by adding its ID to `AVAILABLE_SUBJECTS` in `app.js`. Their code, saved progress, stars, and pet balance are kept. The landing greeting shows your chosen pet's name (for example "Hi! I'm Biscuit. What's your name?"), or "Ollie the Owl" when no pet exists yet. Every other owl mascot follows the same rule: the Math hub and Math trophies show your selected pet, and fall back to the 🦉 owl when no pet exists.
+- `index.html`: shared page structure, references, and ordered classic-script links.
+- `css/styles.css`: shared visual styling and responsive layouts.
+- `js/app.js`: subject availability, routing, shared controls, accessibility helpers, and the preserved future-subject experiences.
+- `js/subjects/math.js`: Math levels, generators, games, tables, trophies, and fraction tasks.
+- `js/subjects/puzzles.js`: Number Jig (`#math/jig`), a separate puzzle engine that generates original grids, checks entries, and keeps its own progress.
+- `js/subjects/english.js`: English levels, original content, untimed rounds, progress, and trophies. It receives shared helpers through `EnglishSubject.init()`.
+- `js/subjects/science.js`: Science content, levels, rounds, progress, and trophies. It receives shared helpers through `ScienceSubject.init()` after the app has initialized.
+- `js/subjects/coding.js`: Computer Science activities, robot tracing, levels, rounds, and progress. It receives shared helpers through `CodingSubject.init()`.
+- `assets/images/activities/activity-adventure.svg`: original decorative illustration shown on the activity menus and cached for offline use.
+
+Math and Computer Science are available. English, Science, and Social Studies are in Coming Soon: a compact list of names (no cards), and their direct routes redirect to the picker. This is a hard lock for now; it may be revisited later. Re-enable a subject by adding its ID to `AVAILABLE_SUBJECTS` in `js/app.js`. Their code, saved progress, stars, and pet balance are kept. The landing greeting shows your chosen pet's name (for example "Hi! I'm Biscuit. What's your name?"), or "Ollie the Owl" when no pet exists yet. Every other owl mascot follows the same rule: the Math hub and Math trophies show your selected pet, and fall back to the 🦉 owl when no pet exists.
 
 Keep Math, English, Science, Computer Science, Puzzles, and then the shared app in the existing script order. Classic scripts deliberately support opening the local HTML file without module or JSON-fetch restrictions. Use relative asset paths, not paths starting with `/`, for GitHub project sites.
 
@@ -40,7 +42,7 @@ Run `node --test tests/*.cjs` from the repository root. Developer Mode uses a ta
 
 ## Math Difficulty Settings
 
-Edit the `LEVELS` array near the top of `subjects/math.js`. It is the single source for the four Math profiles. Each profile has `rules.add`, `rules.sub`, `rules.mul`, `rules.div`, `rules.frac`, and a `seconds` budget per operation. The level descriptions and each game's rule summary are derived from those values, not maintained separately.
+Edit the `LEVELS` array near the top of `js/subjects/math.js`. It is the single source for the four Math profiles. Each profile has `rules.add`, `rules.sub`, `rules.mul`, `rules.div`, `rules.frac`, and a `seconds` budget per operation. The level descriptions and each game's rule summary are derived from those values, not maintained separately.
 
 | Level | Addition / Subtraction | Multiplication / Division | Fractions |
 | --- | --- | --- | --- |
@@ -81,7 +83,7 @@ Three activities have four challenge levels each. The bank contains 240 contextu
 
 Choose a challenge level on the Science menu, then select an investigation to start its six-question round immediately. Starting updates replay history; unfinished answers are not restored after leaving or reloading. The same level-then-activity flow applies to the other subjects.
 
-To extend Science, update the scenarios and level-specific question definitions in `subjects/science.js`. Give new content stable IDs. Keep data, units, accepted answers, explanations, and hints consistent. Change bank versioning and tests deliberately when adding or retiring items. Do not silently reuse an existing ID for a different scientific question.
+To extend Science, update the scenarios and level-specific question definitions in `js/subjects/science.js`. Give new content stable IDs. Keep data, units, accepted answers, explanations, and hints consistent. Change bank versioning and tests deliberately when adding or retiring items. Do not silently reuse an existing ID for a different scientific question.
 
 All data is explicitly illustrative. The content is grades 3–5 enrichment, not a complete standards-aligned curriculum or validated mastery assessment. Independent educator review and learner usability testing remain outstanding. External reference links are not endorsements or permission to copy source material.
 
@@ -95,9 +97,9 @@ Content is illustrative grades 3–5 enrichment, not a complete standards-aligne
 
 ## Number Jig And Future Puzzle Games
 
-Number Jig appears as a tile on the Math menu and opens `#math/jig`. It lives in `subjects/puzzles.js`, not in the arithmetic `GAMES` registry, because its grids and checks are not question rounds. Puzzles are generated at random, so they are original rather than copied from printed puzzle books. Choosing a level or pressing New puzzle creates a new grid; solving one counts toward "Puzzles solved". The first solve of each puzzle without showing the answer earns one star per number in its bank, and the pet balance includes these stars. Revealing the answer closes that puzzle for star purposes, even if it is cleared and solved again. Jig stars are capped at 50 per local calendar day (the device's date); once today's 50 are used, puzzles can still be solved and count toward "Puzzles solved", but earn no stars until the next day. The pet cheer continues after the cap. Pet food costs 5 stars per growth point (Berry bowl: 5 stars for 1 growth; Rainbow snack: 10 stars for 2 growth). Saves made at the older rate of 2 stars per growth point remain valid. Jig progress, including today's star count, is stored under `learningPlayground.jig.v1`. When a Jig puzzle is solved, or a math, English, Science, or Computer Science round is finished, the virtual pet cheers in the message popup or results page.
+Number Jig appears as a tile on the Math menu and opens `#math/jig`. It lives in `js/subjects/puzzles.js`, not in the arithmetic `GAMES` registry, because its grids and checks are not question rounds. Puzzles are generated at random, so they are original rather than copied from printed puzzle books. Choosing a level or pressing New puzzle creates a new grid; solving one counts toward "Puzzles solved". The first solve of each puzzle without showing the answer earns one star per number in its bank, and the pet balance includes these stars. Revealing the answer closes that puzzle for star purposes, even if it is cleared and solved again. Jig stars are capped at 50 per local calendar day (the device's date); once today's 50 are used, puzzles can still be solved and count toward "Puzzles solved", but earn no stars until the next day. The pet cheer continues after the cap. Pet food costs 5 stars per growth point (Berry bowl: 5 stars for 1 growth; Rainbow snack: 10 stars for 2 growth). Saves made at the older rate of 2 stars per growth point remain valid. Jig progress, including today's star count, is stored under `learningPlayground.jig.v1`. When a Jig puzzle is solved, or a math, English, Science, or Computer Science round is finished, the virtual pet cheers in the message popup or results page.
 
-To add another math puzzle type, put it in `subjects/puzzles.js` as a new engine with its own generator, pure checker, and renderer, then add a Math tile that routes to a new `#math/<key>` branch in `route()` in `app.js`. To add a letter puzzle (for example, a word jig), put it under English: reuse the string-based number-bank approach with a letter fill alphabet, and keep the generator and checker pure so `tests/puzzles.test.cjs`-style tests can cover them.
+To add another math puzzle type, put it in `js/subjects/puzzles.js` as a new engine with its own generator, pure checker, and renderer, then add a Math tile that routes to a new `#math/<key>` branch in `route()` in `js/app.js`. To add a letter puzzle (for example, a word jig), put it under English: reuse the string-based number-bank approach with a letter fill alphabet, and keep the generator and checker pure so `tests/puzzles.test.cjs`-style tests can cover them.
 
 ## Progress And Timers
 

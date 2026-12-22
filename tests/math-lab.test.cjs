@@ -8,7 +8,7 @@ function lesson(store=new Map()){
   const c=vm.createContext({S:{level:1},AppStore:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},
     pick:items=>items[Math.floor(random()*items.length)],ri:(a,b)=>a+Math.floor(random()*(b-a+1)),
     shuffle:items=>items.sort(()=>random()-.5),el:(tag,props,...kids)=>({tag,props,kids})});
-  for(const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/math.js','subjects/coding-lab.js','subjects/coding.js','coach.js'])
+  for(const file of ['js/subjects/interactive.js','js/subjects/math-lab.js','js/subjects/math.js','js/subjects/coding-lab.js','js/subjects/coding.js','js/features/coach.js'])
     vm.runInContext(fs.readFileSync(file,'utf8'),c,{filename:file});
   return vm.runInContext('({MathLab,GAMES,makeRound,Coach,mathRoundSeconds,mathRecordKey})',c);
 }

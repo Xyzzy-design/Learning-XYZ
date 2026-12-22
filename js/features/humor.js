@@ -82,7 +82,7 @@ const Humor = (() => {
   }
   function open(options) {
     const d = read();
-    const portrait = Pet.portrait('comic-pet') || el('img',{src:'pet-owl.svg',alt:'',class:'comic-pet'});
+    const portrait = Pet.portrait('comic-pet') || el('img',{src:'assets/images/pets/pet-owl.svg',alt:'',class:'comic-pet'});
     const kind = portrait.getAttribute('src').slice(4,-4).split('-')[0];
     const [personality,pitch,rate,pause,preferred] = styles[kind] || styles.owl;
     const face = el('div',{class:'comic-face '+kind,'aria-hidden':'true'},portrait,el('i'));

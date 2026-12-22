@@ -17,12 +17,12 @@ function storage(data={}) {
 }
 function boot(localStorage,sessionStorage) {
   const ctx=vm.createContext({localStorage,sessionStorage,history:{replaceState(){}},location:{reload(){}}});
-  for(const file of ['developer.js','backup.js']) vm.runInContext(source(file),ctx,{filename:file});
+  for(const file of ['js/core/developer.js','js/core/backup.js']) vm.runInContext(source(file),ctx,{filename:file});
   return vm.runInContext('({AppStore,Backup})',ctx);
 }
 test('All scripts that save progress use the storage selected before boot',()=>{
   const scripts=[...source('index.html').matchAll(/<script src="([^"?]+)/g)].map(m=>m[1]);
-  assert.equal(scripts.shift(),'developer.js');
+  assert.equal(scripts.shift(),'js/core/developer.js');
   for(const name of scripts) assert.doesNotMatch(source(name),/\b(localStorage|sessionStorage)\b/,name);
 });
 test('Normal backups exclude PIN, automatic recovery data, and developer snapshots',()=>{

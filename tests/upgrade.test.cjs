@@ -12,7 +12,7 @@ function storage() {
     getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
 }
 test('Voice order, quality, missing voices and offline filters',()=>{
-  const voices=vm.runInNewContext(source('humor-library')+source('humor')
+  const voices=vm.runInNewContext(source('js/features/humor-library')+source('js/features/humor')
     .replace('return {open,goals,encourage,','return {englishVoices,open,goals,encourage,')+';Humor.englishVoices',
     {navigator:{onLine:false}});
   const names=['Zoe','Tom','Alex','Ava','Samantha','Ava (Enhanced)','Allison (Compact)'];
@@ -28,7 +28,7 @@ const legacy=growth=>({version:1,species:'owl',name:'Pip',growth,spent:growth*5+
   inventory:{outfits:['scarf'],decor:[]},equipped:{outfit:'scarf',decor:null}});
 test('All legacy levels retain stage, spending, inventory and happiness',()=>{
   const AppStore=storage();
-  const Pet=vm.runInNewContext(source('pet')+';Pet',{AppStore});
+  const Pet=vm.runInNewContext(source('js/features/pet')+';Pet',{AppStore});
   Pet.init({getEarnings:()=>5000});
   for(const [old,current] of [[0,0],[2,5],[8,30],[24,100],[60,240]]) {
     const saved=legacy(old);
@@ -45,7 +45,7 @@ test('All legacy levels retain stage, spending, inventory and happiness',()=>{
 });
 test('Treasure hunt pays once and only lists available activities',()=>{
   const AppStore=storage(), totals=[0,0,0,0,0];
-  const r=vm.runInNewContext(source('rewards')+';Rewards',{AppStore,practiceTotals:()=>totals,
+  const r=vm.runInNewContext(source('js/features/rewards')+';Rewards',{AppStore,practiceTotals:()=>totals,
     Pet:{state:legacy(0),readable:true},CodingSubject:{challenges:()=>[]},PuzzleJig:{challenges:()=>[]},S:{level:2},
     toast(){},SND:{badge(){}},mathChallenges:()=>[],console,$:()=>({})});
   r.init();totals[0]=2;r.sync();assert.equal(r.adventure.won,false);
@@ -62,7 +62,7 @@ function device(server) {
   }};
   const context={AppStore,Blob,mock,location:{reload(){}},navigator:{onLine:true},firebaseConfig:{projectId:'isolated'},
     document:{querySelector:s=>s.startsWith('#subject')},setTimeout:()=>0,clearTimeout(){}};
-  const api=vm.runInNewContext(source('backup')+source('cloud').replace('return {start,panel,resume:queue};',
+  const api=vm.runInNewContext(source('js/core/backup')+source('js/core/cloud').replace('return {start,panel,resume:queue};',
     "user={uid:'parent'};ref={};api=mock;return {merge,sync,get choice(){return choice;},get message(){return message;}};")+';Cloud',context);
   return {api,context,put:(key,x)=>AppStore.setItem(key,encode(x)),read:key=>JSON.parse(AppStore.getItem(key))};
 }

@@ -10,7 +10,7 @@ function load(saved = null) {
     AppStore: {getItem: () => saved},
     challenge: (name, icon, description, count, goal) => ({name, count:Math.min(count,goal), goal})
   });
-  for (const file of ['humor-library.js','humor.js']) {
+  for (const file of ['js/features/humor-library.js','js/features/humor.js']) {
     vm.runInContext(fs.readFileSync(file,'utf8'),context,{filename:file});
   }
   return vm.runInContext('({ ...HumorLibrary, goals: Humor.goals })',context);

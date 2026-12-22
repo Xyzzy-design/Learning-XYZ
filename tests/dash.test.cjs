@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
-const dash=vm.runInNewContext(fs.readFileSync('dash.js','utf8')+';DragonDash');
+const dash=vm.runInNewContext(fs.readFileSync('js/games/dash.js','utf8')+';DragonDash');
 function game() {
   const stats={best:0,meters:0,gems:0};
   const run=dash.fresh(stats,0),events=[];
@@ -162,7 +162,7 @@ test('Max-speed Turbo stays bounded, Magnet reaches high gems, Flight guides gem
   g.advance(120);assert.equal(r.height,0);assert.ok(!r.over);
 });
 test('Gem shop reconciles combo deposits exactly once after repeat saves and retries',()=>{
-  const shop=vm.runInNewContext(fs.readFileSync('gems.js','utf8')+';GemShop');
+  const shop=vm.runInNewContext(fs.readFileSync('js/features/gems.js','utf8')+';GemShop');
   const w={dash:{meters:0,gems:50,best:0}};shop.prepare(w,50);
   for(let i=1;i<=2;i++){
     const r=dash.fresh(w.dash,0,1);
@@ -181,7 +181,7 @@ test('A timed jump and slide strategy clears 8 km in all 15 world and difficulty
   let seed=21;
   const math=Object.create(Math);
   math.random=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
-  const course=vm.runInNewContext(fs.readFileSync('dash.js','utf8')+';DragonDash',{Math:math});
+  const course=vm.runInNewContext(fs.readFileSync('js/games/dash.js','utf8')+';DragonDash',{Math:math});
   const jumps=new Set(['rock','ice','tumble','log','pool','gap','platform','fence','roots','cactus','crystals','meteor']);
   for(let mode=0;mode<3;mode++) for(let world=0;world<5;world++){
     const stats={meters:6000,gems:0,best:0},r=course.fresh(stats,world,mode);

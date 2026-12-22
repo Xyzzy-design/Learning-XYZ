@@ -1,4 +1,4 @@
-// Public Firebase Web app settings. Access is controlled by firestore.rules.
+// Public Firebase Web app settings. Access is controlled by config/firestore.rules.
 const firebaseConfig = {
   apiKey: "AIzaSyAZkgzG25RUmcxxR7XR6X34YisegkQ2Wvo",
   authDomain: "learning-xyz-76352.firebaseapp.com",

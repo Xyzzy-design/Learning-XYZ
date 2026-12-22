@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const store=new Map();
 const AppStore={get length(){return store.size;},key:i=>[...store.keys()][i],getItem:k=>store.get(k)};
-const studio=vm.runInNewContext(fs.readFileSync('studio.js','utf8')+'\nStudio',{AppStore});
+const studio=vm.runInNewContext(fs.readFileSync('js/features/studio.js','utf8')+'\nStudio',{AppStore});
 
 test('Repeat paints independent frames and advances the cursor and color',()=>{
   const {frames,error}=studio.run(['repeat6','paint','right','down','next','end']);

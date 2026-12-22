@@ -13,7 +13,7 @@ function boot(store=new Map(),sandbox=true) {
     PuzzleJig:{challenges:()=>[]},Pet:{readable:true,state:null},
     SND:{badge(){}},toast(){},console,$:()=>({}),save:()=>store.set('math',JSON.stringify(ctx.S))
   });
-  for(const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/coding-lab.js','subjects/coding.js','smart-stars.js','coach.js','rewards.js'])
+  for(const file of ['js/subjects/interactive.js','js/subjects/math-lab.js','js/subjects/coding-lab.js','js/subjects/coding.js','js/features/smart-stars.js','js/features/coach.js','js/features/rewards.js'])
     vm.runInContext(fs.readFileSync(file,'utf8'),ctx);
   return vm.runInContext(`
     function practiceTotals(){return [S.petEarned,0,0,CodingSubject.state.petEarned,0]}

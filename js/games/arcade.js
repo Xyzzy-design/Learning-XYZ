@@ -191,7 +191,7 @@ const Arcade = (() => {
     const {side,order,rotate,x,y}=gridFor(w.board);
     svg.setAttribute('class','is-scene sky'+w.sky);
     svg.setAttribute('aria-label','Pet Island');
-    const pet=Pet.portrait('')?.getAttribute('src') || 'pet-owl.svg';
+    const pet=Pet.portrait('')?.getAttribute('src') || 'assets/images/pets/pet-owl.svg';
     const base=Math.max(139, ...order.map(j=>{
       const stack=w.board[rotate(j,4-angle)];
       return height(stack)*21+66-16*(x(j)+y(j));
@@ -617,7 +617,7 @@ const Arcade = (() => {
       const i=rotate(j,4-s.angle),stack=s.w.board[i],k=top(stack);
       const tile=el('span',{'data-cell':i,style:'background:'+(materials[k]?.[1]||'#c5eb96'),
         title:(GemShop.byTile[k]?.name||materials[k]?.[0]||'Ground')+' · '+stack.length});
-      if(i===s.w.pet) tile.append(Pet.portrait('')||el('img',{src:'pet-owl.svg',alt:''}));
+      if(i===s.w.pet) tile.append(Pet.portrait('')||el('img',{src:'assets/images/pets/pet-owl.svg',alt:''}));
       else if(GemShop.byTile[k]) tile.append(GemShop.byTile[k].icon);
       else if(stack) tile.append(el('b',{},materials[k][0].slice(0,2)),el('small',{},stack.length));
       grid.append(tile);

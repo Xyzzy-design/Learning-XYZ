@@ -15,7 +15,7 @@ function setup(earned=240,store=new Map()) {
     window:{addEventListener(){}},document:{addEventListener(){}},
     challenge:(name,icon,desc,count,goal)=>({name,count,goal})
   });
-  for(const name of ['pet.js','rewards.js','gems.js','island-projects.js','arcade.js']) vm.runInContext(fs.readFileSync(name,'utf8'),ctx,{filename:name});
+  for(const name of ['js/features/pet.js','js/features/rewards.js','js/features/gems.js','js/games/island-projects.js','js/games/arcade.js']) vm.runInContext(fs.readFileSync(name,'utf8'),ctx,{filename:name});
   const api=vm.runInContext(`Pet.init({getEarnings:()=>practiceTotals()[0]+Rewards.bonus-Rewards.arcadeSpent});
     Rewards.init();({Pet,Rewards,Arcade})`,ctx);
   return {...api,store,journal:()=>JSON.parse(store.get(key))};

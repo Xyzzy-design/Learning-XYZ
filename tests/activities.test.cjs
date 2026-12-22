@@ -7,7 +7,7 @@ const source=name=>fs.readFileSync(name,'utf8');
 function setup(){
   const store=new Map([['learningPlayground.island.v1','existing island']]);
   const ctx=vm.createContext({AppStore:{get length(){return store.size;},key:i=>[...store.keys()][i],getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},S:{level:3}});
-  for(const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/coding-lab.js','subjects/coding.js','subjects/math.js','activities.js','guide.js'])vm.runInContext(source(file),ctx);
+  for(const file of ['js/subjects/interactive.js','js/subjects/math-lab.js','js/subjects/coding-lab.js','js/subjects/coding.js','js/subjects/math.js','js/features/activities.js','js/features/guide.js'])vm.runInContext(source(file),ctx);
   return {store,...vm.runInContext('({Activities,GAMES,CodingSubject})',ctx)};
 }
 test('Catalog covers both existing subjects with four grade hints for each leveled game',()=>{

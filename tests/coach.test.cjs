@@ -13,7 +13,7 @@ function app(store=new Map()) {
     el:(tag,props,...children)=>({tag,props,children}),
     S:{level:1},ri:(a,b)=>a+Math.floor(Math.random()*(b-a+1)),
     pick:items=>items[Math.floor(Math.random()*items.length)],shuffle:items=>items});
-  for (const file of ['subjects/interactive.js','subjects/math-lab.js','subjects/math.js','subjects/coding-lab.js','subjects/coding.js','coach.js','activities.js','backup.js']) {
+  for (const file of ['js/subjects/interactive.js','js/subjects/math-lab.js','js/subjects/math.js','js/subjects/coding-lab.js','js/subjects/coding.js','js/features/coach.js','js/features/activities.js','js/core/backup.js']) {
     vm.runInContext(source(file),context,{filename:file});
   }
   return vm.runInContext('({Coach,Activities,CodingSubject,makeRound,Backup,GEN})',context);

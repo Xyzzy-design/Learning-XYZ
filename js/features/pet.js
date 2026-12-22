@@ -180,7 +180,7 @@ const Pet = (() => {
     return api.el('button', props, label);
   }
   function art(id, className) {
-    return api.el('img', {src:`pet-${id}.svg`, alt:'', class:className, width:'180', height:'180'});
+    return api.el('img', {src:`assets/images/pets/pet-${id}.svg`, alt:'', class:className, width:'180', height:'180'});
   }
   function setup() {
     const e = api.el;

@@ -14,9 +14,9 @@ function setup(seed) {
     window:{addEventListener(){}},document:{addEventListener(){}},
     SND:{win(){},place(){},switch(){}},fmt:String,confirm:()=>true,performance:{now:()=>0}
   });
-  vm.runInContext(fs.readFileSync('gems.js','utf8'),ctx);
-  vm.runInContext(fs.readFileSync('island-projects.js','utf8'),ctx);
-  const code=fs.readFileSync('arcade.js','utf8')
+  vm.runInContext(fs.readFileSync('js/features/gems.js','utf8'),ctx);
+  vm.runInContext(fs.readFileSync('js/games/island-projects.js','utf8'),ctx);
+  const code=fs.readFileSync('js/games/arcade.js','utf8')
     .replace(/const clockDay=.*?;\n/,'const clockDay=()=>"'+day+'";\n')
     .replace('  return {testing,open',`
       draw=render=()=>{};

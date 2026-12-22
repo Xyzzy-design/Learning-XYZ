@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = vm.createContext({});
-for (const file of ['subjects/coding-lab.js','subjects/coding.js']) {
+for (const file of ['js/subjects/coding-lab.js','js/subjects/coding.js']) {
   vm.runInContext(fs.readFileSync(file,'utf8'),context);
 }
 const {lab,cs} = vm.runInContext('({lab:CodingLab,cs:CodingSubject})',context);

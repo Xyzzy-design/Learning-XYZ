@@ -3,7 +3,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
-const shop=vm.runInNewContext(fs.readFileSync('gems.js','utf8')+';GemShop');
+const shop=vm.runInNewContext(fs.readFileSync('js/features/gems.js','utf8')+';GemShop');
 const reload=w=>JSON.parse(JSON.stringify(w));
 test('Carry over 135 gems, preserve prior spending, and reject duplicate and unaffordable charges',()=>{
   const w={skies:[0,1,2],sky:1,dash:{gems:135}};

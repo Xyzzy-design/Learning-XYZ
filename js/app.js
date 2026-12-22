@@ -421,7 +421,7 @@ function renderGreeting() {
   const scene = el('button',{class:'home-scene','aria-label':pet?'Visit '+pet.name:'Choose a pet',type:'button',onclick:()=>navigate('pet')},
     el('span',{class:'home-sun','aria-hidden':'true'}),
     el('span',{class:'home-cloud','aria-hidden':'true'}),
-    Pet.portrait('home-buddy') || el('img',{class:'home-buddy',alt:'',src:'pet-owl.svg'}));
+    Pet.portrait('home-buddy') || el('img',{class:'home-buddy',alt:'',src:'assets/images/pets/pet-owl.svg'}));
   const copy = el('div',{class:'welcome-copy'},el('h1',{},S.name ? 'Hi, ' + S.name + '!' : 'Welcome!'));
   if (!S.name) {
     const input = el('input',{class:'name',maxlength:'20',placeholder:'Your name','aria-label':'Your name',autocomplete:'off'});
@@ -452,7 +452,7 @@ function renderSubjects() {
   ];
   for (const [id,title,detail] of tiles) {
     grid.append(el('button',{class:'home-tile subject-tile home-'+id,onclick:()=>navigate(id)},
-      el('span',{class:'home-tile-top'},$('#art-'+id)?.content.firstElementChild.cloneNode(true) || el('img',{src:'home-'+id+'.svg',width:86,height:76,alt:''}),
+      el('span',{class:'home-tile-top'},$('#art-'+id)?.content.firstElementChild.cloneNode(true) || el('img',{src:'assets/images/home/home-'+id+'.svg',width:86,height:76,alt:''}),
         el('span',{class:'home-arrow','aria-hidden':'true'},'→')),
       el('strong',{},title),el('small',{},detail)));
   }
@@ -552,7 +552,7 @@ function subjectBackBar(title) {
   return el('div', {class: 'bar'}, el('button', {class: 'btn small', onclick: () => navigate('subjects')}, '← Home'), el('h1', {}, title));
 }
 function activityArt() {
-  return el('img', {class:'activity-art',src:'activity-adventure.svg',alt:'',width:'720',height:'200'});
+  return el('img', {class:'activity-art',src:'assets/images/activities/activity-adventure.svg',alt:'',width:'720',height:'200'});
 }
 function subjectArt(id) {
   const canvas = el('canvas', {class: 'subject-art', width: '720', height: '300', 'aria-hidden': 'true'});

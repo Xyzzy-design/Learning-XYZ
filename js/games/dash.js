@@ -492,7 +492,7 @@ const DragonDash=(()=>{
     c.restore();
   }
   function runner() {
-    return Pet.portrait('dash-pet') || el('img',{src:'pet-dragon.svg',alt:''});
+    return Pet.portrait('dash-pet') || el('img',{src:'assets/images/pets/pet-dragon.svg',alt:''});
   }
   function preview() {
     const c=canvas(),sprite=runner(),r=fresh({meters:0,best:0},0);
