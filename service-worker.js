@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'ollies-learning-shell-v60';
+const CACHE_NAME = 'ollies-learning-shell-v61';
 const FILES = [
   './',
   './assets/icons/favicon-32.png?v=2',
@@ -34,13 +34,13 @@ const FILES = [
   './css/styles.css?v=57',
   './index.html',
   './js/app.js?v=59',
-  './js/core/backup.js?v=57',
-  './js/core/cloud.js?v=57',
+  './js/core/backup.js?v=61',
+  './js/core/cloud.js?v=61',
   './js/core/developer.js?v=57',
   './js/features/activities.js?v=56',
   './js/features/coach.js?v=56',
   './js/features/gems.js?v=50',
-  './js/features/guide.js?v=57',
+  './js/features/guide.js?v=61',
   './js/features/humor-library.js?v=36',
   './js/features/humor.js?v=59',
   './js/features/pet.js?v=57',

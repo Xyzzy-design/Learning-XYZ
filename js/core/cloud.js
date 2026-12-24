@@ -18,6 +18,16 @@ const Cloud = (() => {
     return out;
   }
   const snapshot=()=>portable(Backup.collect(AppStore));
+  // app.js writes default records even before the learner starts playing.
+  const initial='ollie.sync.initial.v1';
+  let fresh=false;
+  try { fresh=!AppStore.sandbox && !Object.keys(snapshot()).length; } catch {}
+  function captureDefaults() {
+    if(fresh) {
+      fresh=false;
+      AppStore.setItem(initial,JSON.stringify(snapshot()));
+    }
+  }
   function personalize(remote,local) {
     const out={...remote};
     for(const [key,fields] of Object.entries(privateFields)) {
@@ -120,6 +130,7 @@ const Cloud = (() => {
     if(previous?.account!==linked() || previous.revision!==revision || !same(previous.data,data))
       AppStore.setItem(meta,JSON.stringify({account:linked(),data,revision,last}));
     AppStore.removeItem(intent);
+    AppStore.removeItem(initial);
   }
   function apply(data,remote) {
     const before=Backup.buildFile(AppStore);
@@ -154,6 +165,7 @@ const Cloud = (() => {
   }
   async function sync(mode='',expected=null) {
     if(!user || (choice&&!mode)) return;
+    clearTimeout(timer);
     if(busy) {pending=true;return;}
     if(!navigator.onLine) return status('Offline · changes stay on this device');
     const target=ref;
@@ -165,7 +177,7 @@ const Cloud = (() => {
       if(expected && (expected.revision!==remote.revision || !same(expected.local,local))) mode='';
       if(base && remote.revision<base.revision) throw Error('Revision rollback');
       if(same(local,remote.data)) {
-        remember(local,remote.revision);choice=null;return status('Synced');
+        remember(local,remote.revision);choice=null;return status('All progress synced');
       }
       // If a tab closed during a write, never replay its earnings against
       // a newer revision until the parent has reviewed both copies.
@@ -174,6 +186,9 @@ const Cloud = (() => {
       if(mode==='download' && remote.revision) return apply(remote.data,remote);
       let next;
       if(mode==='upload') next=local;
+      else if(!saved && !uncertain && !remote.revision) next=local;
+      else if(!saved && !uncertain && (!Object.keys(local).length || JSON.stringify(local)===AppStore.getItem(initial)))
+        next=remote.data;
       else if(base && !uncertain && remote.revision>=base.revision) {
         if(same(remote.data,base.data)) next=local;
         else if(same(local,base.data)) next=remote.data;
@@ -190,7 +205,7 @@ const Cloud = (() => {
       choice=null;
       if(!same(next,local)) {
         if(!mode && (document.hidden || !document.querySelector('#subjectPicker.active') || document.querySelector('dialog[open]'))) {
-          return status('Cloud changes ready · check now or return home');
+          return status('Cloud changes ready · close Settings and return home to update');
         }
         return apply(next,remote);
       }
@@ -205,10 +220,12 @@ const Cloud = (() => {
       if(ref!==target) return;
       remember(local,remote.revision+1);
       if(!same(local,snapshot())) queue();
-      status(pending?'Changes pending':'Synced');
+      status(pending?'Changes pending':'All progress synced');
     } catch(error) {
       if(ref!==target) return;
       if(error.message==='Changed') {AppStore.removeItem(intent);queue();}
+      if(['unavailable','deadline-exceeded','aborted'].includes(error.code))
+        timer=setTimeout(()=>sync(),15000);
       status('Sync paused · '+(error.code||'check connection and storage')+'. Local progress kept.');
     } finally {
       busy=false;
@@ -245,7 +262,7 @@ const Cloud = (() => {
           sync('upload',expected);
         }));
       }
-      box.append(btn('Check & sync now',()=>sync('check')),btn('Sign out',async()=>{
+      box.append(btn('Sign out',async()=>{
         if(confirm('Stop syncing? This device will keep its progress, visible to anyone who uses it.')) {
           try {await api.signOut(auth);} catch {status('Sign out failed. Try again.');}
         }
@@ -253,13 +270,13 @@ const Cloud = (() => {
     } else if(auth) {
       const email=el('input',{type:'email',autocomplete:'username',required:''});
       const password=el('input',{type:'password',autocomplete:'current-password',required:''});
-      box.append(el('form',{onsubmit:async event=>{
+      box.append(el('small',{},'Sign in to sync progress automatically across devices.'),el('form',{onsubmit:async event=>{
         event.preventDefault();
         try {await api.signInWithEmailAndPassword(auth,email.value.trim(),password.value);}
         catch {status('Could not sign in. Check your email, password and connection.');}
       }},el('label',{},'Parent email',email),el('label',{},'Password',password),el('button',{type:'submit'},'Sign in')));
     }
-    if(AppStore.getItem(recovery)) box.append(btn('Download pre-sync backup',()=>Backup.download(AppStore.getItem(recovery),'before-sync.json')));
+
     if(busy) box.querySelectorAll('button').forEach(b=>b.disabled=true);
   }
   function panel() {
@@ -270,6 +287,7 @@ const Cloud = (() => {
   async function start() {
     if(AppStore.sandbox || !firebaseConfig || auth) return;
     try {
+      captureDefaults();
       const root='https://www.gstatic.com/firebasejs/11.10.0/firebase-';
       const [app,login,store]=await Promise.all(['app','auth','firestore'].map(id=>import(root+id+'.js')));
       api={...login,...store};

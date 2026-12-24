@@ -63,18 +63,21 @@ function device(server) {
   const context={AppStore,Blob,mock,location:{reload(){}},navigator:{onLine:true},firebaseConfig:{projectId:'isolated'},
     document:{querySelector:s=>s.startsWith('#subject')},setTimeout:()=>0,clearTimeout(){}};
   const api=vm.runInNewContext(source('js/core/backup')+source('js/core/cloud').replace('return {start,panel,resume:queue};',
-    "user={uid:'parent'};ref={};api=mock;return {merge,sync,get choice(){return choice;},get message(){return message;}};")+';Cloud',context);
+    "user={uid:'parent',email:'parent@example.com'};ref={};api=mock;return {panel,merge,sync,captureDefaults,get choice(){return choice;},get message(){return message;}};")+';Cloud',context);
   return {api,context,put:(key,x)=>AppStore.setItem(key,encode(x)),read:key=>JSON.parse(AppStore.getItem(key))};
 }
 test('Two simulated devices bootstrap, keep voice settings private and merge offline earnings once',async()=>{
   const server={}, a=device(server), b=device(server);
   const progress=(n,sound)=>({stars:n,petEarned:n,sound});
   a.put(math,progress(10,true));a.put(humor,{heard:[1],speaker:'Samantha',voice:true});
-  await a.api.sync();assert.ok(a.api.choice);assert.equal(server.record,undefined);
-  await a.api.sync('upload',a.api.choice);assert.equal(server.record.revision,1);
+  await a.api.sync();assert.equal(a.api.choice,null);assert.equal(server.record.revision,1);
   assert.doesNotMatch(server.record.payload,/speaker|voice|sound/);
   b.put(math,progress(0,false));b.put(humor,{speaker:'Zoe',voice:false});
-  await b.api.sync();await b.api.sync('download',b.api.choice);
+  b.api.captureDefaults();
+  b.context.document.querySelector=()=>true;
+  await b.api.sync();assert.equal(b.api.choice,null);assert.equal(b.read(math).stars,0);
+  b.context.document.querySelector=s=>s.startsWith('#subject');
+  await b.api.sync();
   assert.deepEqual(b.read(math),progress(10,false));assert.equal(b.read(humor).speaker,'Zoe');
   assert.equal(b.read('ollie.recovery.v1').data[math],encode(progress(0,false)));
   b.context.navigator.onLine=false;b.put(math,progress(40,false));await b.api.sync();
@@ -93,4 +96,28 @@ test('Conflicting pet spending and edits made after a prompt do not silently rep
   await b.api.sync('download',b.api.choice);
   a.put(pet,legacy(4));await a.api.sync();b.put(pet,legacy(3));await b.api.sync();
   assert.ok(b.api.choice);assert.equal(b.read(pet).growth,3);assert.equal(a.read(pet).growth,4);
+});
+
+test('Signed-in cloud settings only offer sign out when synced, even with a recovery copy',async()=>{
+  const a=device({});
+  a.put(math,{stars:3});
+  a.put('ollie.recovery.v1',{});
+  await a.api.sync();
+  a.context.el=(tag,attrs,...children)=>({tag,children,
+    replaceChildren(...items){this.children=items;},
+    append(...items){this.children.push(...items);}
+  });
+  const {children}=a.api.panel();
+  assert.deepEqual(children.filter(x=>x.tag==='button').map(x=>x.children[0]),['Sign out']);
+  assert.ok(children.some(x=>x.children.includes('All progress synced')));
+  assert.ok(children.some(x=>x.children.includes('parent@example.com')));
+});
+test('Playing before first download protects independent progress',async()=>{
+  const server={},a=device(server),b=device(server);
+  a.put(math,{stars:8});await a.api.sync();
+  b.put(math,{stars:0});b.api.captureDefaults();
+  b.put(math,{stars:2});await b.api.sync();
+  assert.ok(b.api.choice);
+  assert.equal(b.read(math).stars,2);
+  assert.equal(server.record.revision,1);
 });

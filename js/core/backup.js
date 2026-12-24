@@ -117,6 +117,14 @@ const Backup = (() => {
     const buttons = document.createElement('div');
     buttons.className = 'backup-actions';
     buttons.append(save, restoreButton, input);
+    if (AppStore.getItem('ollie.recovery.v1')) {
+      const recovery = document.createElement('button');
+      recovery.type = 'button';
+      recovery.className = 'btn small';
+      recovery.textContent = 'Download pre-sync backup';
+      recovery.onclick = () => download(AppStore.getItem('ollie.recovery.v1'), 'before-sync.json');
+      buttons.append(recovery);
+    }
     section.append(copy, buttons, status);
     return section;
   }
